@@ -2,9 +2,14 @@
 paths:
   - "src/world.ts"
   - "src/scene.ts"
+  - "src/nav-patches.ts"
   - "scripts/assets.mjs"
   - "world.lock.json"
-  - "tests/*.test.mjs"
+  - "tests/{walk,map,scene}.test.mjs"
 ---
 
-Geometriyi kilitli tut. Konum ve dönüş birimlerini docs/HARITA.md üzerinden kontrol et. Çarpışma sorununu çözerken iki yönde de dene. Bir katın geçişini açarken üst üste duran diğer katlara yol açma. Bir engelin içine sıkışınca modeli taşımak, başka kata sıçratmak veya eşiği tüm harita için yükseltmek yasaktır. Hata için önce dar bir regresyon testi ekle.
+- Geometri kilitli. Konum ve dönüş birimlerini `docs/HARITA.md` üzerinden kontrol et.
+- Çarpışma sorununu iki yönde dene, önce dar bir regresyon testi ekle. Düzeltme `src/nav-patches.ts` içinde yerel kayıttır, `walk.bin` değişmez.
+- Bir katın geçişini açarken üst üste duran katlara yol açma. Sıkışınca modeli taşıma, başka kata sıçratma, eşiği tüm harita için yükseltme.
+- Eş düzlemli yüzey titrerse `scene.ts` içindeki `backing` listesine bak, geometriye dokunma.
+- Tarayıcıda dene: `npm run tarayici -- tur konum yukleme`.

@@ -1,0 +1,46 @@
+---
+name: tarayici
+description: "Dağ Evi'ni gerçek Chrome'da denetler, ekran görüntüsü alır, ölçer. Arayüz, girdi, hareket veya yükleme kodu değişince ve görsel ya da FPS kanıtı gerekince kullan."
+---
+
+Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]`. Sunucuyu ve başsız Chrome'u kendi açar, kendi kapatır. Hepsi yaklaşık 45 saniye. Grup adının başı yeter (`tur`).
+
+| Grup | Kapsam |
+| --- | --- |
+| `konum` | 23 seçim, vurgu, odak, listede olmayan bölge, başlangıca dönüş |
+| `klavye` | Tab sırası, Enter, Esc, odak dönüşü |
+| `masaustu` | Fare kilidi, beş çıkış yolu, kilit reddi |
+| `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
+| `hibrit` | Fare kilitliyken dokunma |
+| `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
+| `yukleme` | 6 arıza, yeniden deneme, dış istek, tek model indirme |
+| `tur-*` | Beş yürüyüş rotası, dururken çizimin bitmesi |
+
+`--foto` görüntüleri `artifacts/foto/` altına küçük yazar. Yalnız değişen ekranın bir iki görüntüsüne bak.
+
+## Tek seferlik ölçüm
+
+`scripts/tarayici/` dosyalarını okumadan geçici klasöre kısa betik yaz ve proje kökünden çalıştır. Önce ayrı bir arka plan görevinde `npm run preview` aç, bitince kapat.
+
+```js
+const { openBrowser, wait } = await import(process.cwd() + '/scripts/tarayici/surucu.mjs')
+const b = await openBrowser('http://127.0.0.1:4173/')
+try {
+  const p = await b.page({ size: [390, 844], phone: true, slow: 4 }) // menü açık döner
+  await p.tap('#start')
+  await p.eval((x, y, z) => window.ev.walker.spawn(x, y, z, 0, 0), 566, 1260, 0)
+  console.log(await p.state(), p.errors, await p.photo('ad'))
+} finally {
+  await b.close()
+}
+```
+
+`p`: `eval(fn, ...args)`, `until(fn)`, `click(seçici | [x, y])`, `tap(seçici, parmak)`, `touch(parmak, x, y)`, `lift(parmak)`, `cancel()`, `key('down' | 'up', 'KeyW')`, `press('Escape')`, `resize(w, h)`, `state()`, `photo(ad)`, `close()`, `requests`, `errors`, `cdp(yöntem, veri)`. `b.page` seçenekleri: `size`, `phone`, `safe: [üst, sağ, alt, sol]`, `routes: [['/world/ev-', 404 | 'fail' | Buffer]]`, `init`, `slow`, `go: false`. Sahne: `window.ev.walker`, `.renderer`, `.camera`.
+
+## Tuzaklar
+
+- Beklenmedik sonuçta önce betiği şüpheli say, olayları kaydedip bak.
+- Görünür pencere açma, kullanıcının ekranına karışır.
+- FPS ölçerken sayfaları tek tek koş ve `?stats=1` farkını yaz. `slow` yalnız işlemciyi yavaşlatır, telefon GPU'sunu göstermez.
+- Safari, Firefox, gerçek telefon ve ekran okuyucu bu araçla doğrulanmış sayılmaz.
+- Kalıcı kontrolü `scripts/tarayici/denetim.mjs` içindeki ilgili gruba ekle.

@@ -29,7 +29,7 @@ npm run dev
 | M, Esc | Konum seç, duraklat |
 | Telefon | Solda hareket çubuğu, sağda sürükleme, koşma düğmesi |
 
-`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
+`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
 
 ## Sıra
 
@@ -56,10 +56,10 @@ npm run dev
 - [Durum takibi](phases/state.json) ve [rapor şablonu](reports/SABLON.md)
 - [Resmî teknik kaynaklar](docs/KAYNAKLAR.md)
 
-## Başlangıç sürümünün sınırları
+## Sınırlar
 
 Model dosyası önceki turdaki 3B kaynakla birebir aynıdır. PDF'deki ölçeksiz tasarımlarla bazı ayrıntılar farklıdır. Gerçek zamanlı görüntüde ışık ve renk modele işlenmiştir. Videodaki ışın izlemeli ayna ve yansımalar aynı biçimde hesaplanmaz. Mobilyalar statiktir. Yürüyüş 4 cm örnekli zemin ağı kullanır. Kapılar hareketli değildir. Fotoğraf avı istenirse 06'da geliştirilecektir.
 
-İlk pakette gerçek Three.js ayrıştırma, JPEG çözme, kamera ışınları, geçişler ve üretim derlemesi otomatik testlere dahildir. Uzak önizlemede WebGL 2 bağlamı açılamadı. GPU'da canlı görünüm, fare kilidi, dokunmatik cihaz ve gerçek Vercel sürümü henüz doğrulanmamıştır. Bu yüzden 00'dan itibaren fazlar açık bırakıldı.
+Güncel doğrulama durumu ve açık kalan cihaz testleri [phases/state.json](phases/state.json) ile `reports/` altındadır. `npm run phase` kısa listeyi yazar.
 
 Kaynakları özel depoda tutmak uygundur. Yayımlanan sayfaya erişebilenler evin 3B verisini de indirebilir. Projede uygulamaya gömülü parola veya sunucu tarafı yetkilendirme yoktur.

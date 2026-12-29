@@ -1,18 +1,38 @@
-# Dağ Evi · Claude Code çalışma sözleşmesi
+# Dağ Evi · çalışma sözleşmesi
 
-Kullanıcıya Türkçe yanıt ver. Hedef, teslim edilen evin içinde birinci şahıs bakışıyla serbestçe yürünen, masaüstü ve telefonda açılan tek oyunculu Three.js uygulamasıdır. Geliştirme başlangıcı bu repodaki çalışan iskelettir. Baştan proje üretme.
+Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci şahıs bakışıyla serbestçe yürünen, masaüstü ve telefonda açılan tek oyunculu Three.js uygulamasıdır. Çalışan kodu geliştir, baştan proje üretme.
 
-## Öncelikler
+## Değişmezler
 
-1. Kullanıcının son talebi ve açık kararları geçerlidir. Özgün sahne `assets/Dag-Evi.glb`. Mevcut odaları, kat yüksekliklerini, yönü, mobilyaları, dokuları, renkleri ve ölçeği koru. Ölçeksiz PDF yalnızca görsel bağlamdır.
-2. Statik Vite + Three.js + TypeScript. Node 24, npm kilidi. Sunucu, veritabanı, hesap, API anahtarı, kullanıcı takibi ve dış model servisi ekleme. Hedef Vercel. İlk şahıs kontrolü yürüyüş içindir. Silah veya çatışma tasarlama.
-3. GLB'yi yeniden dışa aktarma, küçültme, yeniden örnekleme, parçalayıp değiştirme. Yerine örnek ev koyma. Engellerde `Walk` ve ayrı yürüyüş verisiyle çalış. Eşitlik hatasını çözmek için SHA kaydını veya testi değiştirme. Üretim derlemesi kaynak modelle aynı baytları vermeli.
-4. Var olan işleri önce ölç ve doğrula. Başarılı özelliği yeniden yazma. İlgisiz refaktör, paket yükseltmesi ve bağımlılık eklemesi yapma. Kullanıcının yerel değişikliklerini koru. İstenmedikçe commit, push, yükleme veya dağıtım yapma. Dağıtım izni varsa yalnız istenen Vercel ortamı ve proje kapsamını kullan.
+1. Kullanıcının son talebi ve açık kararları geçerlidir. Alınmış onayı tekrar isteme. Yalnız inceleme istenirse dosya değiştirme.
+2. Özgün sahne `assets/Dag-Evi.glb`. Oda, kat yüksekliği, yön, mobilya, doku, renk ve ölçek korunur. Ölçeksiz PDF yalnız görsel bağlamdır.
+3. GLB'yi yeniden dışa aktarma, küçültme, yeniden örnekleme, parçalama veya değiştirme. Yerine örnek ev koyma. Üretim derlemesi kaynakla aynı baytları verir. Eşitlik hatasını SHA kaydını veya testi değiştirerek çözme. Engeller `Walk` ve ayrı yürüyüş verisiyle çözülür.
+4. Statik Vite + Three.js + TypeScript, Node 24, npm kilidi, hedef Vercel. Sunucu, veritabanı, hesap, API anahtarı, kullanıcı takibi, dış model servisi, silah ve çatışma ekleme.
+5. Önce ölç. Başarılı özelliği yeniden yazma. İlgisiz refaktör, paket yükseltmesi ve bağımlılık ekleme. Kullanıcının yerel değişikliklerini koru.
+6. İstenmedikçe commit, push, yükleme veya dağıtım yapma. İzin varsa yalnız istenen Vercel ortamı ve proje kapsamını kullan.
+7. Çalıştırmadığın komuta başarılı deme. Ekran, cihaz, FPS ve dağıtım sonucunu ölçmeden bildirme. Öykünmeyi fiziksel cihazdan ayrı yaz.
 
-## Bir oturumun akışı
+## Kod haritası
 
-- `node scripts/phase.mjs` ile güncel özeti gör. `phases/state.json` tek durum kaynağı. Seçili fazı `node scripts/phase.mjs NN` ile aç. Aynı metni tekrar dosyadan okuma. İlgili kod, belge bölümü ve gerekliyse bir önceki rapor yeterli. Oturum kesilmişse önce mevcut diff ve raporu denetle.
-- Kullanıcı yalnız inceleme istiyorsa değişiklik yapma. Uygulama istiyorsa seçili fazı uygula, test et, kısa rapor bırak. Birden fazla faz istenirse sırayla yap. Alınmış bir onayı tekrar isteme. Fiziksel cihaz eksikliği gibi doğrulanamayan konuları açıkça belirt ve bağımsız işleri sürdür.
-- Bir faz başlarken `status` değerini `working` yap. Bittiğinde `reports/NN.md` yaz, sonuçları `phases/state.json` içindeki aynı kayda geçir. `done` yalnız zorunlu maddeler doğrulanmışsa, `partial` eksik doğrulama varsa, `blocked` gerçek engelde kullanılır. Opsiyonel faz seçilmediyse `optional` kalabilir. Sonraki kapsam için takip dosyasını esas al.
-- `npm run check` test, model bütünlüğü, TypeScript, üretim derlemesi ve çıktı denetimini çalıştırır. Başarısız olursa sebebi gider ve yeniden çalıştır. Çalıştırmadığın komut için başarılı yazma. Ekran, cihaz, FPS ve dağıtım sonuçlarını ölçmeden bildirme. Sonunda sonuç, değişen dosyalar, gerçek test çıktıları, açık risk ve sıradaki komut yeterli.
-- Normalde `node_modules`, `dist`, `public/world`, `assets` ve `referanslar` içeriklerini bağlama dökme. İkili dosyaları metin veya Base64 olarak okuma. `npm run assets:check` ve seçilmiş kısa çıktıları kullan. PDF'ye gerek olursa yalnız ilgili sayfayı incele. Yeni faz başında tüm fazları veya Git geçmişini yükleme.
+| Dosya | İçerik |
+| --- | --- |
+| `src/world.ts` | Kat, 23 konum, `room`, `Place` (ekrandaki ad), `Walk` (çarpışma, hareket) |
+| `src/nav-patches.ts` | Yürüyüş ağına yerel düzeltmeler |
+| `src/scene.ts` | İndirme, SHA, GLTF, ufuk, çözünürlük, çizim |
+| `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
+| `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |
+| `index.html`, `src/style.css` | Arayüz ve ekran boyutları |
+| `docs/HARITA.md` | Koordinat ve birimler. Yalnız harita işinde |
+
+## Doğrulama
+
+- `npm run ozet` · `npm run check`in tamamını koşar, kısa sonuç yazar. Kırılırsa sebebi gider, yeniden koş.
+- `npm run tarayici -- [grup]` · üretim derlemesini gerçek Chrome'da dener. Gruplar ve ölçüm için `tarayici` skilli. Davranış veya görünüm değiştiyse ilgili grubu, iş bitince hepsini koş.
+- Hata düzeltirken önce onu yakalayan dar testi yaz.
+
+## Bağlam
+
+- `rg -n` ile yeri bul, dosyanın yalnız ilgili satırlarını oku. Okuduğunu ve az önce yazdığını tekrar okuma. Bağımsız komutları tek çağrıda birleştir.
+- `node_modules`, `dist`, `public/world`, `assets`, `referanslar`, `package-lock.json` içeriğini dökme. İkili dosyayı metin veya Base64 okuma. PDF'nin yalnız gereken sayfasını aç.
+- Faz işi `/faz NN` ile yürür, adımları `.claude/skills/faz/SKILL.md` içindedir. Raporların, fazların ve Git geçmişinin tamamını yükleme.
+- Bağlam sıkıştırılırken koru: açık görev, kullanıcı kararları, değişen dosyalar, ölçülen sonuçlar.

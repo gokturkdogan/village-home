@@ -1,0 +1,594 @@
+// Browser regression checks on the production build. One line per group, details only on failure.
+import { spawn } from 'node:child_process'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { openBrowser, wait } from './surucu.mjs'
+
+const args = process.argv.slice(2),
+  photo = args.includes('--foto'),
+  chosen = args.filter((a) => !a.startsWith('--')),
+  port = 4197,
+  url = `http://127.0.0.1:${port}/`
+const phone = { size: [390, 844], phone: true, safe: [47, 0, 34, 0] },
+  wide = { size: [844, 390], phone: true, safe: [0, 47, 21, 47] }
+const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const visible = (id) => document.getElementById(id).checkVisibility({ checkOpacity: true })
+const pick = (name) =>
+  [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
+let browser
+
+// ok(condition, what was measured) and note(short fact for the summary line)
+const groups = {
+  async konum({ ok, note }) {
+    const p = await browser.page()
+    const bad = await p.eval(async () => {
+      const el = (i) => document.getElementById(i),
+        out = [],
+        list = [...document.querySelectorAll('#groups button')]
+      if (list.length !== 23 || document.querySelectorAll('#groups section').length !== 4)
+        out.push('düğme/grup ' + list.length)
+      for (const b of list) {
+        el('choose').click()
+        b.click()
+        const want = b.closest('section').querySelector('h3').textContent + ' · ' + b.textContent,
+          got = el('floor').textContent + el('room').textContent
+        if (got !== want) out.push(want + ' yerine ' + got)
+        if (
+          document.body.dataset.state !== 'playing' ||
+          document.activeElement.id !== 'world' ||
+          el('locations').open
+        )
+          out.push(want + ': durum/odak/pencere yanlış')
+        el('spot').click()
+        const now = [...document.querySelectorAll('[aria-current]')]
+        if (now.length !== 1 || now[0] !== b || document.activeElement !== b)
+          out.push(want + ': vurgu yanlış')
+        el('close').click()
+        await new Promise((r) => requestAnimationFrame(r))
+      }
+      return out
+    })
+    ok(!bad.length, bad.join('; '))
+    await p.eval(() => window.ev.walker.spawn(500, -300, -30))
+    await p.eval(() => document.getElementById('spot').click())
+    const here = await p.eval(() => [
+      document.getElementById('here').textContent,
+      document.querySelectorAll('[aria-current]').length,
+    ])
+    ok(here[0] === 'Buradasın: Bahçe · Arka bahçe' && !here[1], 'listede olmayan bölge: ' + here)
+    await p.click('#home')
+    const s = await p.state()
+    ok(s.x === 475 && s.y === 462 && s.state === 'playing', 'başlangıca dönüş ' + [s.x, s.y, s.state])
+    note('23 konum')
+    return p
+  },
+  async klavye({ ok }) {
+    const p = await browser.page(),
+      order = []
+    for (let i = 0; i < 5; i++) {
+      await p.press('Tab')
+      order.push((await p.state()).focus)
+    }
+    ok(order.join() === 'spot,expand,start,choose,tune', 'Tab sırası ' + order)
+    await p.eval(() => document.getElementById('choose').focus())
+    await p.press('Enter')
+    let s = await p.state()
+    ok(s.dialog === 'locations' && s.focus === 'Salon', 'Enter ile konum ' + [s.dialog, s.focus])
+    await p.press('Escape')
+    s = await p.state()
+    ok(!s.dialog && s.focus === 'choose', 'Esc sonrası odak ' + s.focus)
+    await p.eval(() => document.getElementById('start').focus())
+    await p.press('Enter')
+    ok((await p.state()).state === 'playing', 'Enter başlatmadı')
+    await p.press('Escape')
+    s = await p.state()
+    ok(s.state === 'menu' && s.focus === 'start', 'oyunda Esc ' + [s.state, s.focus])
+    return p
+  },
+  async masaustu({ ok }) {
+    const p = await browser.page({
+      init: () => {
+        window.asked = 0
+        const real = HTMLCanvasElement.prototype.requestPointerLock
+        HTMLCanvasElement.prototype.requestPointerLock = function () {
+          window.asked++
+          return window.deny ? Promise.reject(new Error('ret')) : real.call(this)
+        }
+      },
+    })
+    ok((await p.eval(() => window.asked)) === 0, 'açılışta kilit istendi')
+    const exits = {
+      Esc: () => p.press('Escape'),
+      M: () => p.press('KeyM'),
+      kilit: () => p.eval(() => document.exitPointerLock()),
+      odak: () => p.eval(() => void window.dispatchEvent(new Event('blur'))),
+      Duraklat: () => p.eval(() => document.getElementById('pause').click()),
+    }
+    for (const [name, leave] of Object.entries(exits)) {
+      await p.click('#start')
+      await wait(150)
+      ok((await p.state()).lock, name + ' öncesi kilit yok')
+      await p.key('down', 'KeyW')
+      await wait(200)
+      const a = await p.state()
+      await leave()
+      await wait(120)
+      const b = await p.state()
+      await wait(150)
+      const c = await p.state()
+      ok(
+        a.speed > 50 && b.state === 'menu' && !b.lock && near(b, c) === 0,
+        name + ' ' + JSON.stringify([a.speed, b.state, b.lock, near(b, c)]),
+      )
+      await p.key('up', 'KeyW')
+      await p.eval(() => document.querySelector('dialog[open]')?.close())
+    }
+    await p.eval(() => (window.deny = true))
+    await p.click('#start')
+    await wait(120)
+    const a = await p.state()
+    await p.mouse('mouseMoved', 700, 300)
+    await p.mouse('mousePressed', 700, 300, 1)
+    await p.mouse('mouseMoved', 800, 300, 1)
+    await p.mouse('mouseReleased', 800, 300)
+    await wait(60)
+    const b = await p.state()
+    ok(!b.lock && b.yaw - a.yaw > 0.3, 'kilit reddinde sürükleme ' + (b.yaw - a.yaw))
+    await p.eval(() => (window.deny = false))
+    await p.click([700, 300])
+    await wait(150)
+    ok((await p.state()).lock, 'sahneye tıklama kilidi geri almadı')
+    return p
+  },
+  async dokunma({ ok }) {
+    const p = await browser.page(phone),
+      [x, y] = await p.center('#start').then(async () => {
+        await p.tap('#start')
+        return p.center('#stick')
+      })
+    const walk = async () => {
+      if ((await p.state()).state !== 'playing') await p.tap('#start')
+      await p.eval(() => window.ev.walker.spawn(566, 1300, 0, 0, 0))
+      await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 20))
+      await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 45))
+      await p.touch(2, 300, 400)
+      await p.touch(2, 280, 400)
+      await wait(250)
+      return p.state()
+    }
+    const rest = async (name, menu) => {
+      await wait(250)
+      const a = await p.state()
+      await wait(200)
+      const b = await p.state()
+      ok(
+        b.speed < 1 && near(a, b) < 1 && !b.stick && (b.state === 'menu') === menu,
+        name + ' ' + JSON.stringify([b.speed, b.stick, b.state]),
+      )
+    }
+    let s = await walk()
+    ok(s.speed > 170 && s.yaw < -0.05, 'yürü + bak ' + [s.speed, s.yaw])
+    await p.tap('#sprint', 3)
+    await wait(250)
+    s = await p.state()
+    ok(s.run && s.speed > 300, 'joystick basılıyken Koş ' + [s.run, s.speed])
+    await p.lift(1)
+    await p.lift(2)
+    await rest('parmaklar kalkınca', false)
+    await walk()
+    await p.cancel()
+    await rest('pointercancel', false)
+    for (const id of ['#pause', '#spot']) {
+      await walk()
+      await p.tap(id, 3)
+      await rest('joystick basılıyken ' + id, true)
+      await p.cancel()
+      await p.eval(() => document.querySelector('dialog[open]')?.close())
+    }
+    await walk()
+    await p.eval(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      delete document.hidden
+    })
+    await rest('uygulama değişimi', true)
+    await p.cancel()
+    s = await walk()
+    await p.resize(844, 390)
+    await rest('ekran dönmesi', false)
+    ok(Math.abs((await p.state()).yaw - s.yaw) < 0.01, 'dönünce bakış zıpladı')
+    await p.cancel()
+    await p.tap('#pause')
+    ok((await p.state()).state === 'menu', 'döndükten sonra Duraklat çalışmadı')
+    await p.resize(390, 844)
+    await p.tap('#start')
+    const [sx, sy] = await p.center('#spot')
+    await p.touch(1, sx, sy)
+    await p.touch(2, 300, sy)
+    for (let i = 1; i < 9; i++) await p.touch(1, sx - i * 6, sy + i * 20)
+    await p.cancel()
+    ok((await p.state()).zoom === 1, 'oyunda sayfa yakınlaştı')
+    ok(x && y, 'joystick görünmüyor')
+    return p
+  },
+  async hibrit({ ok }) {
+    const own = await openBrowser(url, [
+      '--blink-settings=primaryPointerType=4,availablePointerTypes=6',
+    ])
+    try {
+      const p = await own.page()
+      await p.click('#start')
+      await wait(200)
+      const a = await p.state()
+      for (let i = 0; i < 7; i++) {
+        await p.touch(1, 900 + i * 10, 400)
+        await wait(25)
+      }
+      const b = await p.state(),
+        turn = b.yaw - a.yaw
+      await p.lift(1)
+      ok(
+        a.lock && !b.lock && b.state === 'playing' && turn > 0.1 && turn < 0.3,
+        'dokunma fareyi devralmadı ' + JSON.stringify([a.lock, b.lock, b.state, turn]),
+      )
+      await p.click([700, 300])
+      await wait(150)
+      ok((await p.state()).lock, 'fare kilidi geri almadı')
+      ok(!p.errors.length, p.errors.join(' | '))
+    } finally {
+      await own.close()
+    }
+  },
+  async yerlesim({ ok, note }) {
+    const sizes = {
+      '1366x768': 0,
+      '390x844': [47, 0, 34, 0],
+      '844x390': [0, 47, 21, 47],
+      '932x430': [0, 59, 21, 59],
+      '320x568': [0, 0, 0, 0],
+      '568x320': [0, 0, 0, 0],
+      '768x1024': [24, 0, 20, 0],
+      '1180x820': [24, 0, 20, 0],
+    }
+    const audit = ([top, right, bottom, left]) => {
+      const box = document.querySelector('dialog[open]') ?? document,
+        out = [],
+        seen = []
+      for (const e of box.querySelectorAll(
+        'button, input, h1, h2, h3, p, kbd, .touch-note, #where, #stick, .setting span',
+      )) {
+        if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
+        const r = e.getBoundingClientRect(),
+          name = e.id || e.textContent.trim().slice(0, 18),
+          font = parseFloat(getComputedStyle(e).fontSize)
+        if (!r.width) continue
+        // List buttons have a clear 10 px margin around their text.
+        const slack = box === document ? 1 : 11
+        const scrolls = box !== document && box.scrollHeight > box.clientHeight
+        if (
+          r.left < left - slack ||
+          r.right > innerWidth - right + slack ||
+          (!scrolls && (r.top < top - 1 || r.bottom > innerHeight - bottom + 1))
+        )
+          out.push(name + ' güvenli alanın dışında')
+        if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden')
+          out.push(name + ' kesik')
+        if (font < 13.5 && e.textContent.trim()) out.push(name + ' yazısı ' + font)
+        if (!e.matches('button, input, #stick')) continue
+        const area = e.type === 'checkbox' ? e.closest('label').getBoundingClientRect() : r
+        if (Math.min(area.width, area.height) < 44) out.push(name + ' küçük')
+        if (box === document)
+          for (const [other, o] of seen)
+            if (r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom)
+              out.push(name + ' × ' + other)
+        seen.push([name, r])
+      }
+      if (document.documentElement.scrollWidth > innerWidth) out.push('sayfa taşıyor')
+      return out
+    }
+    const queue = Object.entries(sizes)
+    const work = async () => {
+      for (let next; (next = queue.shift()); ) {
+        const [name, safe] = next,
+          p = await browser.page({
+            size: name.split('x').map(Number),
+            phone: !!safe,
+            safe: safe || undefined,
+          }),
+          see = async (step) => {
+            await wait(120)
+            const bad = await p.eval(audit, safe || [0, 0, 0, 0])
+            ok(!bad.length, `${name} ${step}: ${bad.join(', ')}`)
+            if (photo) await p.photo(`yerlesim-${name}-${step}`)
+          }
+        await see('menü')
+        await p.eval(() => document.getElementById('tune').click())
+        await see('ayarlar')
+        await p.eval(() => document.getElementById('settingsClose').click())
+        await p.eval(() => document.getElementById('choose').click())
+        await see('konum')
+        await p.eval(pick, 'Garaj ve atölye')
+        await see('oyun')
+        ok(!p.errors.length, name + ' ' + p.errors.join(' | '))
+        await p.close()
+      }
+    }
+    await Promise.all([work(), work(), work()])
+    note('8 ekran × 4 durum')
+  },
+  async yukleme({ ok, note }) {
+    const cases = {
+      'model 404': [['/world/ev-', 404], /^Ev modeli yüklenemedi \(HTTP 404\)/],
+      'ağ yok': [['/world/ev-', 'fail'], /^Ev modeli indirilemedi/],
+      'bozuk paket': [
+        [
+          '/world/ev-',
+          Buffer.concat([Buffer.from([31, 139, 8, 0, 0, 0, 0, 0, 0, 3]), Buffer.alloc(5000, 7)]),
+        ],
+        /^Ev modeli (bozuk|eksik) indi/,
+      ],
+      'zemin yok': [['/world/zemin-', 404], /^Yürüyüş verisi yüklenemedi/],
+      'ufuk yok': [['/world/ufuk-', 404], /^Dağ manzarası yüklenemedi/],
+    }
+    const failed = async (p, name, text) => {
+      ok(
+        await p.until(() => !document.getElementById('retry').hidden),
+        name + ': yeniden deneme çıkmadı',
+      )
+      const [msg, focus, actions] = await p.eval(() => [
+        document.getElementById('status').textContent,
+        document.activeElement.id,
+        document.getElementById('actions').checkVisibility(),
+      ])
+      ok(text.test(msg) && focus === 'retry' && !actions, name + ': ' + [msg, focus, actions])
+    }
+    await Promise.all(
+      Object.entries(cases).map(async ([name, [route, text]]) => {
+        const p = await browser.page({ routes: [route], go: false })
+        await p.open()
+        await failed(p, name, text)
+        if (name === 'model 404') {
+          p.routes.length = 0
+          await p.eval(() => document.getElementById('retry').click())
+          await wait(200)
+          ok(await p.menu(), 'yeniden deneme açmadı')
+        }
+        await p.close()
+      }),
+    )
+    const p = await browser.page()
+    ok(p.requests.filter((r) => r.includes('/world/ev-')).length === 1, 'model birden çok indirildi')
+    ok(!p.requests.some((r) => !r.startsWith(url) && !/^(data|blob):/.test(r)), 'dış istek var')
+    await p.eval(() => document.getElementById('start').click())
+    await p.eval(() =>
+      document
+        .getElementById('world')
+        .getContext('webgl2')
+        .getExtension('WEBGL_lose_context')
+        .loseContext(),
+    )
+    await failed(p, 'bağlam kaybı', /^Grafik bağlantısı kesildi/)
+    ok(!(await p.eval(visible, 'spot')), 'hata ekranında konum düğmesi açık')
+    note('6 arıza')
+  },
+}
+// Waypoints in design centimetres, computed from the walk grid. See docs/HARITA.md.
+const routes = {
+  'tur-telefon': [
+    phone,
+    [566, 1260, 0],
+    [
+      [552, 692],
+      [512, 440],
+      [452, 472],
+      [116, 488],
+      [288, 455],
+      [288, 520],
+      [288, 786],
+      [396, 786],
+      [396, 455],
+      [288, 455],
+      [288, 786],
+      [396, 786],
+      [396, 455],
+      [440, 378],
+      [600, 378],
+      [700, 378],
+    ],
+    'Çatı katı · Sinema odası',
+  ],
+  'tur-yatay': [
+    wide,
+    [470, 371, 612],
+    [
+      [396, 455],
+      [396, 786],
+      [288, 786],
+      [288, 455],
+      [396, 455],
+      [396, 786],
+      [288, 786],
+      [288, 470],
+      [396, 470],
+      [396, 630],
+    ],
+    'Giriş katı · Merdiven',
+  ],
+  'tur-bahce': [
+    {},
+    [566, 1260, -46],
+    [
+      [552, 692],
+      [512, 440],
+      [576, -280],
+      [1116, -396],
+      [512, -136],
+      [512, 440],
+    ],
+    'Giriş katı · Salon',
+  ],
+  'tur-garaj': [
+    {},
+    [-150, 655, -44],
+    [
+      [184, 620],
+      [204, 472],
+      [620, 492],
+      [620, 648],
+      [832, 660],
+      [832, 652],
+      [712, 668],
+      [452, 472],
+      [116, 488],
+      [20, 652],
+      [-148, 656],
+    ],
+    'Giriş katı · Garaj ve atölye',
+  ],
+  'tur-ustkat': [
+    {},
+    [332, 440, 306],
+    [
+      [320, 296],
+      [316, 408],
+      [152, 500],
+      [144, 548],
+      [192, 464],
+      [592, 392],
+      [612, 320],
+      [776, 296],
+      [840, 364],
+      [828, 608],
+      [828, 376],
+      [816, 308],
+      [596, 320],
+      [512, 552],
+      [476, 472],
+      [332, 440],
+    ],
+    'Üst kat · Üst kat holü',
+  ],
+}
+for (const [name, [device, from, path, end]] of Object.entries(routes))
+  groups[name] = async ({ ok, note }) => {
+    const p = await browser.page(device),
+      [w, h] = await p.eval(() => [innerWidth, innerHeight]),
+      drag = [w * 0.55, w * 0.93]
+    if (device.phone) await p.tap('#start')
+    else await p.click('#start')
+    await wait(150)
+    await p.eval((s) => window.ev.walker.spawn(...s, 0, -6), from)
+    const [sx, sy] = device.phone ? await p.center('#stick') : [],
+      start = Date.now()
+    let x = 0,
+      held = false
+    // Steers like a player: stick and drag on a phone, W, Shift and mouse on a desktop.
+    const go = async (on) => {
+      if (on === held) return
+      held = on
+      if (!device.phone) return p.key(on ? 'down' : 'up', 'KeyW')
+      if (!on) return p.lift(1)
+      await p.touch(1, sx, sy - 20)
+      await p.touch(1, sx, sy - 48)
+    }
+    const turn = async (d) => {
+      if (!device.phone)
+        return p.eval(
+          (m) => void document.dispatchEvent(new MouseEvent('mousemove', { movementX: m })),
+          Math.max(-160, Math.min(160, (d / 0.00225) * 0.4)),
+        )
+      const dx = Math.max(-45, Math.min(45, (d / 0.0043) * 0.45))
+      if (Math.abs(dx) < 1.5) return
+      if (!x || x + dx < drag[0] || x + dx > drag[1]) {
+        await p.lift(2)
+        x = dx > 0 ? drag[0] + 4 : drag[1] - 4
+        await p.touch(2, x, h * 0.45)
+      }
+      await p.touch(2, (x += dx), h * 0.45)
+    }
+    if (!device.phone) await p.key('down', 'ShiftLeft')
+    for (const [tx, ty] of path)
+      for (const limit = Date.now() + 14000; ; ) {
+        const s = await p.eval(() => ({
+          x: window.ev.walker.x,
+          y: window.ev.walker.y,
+          yaw: window.ev.walker.yaw,
+        }))
+        if (Math.hypot(tx - s.x, ty - s.y) < 16) break
+        if (Date.now() > limit)
+          return ok(
+            false,
+            `(${tx}, ${ty}) hedefine giderken takıldı: ${Math.round(s.x)}, ${Math.round(s.y)}`,
+          )
+        const d = Math.atan2(tx - s.x, s.y - ty) - s.yaw,
+          turnBy = Math.atan2(Math.sin(d), Math.cos(d))
+        await go(Math.abs(turnBy) < 0.4)
+        await turn(turnBy)
+        await wait(8)
+      }
+    await go(false)
+    if (device.phone) await p.lift(2)
+    else await p.key('up', 'ShiftLeft')
+    await wait(900)
+    const count = () => p.eval(() => window.ev.renderer.info.render.frame),
+      s = await p.state(),
+      before = await count()
+    await wait(400)
+    ok(s.speed === 0 && (await count()) === before, 'dururken çizim sürüyor')
+    ok(s.place === end, 'bitiş ' + s.place)
+    note(((Date.now() - start) / 1000).toFixed(0) + ' sn')
+    if (photo) await p.photo(name)
+    return p
+  }
+
+const names = Object.keys(groups).filter((g) => !chosen.length || chosen.some((c) => g.startsWith(c)))
+if (!names.length) throw new Error('Grup yok. Seçenekler: ' + Object.keys(groups).join(' '))
+const newest = (dir) => Math.max(...readdirSync(dir).map((f) => statSync(dir + '/' + f).mtimeMs))
+if (
+  !existsSync('dist/index.html') ||
+  statSync('dist/index.html').mtimeMs < Math.max(newest('src'), statSync('index.html').mtimeMs)
+)
+  throw new Error('dist eksik veya kaynaktan eski. Önce npm run ozet çalıştır.')
+
+const server = spawn(
+  process.execPath,
+  ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort'],
+  { stdio: 'ignore' },
+)
+let failures = 0
+try {
+  for (let i = 0; !(await fetch(url).catch(() => null)); i++) {
+    if (i > 60 || server.exitCode !== null) throw new Error('Önizleme sunucusu açılmadı, port ' + port)
+    await wait(100)
+  }
+  browser = await openBrowser(url)
+  const run = async (name) => {
+    const bad = [],
+      notes = [],
+      start = Date.now()
+    try {
+      const p = await groups[name]({
+        ok: (c, text) => void (c || bad.push(text)),
+        note: (n) => notes.push(n),
+      })
+      if (p?.errors.length) bad.push('sayfa hatası ' + p.errors.join(' | '))
+      await p?.close()
+    } catch (e) {
+      bad.push('denetim durdu: ' + e.message.split('\n')[0])
+    }
+    failures += bad.length
+    console.log(
+      `${bad.length ? '✗' : '✓'} ${name} ${((Date.now() - start) / 1000).toFixed(1)} sn ${notes.join(', ')}` +
+        bad.map((b) => '\n    ' + b).join(''),
+    )
+  }
+  // Walks are timing sensitive, so they start after the short groups.
+  await Promise.all(names.filter((n) => !n.startsWith('tur')).map(run))
+  await Promise.all(names.filter((n) => n.startsWith('tur')).map(run))
+} finally {
+  await browser?.close()
+  server.kill()
+}
+console.log(
+  failures ? failures + ' sorun' : 'hepsi geçti' + (photo ? ' · görüntüler artifacts/foto' : ''),
+)
+process.exitCode = failures ? 1 : 0

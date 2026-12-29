@@ -27,3 +27,9 @@ test('Claude faz dizini ve komutları tek tek okunabiliyor', () => {
   ])
     assert(existsSync(fn), fn + ' eksik. npm run claude:kur çalıştır.')
 })
+test('Yedek Claude dosyaları güncel', () => {
+  // After editing .claude, run: npm run claude:kur -- --yedekle
+  const defaults = JSON.parse(readFileSync('scripts/claude-defaults.json', 'utf8'))
+  for (const [name, text] of Object.entries(defaults))
+    assert.equal(readFileSync(name, 'utf8'), text, name)
+})
