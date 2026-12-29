@@ -326,8 +326,42 @@ dialog::backdrop {
 h2 {
   font-size: clamp(32px, 5vw, 47px);
 }
-#close {
+#close,
+#settingsClose {
   background: #fff1;
+}
+#settings {
+  width: 460px;
+}
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 52px;
+  margin-top: 14px;
+}
+#senseValue {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.setting input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.setting input:focus-visible {
+  outline: 3px solid #eec58f;
+  outline-offset: 3px;
+}
+#sense {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+}
+#sway {
+  width: 24px;
+  height: 24px;
 }
 #groups {
   display: grid;

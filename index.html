@@ -51,6 +51,13 @@
           <svg viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3V5Zm7-3v17m6-14v17" /></svg
           >Konum seç
         </button>
+        <button id="tune" class="glass">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 7h9m5 0h2M4 17h2m5 0h9" />
+            <circle cx="15.5" cy="7" r="2.5" />
+            <circle cx="8.5" cy="17" r="2.5" /></svg
+          >Ayarlar
+        </button>
       </div>
     </section>
     <footer id="controls">
@@ -79,6 +86,22 @@
         </button>
       </div>
       <div id="groups"></div>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsTitle">
+      <div class="title">
+        <h2 id="settingsTitle">Ayarlar</h2>
+        <button id="settingsClose" aria-label="Kapat" class="round">
+          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <label class="setting">
+        <span>Bakış hassasiyeti</span><span id="senseValue">1,0×</span>
+        <input id="sense" type="range" min="0.3" max="2.5" step="0.1" value="1" />
+      </label>
+      <label class="setting">
+        <span>Yürüyüş sallantısı</span>
+        <input id="sway" type="checkbox" />
+      </label>
     </dialog>
     <noscript>3B gezinti için JavaScript gerekiyor.</noscript>
     <script type="module" src="/src/main.ts"></script>

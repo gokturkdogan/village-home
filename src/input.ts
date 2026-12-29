@@ -12,7 +12,8 @@ export function controls(
   const sprint = document.getElementById('sprint')!,
     hint = document.getElementById('hint')!
   const keys = new Set<string>()
-  const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches
+  // Kept for this page only. The system motion preference sets the first value.
+  const options = { sense: 1, sway: !matchMedia('(prefers-reduced-motion:reduce)').matches }
   let active = false,
     boost = false,
     sx = 0,
@@ -21,6 +22,7 @@ export function controls(
     viewId = -1,
     lastX = 0,
     lastY = 0,
+    dragged = 0,
     timeout = 0
   function toast(msg: string) {
     clearTimeout(timeout)
@@ -45,45 +47,47 @@ export function controls(
     release()
     if (document.pointerLockElement === canvas) document.exitPointerLock()
   }
+  function unlocked() {
+    if (active) toast('Sürükleyerek bak. Fareyi kilitlemek için sahneye tıkla.')
+  }
+  function capture() {
+    if (!canvas.requestPointerLock) return
+    try {
+      canvas.requestPointerLock()?.catch(unlocked)
+    } catch {
+      unlocked()
+    }
+  }
   function start(lock: boolean) {
     active = true
     canvas.focus({ preventScroll: true })
-    if (lock && canvas.requestPointerLock) {
-      try {
-        const attempt = canvas.requestPointerLock()
-        attempt?.catch(() => {
-          if (active) toast('Etrafa bakmak için fareyle sürükle.')
-        })
-      } catch {
-        toast('Etrafa bakmak için fareyle sürükle.')
-      }
-    }
+    if (lock) capture()
     const coarse = matchMedia('(pointer:coarse)').matches
     toast(coarse ? 'Sağ tarafta sürükleyerek bak.' : 'W A S D ile yürü  ·  M konumlar  ·  Esc menü')
   }
   function look(x: number, y: number, k: number) {
-    walker.look(x * k, y * k)
+    walker.look(x * k * options.sense, y * k * options.sense)
     redraw()
   }
   document.addEventListener('pointerlockchange', () => {
     if (active && !document.pointerLockElement) menu()
     if (document.pointerLockElement === canvas && !active) document.exitPointerLock()
   })
-  document.addEventListener('pointerlockerror', () => {
-    if (active) toast('Etrafa bakmak için fareyle sürükle.')
-  })
+  document.addEventListener('pointerlockerror', unlocked)
   document.addEventListener('mousemove', (e) => {
     if (active && document.pointerLockElement === canvas) look(e.movementX, e.movementY, 0.00225)
   })
   canvas.onpointerdown = (e) => {
     if (!active || document.pointerLockElement || viewId !== -1) return
     viewId = e.pointerId
+    dragged = e.pointerType === 'mouse' ? 0 : Infinity
     lastX = e.clientX
     lastY = e.clientY
     canvas.setPointerCapture(viewId)
   }
   canvas.onpointermove = (e) => {
     if (active && e.pointerId === viewId && !document.pointerLockElement) {
+      dragged += Math.hypot(e.clientX - lastX, e.clientY - lastY)
       look(e.clientX - lastX, e.clientY - lastY, e.pointerType === 'touch' ? 0.0043 : 0.0034)
       lastX = e.clientX
       lastY = e.clientY
@@ -95,6 +99,12 @@ export function controls(
       (e) => {
         if (e.pointerId === viewId) viewId = -1
       }
+  // The first request can be refused, for example right after Esc. A plain click retries it.
+  canvas.onclick = () => {
+    if (active && !document.pointerLockElement && dragged < 5) capture()
+  }
+  // A native menu would swallow the release of any held key or button.
+  canvas.oncontextmenu = (e) => e.preventDefault()
   function pad(e: PointerEvent) {
     if (e.pointerId !== moveId) return
     const r = stick.getBoundingClientRect(),
@@ -130,6 +140,8 @@ export function controls(
     if (document.hidden && active) menu()
   })
   window.addEventListener('keydown', (e) => {
+    // macOS sends no keyup for keys released while Command is down.
+    if (e.metaKey) keys.clear()
     if (!active || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.code === 'Escape') {
       menu()
@@ -171,8 +183,8 @@ export function controls(
       clamp(sy + has('KeyW') - has('KeyS'), -1, 1),
       boost || keys.has('ShiftLeft') || keys.has('ShiftRight'),
       keys.has('KeyC'),
-      !reduced,
+      options.sway,
     )
   }
-  return { start, stop, update }
+  return { start, stop, update, options }
 }

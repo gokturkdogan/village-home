@@ -22,7 +22,7 @@ function fail(e: unknown) {
   release()
   spot.disabled = true
   document.body.dataset.state = 'loading'
-  if (dialog.open) dialog.close()
+  for (const open of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) open.close()
   $('play').hidden = true
   $('welcome').hidden = false
   $('actions').hidden = true
@@ -114,6 +114,22 @@ async function init() {
   $('pause').onclick = menu
   $('choose').onclick = spot.onclick = positions
   $('close').onclick = () => dialog.close()
+  const settings = $<HTMLDialogElement>('settings'),
+    sense = $<HTMLInputElement>('sense'),
+    sway = $<HTMLInputElement>('sway')
+  $('tune').onclick = () => settings.showModal()
+  $('settingsClose').onclick = () => settings.close()
+  sense.oninput = () => {
+    input.options.sense = sense.valueAsNumber
+    const text = sense.valueAsNumber.toFixed(1).replace('.', ',') + '×'
+    $('senseValue').textContent = text
+    sense.setAttribute('aria-valuetext', text)
+  }
+  sway.onchange = () => (input.options.sway = sway.checked)
+  // Some browsers restore form values on reload, but settings start fresh.
+  sense.value = '1'
+  sense.dispatchEvent(new Event('input'))
+  sway.checked = input.options.sway
   menu()
   window.addEventListener('resize', () => {
     world.resize()

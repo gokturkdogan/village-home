@@ -129,10 +129,58 @@ test('Farklı kare hızlarında aynı yön ve yaklaşık aynı mesafe', () => {
   })
   assert(Math.max(...distances) - Math.min(...distances) < 4)
 })
+test('30, 60 ve 120 Hz hızlanma, durma, çapraz ve analog hız', () => {
+  const open = new Int16Array(1296000).fill(-2000).fill(0, 0, 432000)
+  const go = (fps, right, forward, fast, low) => {
+    const p = new Walk(open)
+    p.spawn(500, 900, 0, 0, 0)
+    assert.equal(p.eye - p.z, 153)
+    p.update(1 / fps, right, forward, fast, low, false)
+    const first = p.travel
+    for (let i = 1; i < fps; i++) p.update(1 / fps, right, forward, fast, low, false)
+    const distance = Math.hypot(p.x - 500, p.y - 900)
+    for (let i = 0; i < fps; i++) p.update(1 / fps, 0, 0, false, low, false)
+    assert.equal(p.vx + p.vy, 0)
+    return { first, distance, stop: Math.hypot(p.x - 500, p.y - 900) - distance }
+  }
+  const spread = (list) => Math.max(...list) - Math.min(...list)
+  for (const input of [
+    [0, 1, false, false],
+    [0, 1, true, false],
+    [1, 1, false, false],
+    [0, 0.5, false, false],
+    [0, 1, false, true],
+  ]) {
+    const all = [30, 60, 120].map((fps) => go(fps, ...input))
+    assert(spread(all.map((r) => r.distance)) < 4)
+    assert(spread(all.map((r) => r.stop)) < 4 && all.every((r) => r.stop < 13))
+    // The first frame accelerates from rest and never covers a full-speed step.
+    all.forEach((r, i) => assert(r.first < (0.5 * r.distance) / [30, 60, 120][i]))
+  }
+  const speed = (...input) => go(60, ...input).distance
+  const walk = speed(0, 1, false, false)
+  assert(Math.abs(speed(1, 1, false, false) - walk) < 0.01)
+  assert(Math.abs(speed(-1, -1, false, false) - walk) < 0.01)
+  assert(Math.abs(speed(0, 0.5, false, false) - walk / 2) < 0.01)
+  assert(speed(0, 1, true, false) > walk * 1.6 && speed(0, 1, false, true) < walk * 0.7)
+})
+test('Yukarı veya aşağı bakmak yürüyüş yüksekliğini ve hızını değiştirmez', () => {
+  const paths = [-89, 0, 89].map((pitch) => {
+    const p = new Walk(grid)
+    p.spawn(512, 436, 0, 0, pitch)
+    for (let i = 0; i < 60; i++) p.update(1 / 60, 0, 1, false, false, false)
+    assert.equal(p.eye - p.z, 153)
+    return [p.x, p.y, p.z]
+  })
+  assert.deepEqual(paths[0], paths[1])
+  assert.deepEqual(paths[2], paths[1])
+})
 test('Eğilme ve bakış sınırı', () => {
   const p = new Walk(grid)
   p.look(0, -500)
-  assert(p.pitch < Math.PI / 2)
+  assert.equal(p.pitch, 1.484)
+  p.look(0, 5000)
+  assert.equal(p.pitch, -1.484)
   for (let i = 0; i < 60; i++) p.update(1 / 60, 0, 0, false, true)
   assert(Math.abs(p.eye - p.z - 108) < 0.1)
   assert.equal(p.travel, 0)
