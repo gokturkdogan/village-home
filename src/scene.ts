@@ -12,7 +12,7 @@ import {
   SRGBColorSpace,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { gunzipSync } from 'fflate'
+import { Gunzip } from 'fflate'
 import lock from '../world.lock.json'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
@@ -27,46 +27,61 @@ const titles: Record<string, string> = {
 const failed = (message: string) => (cause: unknown) => {
   throw new Error(message, { cause })
 }
+// Browsers without the native stream, such as Safari 16.3, unpack each piece with fflate.
+function gunzip(): ReadableWritablePair<Uint8Array, BufferSource> {
+  if (globalThis.DecompressionStream) return new DecompressionStream('gzip')
+  let zip: Gunzip
+  return new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array>({
+    start: (out) => void (zip = new Gunzip((part) => out.enqueue(part))),
+    transform: (part) => zip.push(part),
+    flush: () => zip.push(new Uint8Array(0), true),
+  })
+}
+// Unpacks while the file arrives, into one buffer of the known size. Unpacking it all
+// at the end froze the page for about a second on a slow processor.
 export async function unpack(file: Asset, progress?: (v: number) => void) {
   const title = titles[file.source]
   const offline = failed(title + ' indirilemedi. Bağlantını kontrol edip yeniden dene.')
   const res = await fetch(base + file.packed).catch(offline)
   if (!res.ok) throw new Error(title + ' yüklenemedi (HTTP ' + res.status + '). Yeniden dene.')
-  const size = Number(res.headers.get('Content-Length'))
-  let data: Uint8Array
-  if (res.body && size && progress) {
-    const rd = res.body.getReader(),
-      blocks: Uint8Array[] = []
-    let n = 0
-    while (true) {
-      const chunk = await rd.read().catch(offline)
-      if (chunk.done) break
-      blocks.push(chunk.value)
-      n += chunk.value.length
-      progress(Math.min(84, Math.round((n / size) * 84)))
-    }
-    data = new Uint8Array(n)
-    let offset = 0
-    for (const block of blocks) {
-      data.set(block, offset)
-      offset += block.length
-    }
-  } else data = new Uint8Array(await res.arrayBuffer().catch(offline))
-  let bytes = data
-  if (data[0] === 31 && data[1] === 139) {
-    try {
-      bytes = gunzipSync(data)
-    } catch (e) {
-      failed(title + ' bozuk indi. Yeniden dene.')(e)
-    }
+  const size = Number(res.headers.get('Content-Length')),
+    rd = res.body!.getReader(),
+    bytes = new Uint8Array(file.bytes)
+  let got = 0,
+    n = 0,
+    lost: unknown
+  const next = async () => {
+    const part = await rd.read().catch((e) => {
+      lost = e
+      throw e
+    })
+    got += part.value?.length ?? 0
+    if (size && progress) progress(Math.min(84, Math.round((got / size) * 84)))
+    return part
   }
-  if (bytes.length !== file.bytes) throw new Error(title + ' eksik indi. Yeniden dene.')
-  const buf =
-    bytes.buffer instanceof ArrayBuffer &&
-    bytes.byteOffset === 0 &&
-    bytes.byteLength === bytes.buffer.byteLength
-      ? bytes.buffer
-      : new Uint8Array(bytes).buffer
+  try {
+    const first = await next()
+    const packed = new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(c) {
+        if (first.value) c.enqueue(first.value)
+      },
+      async pull(c) {
+        const part = await next()
+        if (part.done) c.close()
+        else c.enqueue(part.value)
+      },
+      cancel: (e) => rd.cancel(e),
+    })
+    // A host may decode the archive in transit. No source file starts with the gzip mark.
+    const plain = (first.value?.[0] === 31 ? packed.pipeThrough(gunzip()) : packed).getReader()
+    for (let part; !(part = await plain.read()).done; n += part.value.length)
+      if (n + part.value.length <= bytes.length) bytes.set(part.value, n)
+  } catch (e) {
+    if (lost) offline(lost)
+    failed(title + ' bozuk indi. Yeniden dene.')(e)
+  }
+  if (n !== file.bytes) throw new Error(title + ' eksik indi. Yeniden dene.')
+  const buf = bytes.buffer
   if (globalThis.crypto?.subtle) {
     const sha = await crypto.subtle.digest('SHA-256', buf)
     const value = Array.from(new Uint8Array(sha), (n) => n.toString(16).padStart(2, '0')).join('')

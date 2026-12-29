@@ -355,6 +355,10 @@ const groups = {
         await p.close()
       }),
     )
+    // Safari before 16.4 has no native unpacking.
+    const old = await browser.page({ init: () => void delete globalThis.DecompressionStream })
+    ok(!old.errors.length, 'yedek açma: ' + old.errors.join(' | '))
+    await old.close()
     const p = await browser.page()
     ok(p.requests.filter((r) => r.includes('/world/ev-')).length === 1, 'model birden çok indirildi')
     ok(!p.requests.some((r) => !r.startsWith(url) && !/^(data|blob):/.test(r)), 'dış istek var')

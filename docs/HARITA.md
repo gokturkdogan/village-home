@@ -60,4 +60,4 @@ Arka bahçe, yan bahçe ve odunluk listede yoktur. Buralarda listede vurgu olmaz
 
 `assets` → `scripts/assets.mjs` → `public/world` → Vite → `dist/world`.
 
-Kaynaklar proje kökünde kalır. Gzip içeriği hash içeren .bin adlarıyla sunulur. Uygulama gerekiyorsa sıkıştırmayı bir kez açar, boyutu ve Web Crypto erişilebiliyorsa SHA-256 değerini denetler. Model `GLTFLoader.parseAsync` ile yüklenir. Bu bir dosya aktarım optimizasyonudur. Kaynak geometri azaltılmaz. Üretim kontrolü iki paketi yeniden açar ve ham dosyalarla bayt bayt karşılaştırır.
+Kaynaklar proje kökünde kalır. Gzip içeriği hash içeren .bin adlarıyla sunulur. Uygulama gerekiyorsa sıkıştırmayı dosya inerken bir kez açar, boyutu ve Web Crypto erişilebiliyorsa SHA-256 değerini denetler. Model `GLTFLoader.parseAsync` ile yüklenir. Bu bir dosya aktarım optimizasyonudur. Kaynak geometri azaltılmaz. Üretim kontrolü iki paketi yeniden açar ve ham dosyalarla bayt bayt karşılaştırır.

@@ -55,6 +55,53 @@ test('Eksik, kesilen ve bozuk indirme anlaşılır Türkçe mesaj verir', async 
   ]
   for (const [make, expected] of cases) await assert.rejects(serve(make), { message: expected })
 })
+test(
+  'Paket inerken açılır, bozuk başlangıçta indirme beklenmeden bırakılır',
+  { timeout: 5000 },
+  async () => {
+    const raw = readFileSync('assets/' + lock.grid.source)
+    const packed = gzipSync(raw)
+    const native = globalThis.DecompressionStream
+    try {
+      // The second round is a browser without the native stream, such as Safari 16.3.
+      for (const stream of [native, undefined]) {
+        globalThis.DecompressionStream = stream
+        const seen = []
+        globalThis.fetch = async () =>
+          new Response(
+            new ReadableStream({
+              start(c) {
+                for (let i = 0; i < packed.length; i += 1000) c.enqueue(packed.subarray(i, i + 1000))
+                c.close()
+              },
+            }),
+            { headers: { 'Content-Length': String(packed.length) } },
+          )
+        const buf = await scene.unpack(lock.grid, (v) => seen.push(v))
+        assert(Buffer.from(buf).equals(raw))
+        assert.equal(buf.byteLength, lock.grid.bytes)
+        assert.equal(seen.at(-1), 84)
+        assert(seen.every((v, i) => !i || v >= seen[i - 1]))
+        let cancelled = false
+        const endless = new ReadableStream({
+          start(c) {
+            c.enqueue(Uint8Array.from([31, 139, 8, 0, 0, 0, 0, 0, 0, 3, ...Array(4000).fill(7)]))
+          },
+          cancel() {
+            cancelled = true
+          },
+        })
+        await assert.rejects(
+          serve(() => new Response(endless)),
+          { message: /bozuk indi/ },
+        )
+        assert(cancelled, 'indirme sürüyor')
+      }
+    } finally {
+      globalThis.DecompressionStream = native
+    }
+  },
+)
 test('Derinlik önceliği yalnız altlık malzemelerde, görünüm değişmeden uygulanır', () => {
   const glb = readFileSync('assets/Dag-Evi.glb')
   const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
