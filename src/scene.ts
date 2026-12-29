@@ -1,0 +1,123 @@
+import {
+  BackSide,
+  Mesh,
+  PerspectiveCamera,
+  Scene,
+  ShaderMaterial,
+  SphereGeometry,
+  TextureLoader,
+  WebGLRenderer,
+  SRGBColorSpace,
+} from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { gunzipSync } from 'fflate'
+import lock from '../world.lock.json'
+import { Walk } from './world.ts'
+
+const base = import.meta.env.BASE_URL + 'world/'
+type Asset = typeof lock.model
+async function unpack(file: Asset, progress?: (v: number) => void) {
+  const res = await fetch(base + file.packed)
+  if (!res.ok) throw new Error(file.source + ' yüklenemedi (HTTP ' + res.status + ').')
+  const size = Number(res.headers.get('Content-Length'))
+  let data: Uint8Array
+  if (res.body && size && progress) {
+    const rd = res.body.getReader(),
+      blocks: Uint8Array[] = []
+    let n = 0
+    while (true) {
+      const chunk = await rd.read()
+      if (chunk.done) break
+      blocks.push(chunk.value)
+      n += chunk.value.length
+      progress(Math.min(84, Math.round((n / size) * 84)))
+    }
+    data = new Uint8Array(n)
+    let offset = 0
+    for (const block of blocks) {
+      data.set(block, offset)
+      offset += block.length
+    }
+  } else data = new Uint8Array(await res.arrayBuffer())
+  const bytes = data[0] === 31 && data[1] === 139 ? gunzipSync(data) : data
+  if (bytes.length !== file.bytes) throw new Error(file.source + ' boyutu beklenenden farklı.')
+  const buf =
+    bytes.buffer instanceof ArrayBuffer &&
+    bytes.byteOffset === 0 &&
+    bytes.byteLength === bytes.buffer.byteLength
+      ? bytes.buffer
+      : new Uint8Array(bytes).buffer
+  if (globalThis.crypto?.subtle) {
+    const sha = await crypto.subtle.digest('SHA-256', buf)
+    const value = Array.from(new Uint8Array(sha), (n) => n.toString(16).padStart(2, '0')).join('')
+    if (value !== file.sha256) throw new Error('Dosya doğrulanamadı. ' + file.source)
+  }
+  return buf
+}
+
+export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
+  if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
+    throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false })
+  renderer.outputColorSpace = SRGBColorSpace
+  const camera = new PerspectiveCamera(61, 1, 0.022, 135)
+  camera.rotation.order = 'YXZ'
+  const scene = new Scene()
+  const [model, grid, sky] = await Promise.all([
+    unpack(lock.model, progress),
+    unpack(lock.grid),
+    new TextureLoader().loadAsync(base + lock.sky.packed),
+  ])
+  progress(88)
+  const walker = new Walk(new Int16Array(grid))
+  const house = await new GLTFLoader().parseAsync(model, '')
+  let triangles = 0
+  house.scene.traverse((o) => {
+    if (o instanceof Mesh)
+      triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
+  })
+  if (triangles !== 777910) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  // The GLB animation is retained but the player owns a separate free camera.
+  scene.add(house.scene)
+  const horizon = new Mesh(
+    new SphereGeometry(72, 48, 24),
+    new ShaderMaterial({
+      side: BackSide,
+      depthWrite: false,
+      uniforms: { uSky: { value: sky } },
+      vertexShader: `varying vec3 direction;
+   void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader: `uniform sampler2D uSky;varying vec3 direction;
+   void main(){
+    vec3 d=normalize(direction);
+    float u=1.-abs(fract((atan(d.x,-d.z)*.63661977+.5)*.5)*2.-1.);
+    float y=.63-d.y*1.47;
+    vec3 c=texture2D(uSky,vec2(u,1.-clamp(y,0.,1.))).rgb;
+    c=mix(c,vec3(.49,.68,.93),clamp(-y,0.,1.));
+    c=mix(c,vec3(.22,.34,.19),clamp((y-1.)*2.,0.,1.));
+    gl_FragColor=vec4(c,1.);
+   }`,
+    }),
+  )
+  horizon.renderOrder = -1000
+  scene.add(horizon)
+  function resize() {
+    const w = Math.max(1, canvas.clientWidth),
+      h = Math.max(1, canvas.clientHeight)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(1920000 / (w * h))))
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.fov = Math.min(87, Math.max(56, (2 * Math.atan(1.06 / camera.aspect) * 180) / Math.PI))
+    camera.updateProjectionMatrix()
+  }
+  function draw() {
+    camera.position.set((walker.x - 470) / 100, walker.eye / 100, (walker.y - 425) / 100)
+    camera.rotation.set(walker.pitch, -walker.yaw, 0, 'YXZ')
+    horizon.position.copy(camera.position)
+    renderer.render(scene, camera)
+  }
+  resize()
+  progress(95)
+  draw()
+  return { walker, resize, draw, renderer, scene, camera }
+}

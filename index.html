@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#182622" />
+    <title>Dağ Evi · Birinci şahıs gezinti</title>
+    <link rel="icon" href="/zirve.svg" />
+  </head>
+  <body data-state="loading">
+    <canvas id="world" aria-label="Dağ Evi üç boyutlu gezinti alanı" tabindex="0"></canvas>
+    <div class="shade"></div>
+    <header>
+      <button id="spot" class="glass" aria-label="Konum seç" title="Konum seç (M)" disabled>
+        <svg viewBox="0 0 24 24">
+          <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.8" />
+        </svg>
+        <span id="where">Salon</span>
+        <svg class="chevron" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" /></svg>
+      </button>
+      <div class="right">
+        <output id="stats" hidden></output>
+        <button class="glass round" id="expand" title="Tam ekran" aria-label="Tam ekran">
+          <svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5" /></svg>
+        </button>
+        <button class="glass round" id="pause" title="Duraklat" aria-label="Duraklat" hidden>
+          <svg viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3" /></svg>
+        </button>
+      </div>
+    </header>
+    <section id="welcome">
+      <svg viewBox="0 0 102 40" class="mountain">
+        <circle cx="72" cy="12" r="7" />
+        <path
+          d="M1 35 27 13l9 9L52 3l27 32M22 35l14-13m28-4 5 5 3-2 16 14M13 35h54m-26-19 6 2 6-5 7 5M1 28l15-12M80 24l5-4 16 15"
+        />
+      </svg>
+      <h1>Dağ Evi</h1>
+      <div id="loader" role="status">
+        <div class="track"><div id="bar"></div></div>
+        <p id="status">Ev hazırlanıyor…</p>
+        <button id="retry" hidden>Yeniden dene</button>
+      </div>
+      <div id="actions" hidden>
+        <button id="start">
+          <svg viewBox="0 0 24 24"><path d="m6 4 14 8-14 8Z" fill="currentColor" /></svg
+          ><span id="startText">Gezintiye başla</span>
+        </button>
+        <button id="choose" class="glass">
+          <svg viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3V5Zm7-3v17m6-14v17" /></svg
+          >Konum seç
+        </button>
+      </div>
+    </section>
+    <footer id="controls">
+      <div class="kbd">
+        <span><kbd>W A S D</kbd> Yürü</span><span><kbd>Fare</kbd> Etrafa bak</span
+        ><span><kbd>Shift</kbd> Koş</span><span><kbd>C</kbd> Eğil</span><span><kbd>Esc</kbd> Menü</span>
+      </div>
+      <span class="touch-note">Sol başparmağınla yürü, sağ tarafta sürükleyerek etrafa bak.</span>
+    </footer>
+    <div id="play" hidden>
+      <div id="reticle"></div>
+      <div id="stick" aria-label="Yürüyüş kolu"><div id="thumb"></div></div>
+      <button id="sprint" class="glass round" aria-pressed="false" title="Koş" aria-label="Koş">
+        <svg viewBox="0 0 24 24">
+          <circle cx="15.5" cy="4.5" r="2" />
+          <path d="m5 12 3-4 5 .5 3 4 4-1M13 8l-3 6 5 2-2 6m-3-8-3 4H2" />
+        </svg>
+      </button>
+      <p id="hint"></p>
+    </div>
+    <dialog id="locations">
+      <div class="title">
+        <h2>Konum seç</h2>
+        <button id="close" aria-label="Kapat" class="round">
+          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <div id="groups"></div>
+    </dialog>
+    <noscript>3B gezinti için JavaScript gerekiyor.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

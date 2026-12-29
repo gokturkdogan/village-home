@@ -1,0 +1,16 @@
+node_modules/
+dist/
+public/world/
+.vercel/
+.vite/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo
+.claude/settings.local.json
+CLAUDE.local.md
+playwright-report/
+test-results/
+artifacts/

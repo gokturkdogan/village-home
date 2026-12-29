@@ -1,0 +1,17 @@
+.vercel
+.git
+.claude
+.env*
+node_modules
+dist
+public/world
+referanslar
+docs
+phases
+artifacts
+test-results
+playwright-report
+*.log
+CLAUDE.md
+BASLA.md
+README.md

@@ -1,0 +1,36 @@
+{
+  "name": "dag-evi-fps",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "assets:check": "node scripts/assets.mjs --check",
+    "assets:pack": "node scripts/assets.mjs --pack",
+    "predev": "npm run assets:pack",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "build": "npm run assets:pack && npm run typecheck && vite build && node scripts/assets.mjs --dist",
+    "preview": "vite preview",
+    "check": "npm test && npm run build",
+    "phase": "node scripts/phase.mjs",
+    "format": "prettier --write src tests scripts index.html",
+    "claude:kur": "node scripts/restore-claude.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/manrope": "5.3.2",
+    "fflate": "0.8.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.180.0",
+    "jpeg-js": "0.4.4",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

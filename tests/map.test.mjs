@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import jpeg from 'jpeg-js'
+import { Raycaster, Vector3, PerspectiveCamera } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { Walk, stops } from '../src/world.ts'
+const input = readFileSync('assets/Dag-Evi.glb')
+const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
+test('Özgün GLB, yürüyüş ağı ve dağ dokusu değişmedi', () => {
+  for (const rec of Object.values(lock)) {
+    const data = readFileSync('assets/' + rec.source)
+    assert.equal(data.length, rec.bytes)
+    assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
+  }
+  assert.equal(lock.model.sha256, 'f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c')
+  assert.equal(input.toString('ascii', 0, 4), 'glTF')
+  assert.equal(input.readUInt32LE(4), 2)
+  assert.equal(input.readUInt32LE(8), input.length)
+  const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
+  assert.equal(json.meshes.length, 16)
+  assert.equal(json.nodes.length, 17)
+  assert.equal(json.materials.length, 23)
+  assert.equal(json.images.length, 21)
+  assert(json.images.every((i) => i.bufferView != null && !i.uri))
+  assert(json.buffers.every((b) => !b.uri))
+  assert.equal(json.cameras.length, 1)
+  assert.equal(json.animations.length, 1)
+  assert(json.materials.every((m) => m.extensions.KHR_materials_unlit))
+})
+test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) => {
+  // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
+  const oldSelf = globalThis.self,
+    oldBitmap = globalThis.createImageBitmap
+  t.after(() => {
+    globalThis.self = oldSelf
+    globalThis.createImageBitmap = oldBitmap
+  })
+  globalThis.self = globalThis
+  let count = 0
+  globalThis.createImageBitmap = async (blob) => {
+    const image = jpeg.decode(new Uint8Array(await blob.arrayBuffer()), {
+      useTArray: true,
+      tolerantDecoding: false,
+    })
+    assert(image.width > 64 && image.height > 64)
+    count++
+    return image
+  }
+  const gltf = await new GLTFLoader().parseAsync(new Uint8Array(input).buffer, '')
+  assert.equal(gltf.animations[0].duration, 195)
+  assert.equal(count, 21)
+  let primitives = 0,
+    triangles = 0,
+    mapCount = 0
+  gltf.scene.updateMatrixWorld(true)
+  gltf.scene.traverse((m) => {
+    if (!m.isMesh) return
+    assert(m.isMesh)
+    primitives++
+    assert(m.material.isMeshBasicMaterial)
+    assert(m.geometry.attributes.color.normalized)
+    assert(m.geometry.attributes.uv)
+    if (m.material.map?.image?.width) mapCount++
+    triangles += m.geometry.index.count / 3
+  })
+  assert(mapCount > 20)
+  assert.equal(primitives, 104)
+  assert.equal(triangles, 777910)
+  const w = new Walk(new Int16Array(readFileSync('assets/walk.bin').buffer))
+  const ray = new Raycaster(),
+    cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
+  for (const [i, stop] of stops.entries()) {
+    w.goto(i)
+    cam.position.set((w.x - 470) / 100, w.eye / 100, (w.y - 425) / 100)
+    cam.rotation.set(w.pitch, -w.yaw, 0, 'YXZ')
+    cam.updateMatrixWorld()
+    ray.set(cam.position, new Vector3(0, -1, 0))
+    const ground = ray.intersectObject(gltf.scene, true)[0]
+    assert(
+      ground && ground.distance > 0.55 && ground.distance <= 1.62,
+      stop[0] + ' zemini ' + ground?.distance,
+    )
+    ray.set(cam.position, cam.getWorldDirection(new Vector3()))
+    const hit = ray.intersectObject(gltf.scene, true)[0]
+    assert(!hit || hit.distance > 0.26, stop[0] + ' bakışı bir nesnede ' + hit?.distance)
+  }
+})
