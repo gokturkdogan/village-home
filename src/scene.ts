@@ -1,6 +1,8 @@
 import {
   BackSide,
+  Material,
   Mesh,
+  Object3D,
   PerspectiveCamera,
   Scene,
   ShaderMaterial,
@@ -16,8 +18,12 @@ import { Walk } from './world.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
-async function unpack(file: Asset, progress?: (v: number) => void) {
-  const res = await fetch(base + file.packed)
+const failed = (message: string) => (cause: unknown) => {
+  throw new Error(message, { cause })
+}
+export async function unpack(file: Asset, progress?: (v: number) => void) {
+  const offline = failed(file.source + ' indirilemedi. Bağlantını kontrol edip yeniden dene.')
+  const res = await fetch(base + file.packed).catch(offline)
   if (!res.ok) throw new Error(file.source + ' yüklenemedi (HTTP ' + res.status + ').')
   const size = Number(res.headers.get('Content-Length'))
   let data: Uint8Array
@@ -26,7 +32,7 @@ async function unpack(file: Asset, progress?: (v: number) => void) {
       blocks: Uint8Array[] = []
     let n = 0
     while (true) {
-      const chunk = await rd.read()
+      const chunk = await rd.read().catch(offline)
       if (chunk.done) break
       blocks.push(chunk.value)
       n += chunk.value.length
@@ -38,8 +44,15 @@ async function unpack(file: Asset, progress?: (v: number) => void) {
       data.set(block, offset)
       offset += block.length
     }
-  } else data = new Uint8Array(await res.arrayBuffer())
-  const bytes = data[0] === 31 && data[1] === 139 ? gunzipSync(data) : data
+  } else data = new Uint8Array(await res.arrayBuffer().catch(offline))
+  let bytes = data
+  if (data[0] === 31 && data[1] === 139) {
+    try {
+      bytes = gunzipSync(data)
+    } catch (e) {
+      failed(file.source + ' bozuk indi. Yeniden dene.')(e)
+    }
+  }
   if (bytes.length !== file.bytes) throw new Error(file.source + ' boyutu beklenenden farklı.')
   const buf =
     bytes.buffer instanceof ArrayBuffer &&
@@ -55,6 +68,21 @@ async function unpack(file: Asset, progress?: (v: number) => void) {
   return buf
 }
 
+// The source GLB contains exactly coplanar faces, such as the thin terrace slab on
+// its base block and timber trim on plaster. Nudge only the backing materials away
+// in depth so the finish always wins. Geometry, colours and textures stay as loaded.
+export const backing = ['Sıva', 'Avlu yolu']
+export function settle(root: Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    const material = o.material as Material
+    if (!backing.includes(material.name)) return
+    material.polygonOffset = true
+    material.polygonOffsetFactor = 0
+    material.polygonOffsetUnits = 4
+  })
+}
+
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
@@ -66,11 +94,15 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   const [model, grid, sky] = await Promise.all([
     unpack(lock.model, progress),
     unpack(lock.grid),
-    new TextureLoader().loadAsync(base + lock.sky.packed),
+    new TextureLoader()
+      .loadAsync(base + lock.sky.packed)
+      .catch(failed(lock.sky.source + ' yüklenemedi. Bağlantını kontrol edip yeniden dene.')),
   ])
   progress(88)
   const walker = new Walk(new Int16Array(grid))
-  const house = await new GLTFLoader().parseAsync(model, '')
+  const house = await new GLTFLoader()
+    .parseAsync(model, '')
+    .catch(failed('Ev modeli açılamadı. Yeniden dene.'))
   let triangles = 0
   house.scene.traverse((o) => {
     if (o instanceof Mesh)
@@ -78,6 +110,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   })
   if (triangles !== 777910) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
+  settle(house.scene)
   scene.add(house.scene)
   const horizon = new Mesh(
     new SphereGeometry(72, 48, 24),
@@ -92,7 +125,8 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     vec3 d=normalize(direction);
     float u=1.-abs(fract((atan(d.x,-d.z)*.63661977+.5)*.5)*2.-1.);
     float y=.63-d.y*1.47;
-    vec3 c=texture2D(uSky,vec2(u,1.-clamp(y,0.,1.))).rgb;
+    // Below the photo, mirror it instead of smearing its last row of pixels.
+    vec3 c=texture2D(uSky,vec2(u,1.-clamp(y>1.?2.-y:y,0.,1.))).rgb;
     c=mix(c,vec3(.49,.68,.93),clamp(-y,0.,1.));
     c=mix(c,vec3(.22,.34,.19),clamp((y-1.)*2.,0.,1.));
     gl_FragColor=vec4(c,1.);

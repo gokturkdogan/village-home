@@ -8,12 +8,19 @@ const canvas = $<HTMLCanvasElement>('world'),
   dialog = $<HTMLDialogElement>('locations')
 const spot = $<HTMLButtonElement>('spot')
 const expand = $('expand')
+let failed = false,
+  release = () => {}
 function loading(value: number) {
+  if (failed) return
   $('bar').style.width = value + '%'
   $('status').textContent = value < 86 ? 'Ev yükleniyor · %' + value : 'Sahne hazırlanıyor…'
 }
 function fail(e: unknown) {
   console.error(e)
+  if (failed) return
+  failed = true
+  release()
+  spot.disabled = true
   document.body.dataset.state = 'loading'
   if (dialog.open) dialog.close()
   $('play').hidden = true
@@ -34,8 +41,13 @@ async function init() {
       expand.hidden = true
     }
   }
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    fail(new Error('Grafik bağlantısı kesildi. Sayfayı yeniden yükle.'))
+  })
   const world = await createWorld(canvas, loading),
     walker = world.walker
+  if (failed) return
   let dirty = true,
     last = performance.now(),
     playing = false
@@ -62,6 +74,7 @@ async function init() {
     if (!dialog.open) dialog.showModal()
   }
   const input = controls(canvas, walker, menu, positions, redraw)
+  release = input.stop
   function start(event: MouseEvent) {
     playing = true
     document.body.dataset.state = 'playing'
@@ -106,16 +119,12 @@ async function init() {
     world.resize()
     redraw()
   })
-  canvas.addEventListener('webglcontextlost', (e) => {
-    e.preventDefault()
-    input.stop()
-    fail(new Error('Grafik bağlantısı kesildi. Sayfayı yeniden yükle.'))
-  })
   const stats = $('stats')
   stats.hidden = !new URLSearchParams(location.search).has('stats')
   let since = last,
     count = 0
   function frame(now: number) {
+    if (failed) return
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
     const moved = playing && input.update(dt)
