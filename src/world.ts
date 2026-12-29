@@ -50,7 +50,7 @@ export function room(x: number, y: number, z: number): [number, string] {
     }
   }
   if (landmark) return landmark
-  if (x >= 235 && x < 452 && y > 511 && y < 840 && z >= 12) return [z < 310 ? 1 : 2, 'Merdiven']
+  if (x >= 235 && x < 452 && y > 511 && y < 840 && z > -12) return [z < 310 ? 1 : 2, 'Merdiven']
   if (z > 475) return [3, x < 370 ? 'Çalışma odası' : x > 605 ? 'Sinema odası' : 'Çatı sahanlığı']
   if (z > 220) {
     if (y < 356) return [2, x < 445 ? 'Çocuk odası' : 'Ebeveyn odası']
@@ -82,6 +82,7 @@ export class Walk {
   yaw = 0
   pitch = 0
   eye = 0
+  lift = 0
   vx = 0
   vy = 0
   stride = 0
@@ -132,6 +133,7 @@ export class Walk {
       x,
       y,
       z: height,
+      lift: height,
       yaw: yaw * DEG,
       pitch: pitch * DEG,
       eye: height + 153,
@@ -194,7 +196,10 @@ export class Walk {
     this.bob +=
       ((sway && dist > 0.02 ? Math.min(1, dist / dt / 130) * (run ? 1.28 : 0.74) : 0) - this.bob) *
       exp(13, dt)
-    const target = this.z + (low ? 108 : 153) + this.bob * Math.sin(2 * this.stride)
+    // Ease each stair riser before the eye follows, so its vertical speed never jumps.
+    this.lift += (this.z - this.lift) * exp(20, dt)
+    if (Math.abs(this.lift - this.z) < 0.01) this.lift = this.z
+    const target = this.lift + (low ? 108 : 153) + this.bob * Math.sin(2 * this.stride)
     this.eye += (target - this.eye) * exp(13, dt)
     if (Math.abs(this.eye - target) < 0.018) this.eye = target
     return prev !== this.eye || dist > 0

@@ -38,6 +38,7 @@ Yürüyüş güzergâhları için `src/world.ts` tek kaynaktır. Her `stops` kay
 - Eşik geçişleri ön kapıda X 538–611, Y 844–864. Arka kapıda X 451–576, Y −12–4. Garajda X −12–5, Y 624–687. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
 - Merdiven ilk kolu X ≈ 288 ve Y 515→786. Sahanlıkta X ≈ 396'ya dön. Y 786→455 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven var. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
 - Ham yüzey katmanları statik geometri üzerinde düşey ve yatay ışınlarla çıkarıldı. Eşik, korkuluk, geçiş payı ve erişilebilirlik kontrolleri uygulanan sonuç bu pakete eklendi. Ağın yeniden üretilmesi gerekmez. Oturum sırasında kullanıcıyı katman indeksine sabitleme. Sahanlıklarda yükseklik sürekliliğini koru.
+- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. Tek kayıt merdiven altıdır, X 356–432, Y 512–656, Z 0.
 - Genişliği ve engelleri ancak küçük testlerle değiştir. Görsel kayıtla hareket kısıtı farklı şeylerdir. Modeli veya ufku düzeltme amacıyla sahne dışına taşıma.
 
 ## Dosya akışı

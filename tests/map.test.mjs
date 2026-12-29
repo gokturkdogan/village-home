@@ -6,6 +6,7 @@ import jpeg from 'jpeg-js'
 import { Raycaster, Vector3, PerspectiveCamera } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Walk, stops } from '../src/world.ts'
+import { patches } from '../src/nav-patches.ts'
 const input = readFileSync('assets/Dag-Evi.glb')
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
 test('Özgün GLB, yürüyüş ağı ve dağ dokusu değişmedi', () => {
@@ -86,4 +87,16 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     const hit = ray.intersectObject(gltf.scene, true)[0]
     assert(!hit || hit.distance > 0.26, stop[0] + ' bakışı bir nesnede ' + hit?.distance)
   }
+  // Every opened area needs a real floor at its height and standing headroom.
+  for (const { name, x, y, z } of patches)
+    for (const px of [x[0], (x[0] + x[1]) / 2, x[1]])
+      for (const py of [y[0], (y[0] + y[1]) / 2, y[1]]) {
+        const from = new Vector3((px - 470) / 100, (z + 100) / 100, (py - 425) / 100)
+        ray.set(from, new Vector3(0, -1, 0))
+        const floor = ray.intersectObject(gltf.scene, true)[0]
+        assert(floor && Math.abs(floor.distance - 1) < 0.03, name + ' zemini ' + [px, py])
+        ray.set(from, new Vector3(0, 1, 0))
+        const above = ray.intersectObject(gltf.scene, true)[0]
+        assert(!above || above.distance > 0.8, name + ' tavanı ' + [px, py, above?.distance])
+      }
 })

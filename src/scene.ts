@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { gunzipSync } from 'fflate'
 import lock from '../world.lock.json'
 import { Walk } from './world.ts'
+import { patch } from './nav-patches.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
@@ -99,7 +100,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
       .catch(failed(lock.sky.source + ' yüklenemedi. Bağlantını kontrol edip yeniden dene.')),
   ])
   progress(88)
-  const walker = new Walk(new Int16Array(grid))
+  const walker = new Walk(patch(new Int16Array(grid)))
   const house = await new GLTFLoader()
     .parseAsync(model, '')
     .catch(failed('Ev modeli açılamadı. Yeniden dene.'))

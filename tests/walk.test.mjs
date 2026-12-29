@@ -2,8 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Walk, stops, room } from '../src/world.ts'
+import { patch } from '../src/nav-patches.ts'
 const buf = readFileSync('assets/walk.bin')
-const grid = new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)
+const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
 const run = (name, start, path) =>
   test(name, () => {
     const p = new Walk(grid)
@@ -117,6 +118,120 @@ test('Hızlı harekette tezgâhı, evi ve merdiven korkuluğunu geçemez', () =>
   assert(p.x < 712 && p.x > 630)
   assert.equal(p.ground(-10000, 500, 0), -2000)
   assert.throws(() => new Walk(new Int16Array(0)))
+})
+// Uneven frames, including the 80 ms ceiling applied after a stall.
+const stalls = [1 / 60, 0.08, 1 / 60, 1 / 120, 0.08]
+const hold = (p, frames, run = true) => {
+  for (let i = 0; i < frames; i++) p.update(stalls[i % 5], 0, 1, run, false, false)
+}
+test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
+  for (const [name, x, y, z, yaw, axis, min, max] of [
+    ['mutfak adası', 351, 310, 0, -90, 'x', 260, 282],
+    ['araba', -150, 655, -44, -90, 'x', -276, -256],
+    ['koltuk', 540, 300, 0, 90, 'x', 560, 580],
+    ['TV ünitesi', 858, 260, 0, 90, 'x', 911, 931],
+    ['ortak banyo camı', 142, 560, 306, 180, 'y', 711, 731],
+    ['ebeveyn banyosu camı', 870, 700, 306, 180, 'y', 712, 732],
+    ['salon penceresi', 640, 60, 0, 0, 'y', 25, 45],
+    ['çatı korkuluğu', 480, 400, 612, 180, 'y', 483, 503],
+    ['sıcak havuz basamağı', 60, -440, -49, -90, 'x', 6, 24],
+    ['bahçe çiti', 492, -365, -49, 0, 'y', -627, -607],
+  ]) {
+    const p = new Walk(grid)
+    p.spawn(x, y, z, yaw, 0)
+    const level = p.z
+    hold(p, 120)
+    assert(p[axis] >= min && p[axis] <= max, name + ' ' + [p.x, p.y, p.z])
+    assert(Math.abs(p.z - level) <= 5, name + ' yüksekliği ' + p.z)
+  }
+})
+test('11 kapıdan pervazlara çapraz yürüyerek iki yönde geçilir', () => {
+  for (const [name, x, y, z, axis] of [
+    ['ön kapı', 588, 850, 0, 'y'],
+    ['arka kapı', 512, -5, 0, 'y'],
+    ['garaj', -4, 655, 0, 'x'],
+    ['misafir WC', 792, 670, 0, 'x'],
+    ['çocuk odası', 332, 360, 306, 'y'],
+    ['ebeveyn odası', 584, 360, 306, 'y'],
+    ['ortak banyo', 154, 516, 306, 'y'],
+    ['giyinme odası', 850, 358, 306, 'y'],
+    ['ebeveyn banyosu', 850, 574, 306, 'y'],
+    ['çalışma odası', 378, 380, 612, 'x'],
+    ['sinema odası', 610, 376, 612, 'x'],
+  ])
+    for (const way of [1, -1])
+      for (const side of [-25, 0, 25]) {
+        const p = new Walk(grid),
+          across = axis === 'x'
+        p.spawn(across ? x - way * 70 : x + side, across ? y + side : y - way * 70, z)
+        const drift = -Math.sign(side) * 0.45
+        p.yaw = across ? Math.atan2(way, -drift) : Math.atan2(drift, -way)
+        const past = () => (p[axis] - (across ? x : y)) * way
+        for (let i = 0; i < 40 && past() < 30; i++) hold(p, 5, false)
+        assert(past() >= 30, name + ' ' + [way, side, p.x, p.y, p.z])
+      }
+})
+test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez', () => {
+  const raw = readFileSync('assets/walk.bin')
+  const before = new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2)
+  let opened = 0
+  for (let i = 0; i < grid.length; i++) if (grid[i] !== before[i]) opened++
+  assert.equal(opened, 729)
+  assert.deepEqual(patch(new Int16Array(grid)), grid, 'yama ikinci kez değişiklik yapmaz')
+  const p = new Walk(grid)
+  p.spawn(396, 470, 0)
+  p.slide(0, 170)
+  assert.deepEqual([Math.round(p.y), p.z], [640, 0])
+  assert.deepEqual(room(p.x, p.y, p.z), [1, 'Merdiven'])
+  for (const yaw of [90, -90, 180, 135, -135]) {
+    p.spawn(396, 600, 0, yaw, 0)
+    hold(p, 120)
+    assert(p.z === 0 && p.x > 350 && p.x < 438 && p.y < 662, [yaw, p.x, p.y, p.z].join())
+  }
+  p.slide(396 - p.x, 0)
+  p.slide(0, 470 - p.y)
+  assert.equal(Math.round(p.y), 470)
+  // The flight directly above keeps its own height.
+  assert.equal(p.ground(396, 604, 255), 255)
+})
+test('Merdivende kamera basamaklara yumuşak uyar ve tavana değmez', () => {
+  for (const fps of [30, 60, 120])
+    for (const [start, path] of [
+      [
+        [288, 500, 0],
+        [
+          [288, 786],
+          [396, 786],
+          [396, 455],
+        ],
+      ],
+      [
+        [396, 455, 306],
+        [
+          [396, 786],
+          [288, 786],
+          [288, 480],
+        ],
+      ],
+    ]) {
+      const p = new Walk(grid)
+      p.spawn(...start)
+      let speed = 0
+      for (const [x, y] of path)
+        for (let i = 0; i < fps * 4 && Math.hypot(x - p.x, y - p.y) > 4; i++) {
+          p.yaw = Math.atan2(x - p.x, p.y - y)
+          const eye = p.eye
+          p.update(1 / fps, 0, 1, false, false, false)
+          const next = (p.eye - eye) * fps
+          assert(Math.abs(next) < 150 && Math.abs(next - speed) < 100, [fps, next, speed].join())
+          // The lowest soffit over a tread is 188 cm.
+          assert(Math.abs(p.eye - p.z - 153) < 24)
+          speed = next
+        }
+      assert(Math.abs(p.z - (start[2] ? 0 : 306)) <= 1)
+      for (let i = 0; i < fps; i++) p.update(1 / fps, 0, 0, false, false, false)
+      assert.equal(p.eye, p.z + 153)
+    }
 })
 test('Farklı kare hızlarında aynı yön ve yaklaşık aynı mesafe', () => {
   const distances = [30, 60, 120].map((fps) => {
