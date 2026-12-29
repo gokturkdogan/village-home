@@ -160,6 +160,9 @@ output {
   padding: 10px;
   border-radius: 15px;
 }
+output:empty {
+  display: none;
+}
 #welcome {
   position: fixed;
   left: max(var(--pad), env(safe-area-inset-left));
@@ -312,7 +315,9 @@ dialog {
   max-height: 88dvh;
   overflow: auto;
   width: 880px;
-  padding: clamp(20px, 4vw, 38px);
+  --space: clamp(20px, 4vw, 38px);
+  padding: 0 var(--space) var(--space);
+  scroll-padding: 110px 0 12px;
   border-radius: 25px;
   box-shadow: 0 15px 80px #0b080659;
 }
@@ -322,6 +327,28 @@ dialog::backdrop {
 }
 .title {
   justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -10px;
+  padding: var(--space) 10px 8px;
+  background: #1d2823;
+}
+.here {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+.here p {
+  margin: 0;
+}
+#home {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 0.94rem;
 }
 h2 {
   font-size: clamp(32px, 5vw, 47px);
@@ -421,6 +448,9 @@ h3 {
   }
 }
 @media (max-width: 535px) {
+  #floor {
+    display: none;
+  }
   #actions {
     gap: 8px;
     flex-wrap: wrap;
@@ -454,6 +484,9 @@ h3 {
   }
 }
 @media (max-height: 500px) {
+  .title {
+    padding-top: 14px;
+  }
   #welcome {
     bottom: calc(55px + var(--edge));
   }

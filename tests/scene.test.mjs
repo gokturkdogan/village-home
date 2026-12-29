@@ -44,14 +44,14 @@ test('Eksik, kesilen ve bozuk indirme anlaşılır Türkçe mesaj verir', async 
       },
     })
   const cases = [
-    [() => new Response('', { status: 404 }), /walk\.bin yüklenemedi \(HTTP 404\)/],
-    [() => Promise.reject(new TypeError('Failed to fetch')), /walk\.bin indirilemedi/],
-    [() => new Response(cut()), /walk\.bin indirilemedi/],
-    [() => new Response(cut(), { headers: { 'Content-Length': '9' } }), /walk\.bin indirilemedi/],
-    [() => new Response(gzipSync(raw).subarray(0, 9000)), /walk\.bin (bozuk indi|boyutu)/],
+    [() => new Response('', { status: 404 }), /^Yürüyüş verisi yüklenemedi \(HTTP 404\)/],
+    [() => Promise.reject(new TypeError('Failed to fetch')), /^Yürüyüş verisi indirilemedi/],
+    [() => new Response(cut()), /^Yürüyüş verisi indirilemedi/],
+    [() => new Response(cut(), { headers: { 'Content-Length': '9' } }), /^Yürüyüş verisi indirilemedi/],
+    [() => new Response(gzipSync(raw).subarray(0, 9000)), /^Yürüyüş verisi (bozuk|eksik) indi/],
     [() => new Response(Buffer.from([31, 139, 8, 0, 0, 0, 0, 0, 0, 3, 7, 7, 7, 7])), /bozuk indi/],
-    [() => new Response('<!doctype html>'), /boyutu beklenenden farklı/],
-    [() => new Response(gzipSync(wrong)), /doğrulanamadı/],
+    [() => new Response('<!doctype html>'), /^Yürüyüş verisi eksik indi/],
+    [() => new Response(gzipSync(wrong)), /^Yürüyüş verisi doğrulanamadı/],
   ]
   for (const [make, expected] of cases) await assert.rejects(serve(make), { message: expected })
 })

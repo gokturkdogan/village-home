@@ -31,6 +31,21 @@ camera.rotation.set(pitch, -yaw, 0, 'YXZ')
 
 Yürüyüş güzergâhları için `src/world.ts` tek kaynaktır. Her `stops` kaydı ad, menü grubu, x, y, kat yüksekliği, yaw ve pitch içerir. Menüdeki bahçe ayrı bir bina katı değildir. Bir görüş noktasının 45 cm çevresinde en yakın geçerli bakış noktasının adı gösterilir. Daha uzakta bölge adı kullanılır.
 
+Ekrandaki ad `Place` üzerinden gelir. Yürürken yeni ad 60 cm boyunca geçerli kalırsa, dururken 0,25 saniye sonra yazılır. Konum seçilince ve menü açılınca hemen kesin ada geçer. Başlangıç bakışı `home` kaydıdır, `Walk` kurucusu ve "Başlangıca dön" düğmesi aynı kaydı kullanır.
+
+Altı görüş noktasının adı, bulunduğu bölgeden farklıdır. Noktadan 45 cm uzaklaşınca bölge adı yazılır:
+
+| Görüş noktası | Bölge |
+| --- | --- |
+| Dağ manzarası | Arka bahçe |
+| Sauna | Sıcak havuz |
+| Mutfak | Salon |
+| Yemek alanı | Salon |
+| Merdiven (giriş katı) | Mutfak |
+| Çamaşır dolabı | Üst kat holü |
+
+Arka bahçe, yan bahçe ve odunluk listede yoktur. Buralarda listede vurgu olmaz, pencerenin üstündeki "Buradasın" satırı bölgeyi yazar.
+
 ## Hareket ızgarası
 
 - Sıra `[kat][satır][sütun]`. Üç katman × 600 × 720 adet little-endian Int16. Toplam 2.592.000 bayt. −2000 girilemeyen alanı gösterir.

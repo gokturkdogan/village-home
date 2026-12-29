@@ -5,7 +5,7 @@
     {"id":"01","file":"01-sahne.md","name":"Görsel eşleşme ve GLB","status":"done","date":"2026-12-29","report":"reports/01.md","result":"18/18 test geçti. 16 sabit açı ham GLB ile karşılaştırıldı. Titreyen eş düzlemli yüzeyler, ufkun alt kenarı ve hata ekranları düzeltildi."},
     {"id":"02","file":"02-kamera.md","name":"Birinci şahıs kamera ve masaüstü","status":"done","date":"2026-12-29","report":"reports/02.md","result":"24/24 test geçti. 10 menü geçişinde sızıntı yok. Cmd tuş takılması düzeltildi, kilit yeniden isteme ve ayarlar penceresi eklendi."},
     {"id":"03","file":"03-hareket.md","name":"Çarpışma, eşikler ve merdivenler","status":"done","date":"2026-12-29","report":"reports/03.md","result":"28/28 test geçti. Beş rota tarayıcıda menüsüz yürüdü. Merdiven altı açıldı, merdivende kamera yumuşatıldı."},
-    {"id":"04","file":"04-gezinti.md","name":"Konumlar, arayüz ve erişilebilirlik","status":"working"},
+    {"id":"04","file":"04-gezinti.md","name":"Konumlar, arayüz ve erişilebilirlik","status":"done","date":"2026-12-29","report":"reports/04.md","result":"29/29 test geçti. 23 konum üretim derlemesinde doğru. Ad sınırda titreşmiyor, odak ve üç ekran boyutu düzeltildi. Gerçek telefon ve ekran okuyucu denenmedi."},
     {"id":"05","file":"05-dokunmatik.md","name":"Telefon ve tablet","status":"pending"},
     {"id":"06","file":"06-fotograf.md","name":"İsteğe bağlı fotoğraf avı","status":"optional","optional":true},
     {"id":"07","file":"07-performans.md","name":"Performans ve yükleme","status":"pending"},

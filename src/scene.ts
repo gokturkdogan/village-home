@@ -19,13 +19,19 @@ import { patch } from './nav-patches.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
+const titles: Record<string, string> = {
+  [lock.model.source]: 'Ev modeli',
+  [lock.grid.source]: 'Yürüyüş verisi',
+  [lock.sky.source]: 'Dağ manzarası',
+}
 const failed = (message: string) => (cause: unknown) => {
   throw new Error(message, { cause })
 }
 export async function unpack(file: Asset, progress?: (v: number) => void) {
-  const offline = failed(file.source + ' indirilemedi. Bağlantını kontrol edip yeniden dene.')
+  const title = titles[file.source]
+  const offline = failed(title + ' indirilemedi. Bağlantını kontrol edip yeniden dene.')
   const res = await fetch(base + file.packed).catch(offline)
-  if (!res.ok) throw new Error(file.source + ' yüklenemedi (HTTP ' + res.status + ').')
+  if (!res.ok) throw new Error(title + ' yüklenemedi (HTTP ' + res.status + '). Yeniden dene.')
   const size = Number(res.headers.get('Content-Length'))
   let data: Uint8Array
   if (res.body && size && progress) {
@@ -51,10 +57,10 @@ export async function unpack(file: Asset, progress?: (v: number) => void) {
     try {
       bytes = gunzipSync(data)
     } catch (e) {
-      failed(file.source + ' bozuk indi. Yeniden dene.')(e)
+      failed(title + ' bozuk indi. Yeniden dene.')(e)
     }
   }
-  if (bytes.length !== file.bytes) throw new Error(file.source + ' boyutu beklenenden farklı.')
+  if (bytes.length !== file.bytes) throw new Error(title + ' eksik indi. Yeniden dene.')
   const buf =
     bytes.buffer instanceof ArrayBuffer &&
     bytes.byteOffset === 0 &&
@@ -64,7 +70,7 @@ export async function unpack(file: Asset, progress?: (v: number) => void) {
   if (globalThis.crypto?.subtle) {
     const sha = await crypto.subtle.digest('SHA-256', buf)
     const value = Array.from(new Uint8Array(sha), (n) => n.toString(16).padStart(2, '0')).join('')
-    if (value !== file.sha256) throw new Error('Dosya doğrulanamadı. ' + file.source)
+    if (value !== file.sha256) throw new Error(title + ' doğrulanamadı. Yeniden dene.')
   }
   return buf
 }
@@ -97,7 +103,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     unpack(lock.grid),
     new TextureLoader()
       .loadAsync(base + lock.sky.packed)
-      .catch(failed(lock.sky.source + ' yüklenemedi. Bağlantını kontrol edip yeniden dene.')),
+      .catch(failed(titles[lock.sky.source] + ' yüklenemedi. Bağlantını kontrol edip yeniden dene.')),
   ])
   progress(88)
   const walker = new Walk(patch(new Int16Array(grid)))

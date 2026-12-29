@@ -1,7 +1,7 @@
 import './style.css'
 import { createWorld } from './scene.ts'
 import { controls } from './input.ts'
-import { floors, stops, room } from './world.ts'
+import { floors, stops, home, Place } from './world.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('world'),
@@ -30,6 +30,7 @@ function fail(e: unknown) {
   $('status').textContent = e instanceof Error ? e.message : 'Model açılamadı.'
   $('retry').hidden = false
   $('retry').onclick = () => location.reload()
+  $('retry').focus()
 }
 async function init() {
   if (!document.fullscreenEnabled) expand.hidden = true
@@ -41,6 +42,9 @@ async function init() {
       expand.hidden = true
     }
   }
+  document.addEventListener('fullscreenchange', () =>
+    expand.setAttribute('aria-pressed', String(!!document.fullscreenElement)),
+  )
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault()
     fail(new Error('Grafik bağlantısı kesildi. Sayfayı yeniden yükle.'))
@@ -54,24 +58,39 @@ async function init() {
   const redraw = () => {
     dirty = true
   }
+  const here = new Place(walker)
+  let shown: typeof here.at | null = null
+  function label() {
+    if (shown === here.at) return
+    shown = here.at
+    const level = floors[shown[0]] + ' · '
+    $('floor').textContent = level
+    $('room').textContent = shown[1]
+    spot.setAttribute('aria-label', 'Konum seç. Buradasın: ' + level + shown[1])
+  }
   function menu() {
     input.stop()
+    const paused = playing
     playing = false
+    here.settle()
+    label()
     document.body.dataset.state = 'menu'
     $('play').hidden = true
     $('pause').hidden = true
     $('welcome').hidden = false
     $('controls').hidden = false
+    if (paused) $('start').focus({ preventScroll: true })
   }
   function positions() {
     menu()
-    const [level, label] = room(walker.x, walker.y, walker.z)
-    for (const b of dialog.querySelectorAll<HTMLButtonElement>('#groups button')) {
-      if (b.textContent === label && b.dataset.level === String(level))
-        b.setAttribute('aria-current', 'location')
-      else b.removeAttribute('aria-current')
-    }
+    const [level, name] = here.at
+    const list = [...dialog.querySelectorAll<HTMLButtonElement>('#groups button')]
+    const current = list.find((b) => b.textContent === name && b.dataset.level === String(level))
+    for (const b of list) b.removeAttribute('aria-current')
+    current?.setAttribute('aria-current', 'location')
+    $('here').textContent = 'Buradasın: ' + floors[level] + ' · ' + name
     if (!dialog.open) dialog.showModal()
+    ;(current ?? list[0]).focus()
   }
   const input = controls(canvas, walker, menu, positions, redraw)
   release = input.stop
@@ -88,6 +107,13 @@ async function init() {
     input.start(!touch)
     redraw()
   }
+  function jump(event: MouseEvent, place: () => void) {
+    dialog.close()
+    place()
+    here.settle()
+    label()
+    start(event)
+  }
   floors.forEach((level, k) => {
     const group = document.createElement('section'),
       title = document.createElement('h3')
@@ -98,11 +124,7 @@ async function init() {
       const button = document.createElement('button')
       button.textContent = label
       button.dataset.level = String(k)
-      button.onclick = (e) => {
-        dialog.close()
-        walker.goto(i)
-        start(e)
-      }
+      button.onclick = (e) => jump(e, () => walker.goto(i))
       group.append(button)
     })
     $('groups').append(group)
@@ -114,6 +136,7 @@ async function init() {
   $('pause').onclick = menu
   $('choose').onclick = spot.onclick = positions
   $('close').onclick = () => dialog.close()
+  $('home').onclick = (e) => jump(e, () => walker.spawn(...home))
   const settings = $<HTMLDialogElement>('settings'),
     sense = $<HTMLInputElement>('sense'),
     sway = $<HTMLInputElement>('sway')
@@ -144,12 +167,11 @@ async function init() {
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
     const moved = playing && input.update(dt)
+    if (playing) here.update(dt)
+    label()
     if (moved || dirty || (!stats.hidden && playing)) {
       world.draw()
       dirty = false
-      const [f, place] = room(walker.x, walker.y, walker.z)
-      const where = floors[f] + ' · ' + place
-      if ($('where').textContent !== where) $('where').textContent = where
       if (!stats.hidden) {
         count++
         if (now - since >= 700) {

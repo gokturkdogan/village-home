@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Walk, stops, room } from '../src/world.ts'
+import { Walk, Place, home, stops, room } from '../src/world.ts'
 import { patch } from '../src/nav-patches.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
@@ -307,4 +307,59 @@ test('Konum menüsü ve ekrandaki ad 23 noktada da eşleşiyor', () => {
     p.goto(index)
     assert.deepEqual(room(p.x, p.y, p.z), [floor, label])
   }
+})
+test('Konum adı sınırda titremez, durunca kesin koordinatı gösterir', () => {
+  const p = new Walk(grid),
+    place = new Place(p)
+  const names = []
+  const walk = (x, y, dt = 1 / 60) => {
+    const n = Math.ceil(Math.hypot(x - p.x, y - p.y) / 3),
+      dx = (x - p.x) / n,
+      dy = (y - p.y) / n
+    for (let i = 0; i < n; i++) {
+      p.slide(dx, dy)
+      p.travel += Math.hypot(dx, dy)
+      p.vy = 180
+      place.update(dt)
+      if (names.at(-1) !== place.at[1]) names.push(place.at[1])
+    }
+  }
+  const reset = (x, y, z) => {
+    p.spawn(x, y, z)
+    place.settle()
+    names.length = 0
+  }
+  // Pacing over the living room and hall border.
+  reset(600, 498, 0)
+  assert.deepEqual([room(600, 498, 0)[1], room(600, 514, 0)[1]], ['Salon', 'Giriş holü'])
+  for (let i = 0; i < 40; i++) walk(600, i % 2 ? 498 : 514)
+  assert.deepEqual(names, ['Salon'])
+  // Passing a viewpoint on the way outside.
+  reset(512, 440, 0)
+  walk(512, 100)
+  assert.deepEqual(names, ['Salon'])
+  // Really entering the hall renames it within 60 cm.
+  reset(600, 480, 0)
+  walk(600, 580)
+  assert.deepEqual(names, ['Salon', 'Giriş holü'])
+  // Stopping just past the border settles on the exact name.
+  reset(600, 498, 0)
+  walk(600, 514)
+  assert.equal(place.at[1], 'Salon')
+  p.vx = p.vy = 0
+  for (let i = 0; i < 16; i++) place.update(1 / 60)
+  assert.deepEqual(place.at, room(p.x, p.y, p.z))
+  assert.equal(place.at[1], 'Giriş holü')
+  for (const [i, [name, floor]] of stops.entries()) {
+    p.goto(i)
+    assert.deepEqual(place.settle(), [floor, name])
+  }
+  // The door sill between the garage and the hall belongs to the house.
+  assert.deepEqual(
+    [-4, 0, 4].map((x) => room(x, 600, 0)[1]),
+    ['Garaj ve atölye', 'Giriş holü', 'Giriş holü'],
+  )
+  p.spawn(...home)
+  assert.deepEqual(place.settle(), [1, 'Salon'])
+  assert.deepEqual([p.x, p.y, p.z], [475, 462, 0])
 })

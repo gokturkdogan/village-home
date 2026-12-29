@@ -34,6 +34,8 @@ export const stops: Stop[] = [
   ['Çalışma odası', 3, 120, 320, 612, 34, -11],
   ['Sinema odası', 3, 744, 421, 612, 11, -6],
 ]
+// The opening view in the living room. Also the safe place to return to.
+export const home = [475, 462, 0, 7, -9] as const
 export const DEG = Math.PI / 180
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const exp = (k: number, dt: number) => 1 - Math.exp(-k * dt)
@@ -59,7 +61,7 @@ export function room(x: number, y: number, z: number): [number, string] {
     return [2, 'Üst kat holü']
   }
   if (x < 0 && x >= -615 && y > 49 && y < 856) return [1, 'Garaj ve atölye']
-  if (x > 0 && x < 1000 && y >= 0 && y <= 854) {
+  if (x >= 0 && x < 1000 && y >= 0 && y <= 854) {
     if (x > 785 && y > 608) return [1, 'Misafir WC']
     if (y >= 506) return [1, 'Giriş holü']
     return [1, x < 310 ? 'Mutfak' : x < 455 && y < 261 ? 'Yemek alanı' : 'Salon']
@@ -73,6 +75,35 @@ export function room(x: number, y: number, z: number): [number, string] {
     return [0, 'Arka bahçe']
   }
   return [0, 'Yan bahçe']
+}
+// The displayed name. A new one must last 60 cm of travel, so borders and viewpoints
+// passed on the way do not flicker. A resting player always gets the exact name.
+export class Place {
+  walker: Walk
+  at: [number, string]
+  from = 0
+  rest = 0
+  constructor(walker: Walk) {
+    this.walker = walker
+    this.at = this.settle()
+  }
+  settle() {
+    const { x, y, z, travel } = this.walker
+    this.from = travel
+    this.rest = 0
+    return (this.at = room(x, y, z))
+  }
+  update(dt: number) {
+    const { x, y, z, vx, vy, travel } = this.walker
+    const [level, label] = room(x, y, z)
+    if (level === this.at[0] && label === this.at[1]) {
+      this.from = travel
+      this.rest = 0
+      return
+    }
+    this.rest = Math.hypot(vx, vy) < 5 ? this.rest + dt : 0
+    if (travel - this.from >= 60 || this.rest >= 0.25) this.settle()
+  }
 }
 export class Walk {
   grid: Int16Array
@@ -91,7 +122,7 @@ export class Walk {
   constructor(heights: Int16Array) {
     this.grid = heights
     if (heights.length !== 1296000) throw new Error('Yürüyüş verisi okunamadı.')
-    this.spawn(475, 462, 0, 7, -9)
+    this.spawn(...home)
   }
   ground(x: number, y: number, z: number) {
     let i = Math.round((x + 1000) / 4),
