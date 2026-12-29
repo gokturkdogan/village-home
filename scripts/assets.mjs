@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { gzipSync, gunzipSync } from 'node:zlib'
+import { stray } from './sizinti.mjs'
 const mode = process.argv[2]
 assert(['--check', '--pack', '--dist'].includes(mode))
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
@@ -54,11 +55,6 @@ for (const { key, file, bytes } of original) {
 if (mode === '--dist') {
   assert(existsSync('dist/index.html'))
   assert.deepEqual(readdirSync(folder).sort(), [...names, 'licenses'].sort())
-  const all = readdirSync('dist', { recursive: true })
-  assert(
-    !all.some(
-      (f) => /\.(pdf|glb|ts|mjs|md|map|zip)$/i.test(f) || /\.claude|referanslar|phases/.test(f),
-    ),
-    'Sürüm dışı dosya dist klasörüne sızdı.',
-  )
+  const extra = stray(readdirSync('dist', { recursive: true }))
+  assert(!extra.length, 'Sürüm dışı dosya dist klasörüne sızdı: ' + extra.join(', '))
 }

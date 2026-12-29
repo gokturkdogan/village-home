@@ -9,11 +9,11 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | --- | --- |
 | `konum` | 23 seçim, vurgu, odak, listede olmayan bölge, başlangıca dönüş |
 | `klavye` | Tab sırası, Enter, Esc, odak dönüşü |
-| `masaustu` | Fare kilidi, beş çıkış yolu, kilit reddi |
+| `masaustu` | Fare kilidi, altı çıkış yolu, kilit reddi |
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
 | `hibrit` | Fare kilitliyken dokunma |
 | `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
-| `yukleme` | 6 arıza, yeniden deneme, dış istek, tek model indirme |
+| `yukleme` | 8 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
 | `tur-*` | Beş yürüyüş rotası, dururken çizimin bitmesi |
 
 `--foto` görüntüleri `artifacts/foto/` altına küçük yazar. Yalnız değişen ekranın bir iki görüntüsüne bak.

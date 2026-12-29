@@ -1,12 +1,12 @@
 // Browser regression checks on the production build. One line per group, details only on failure.
 import { spawn } from 'node:child_process'
-import { existsSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { openBrowser, wait } from './surucu.mjs'
 
 const args = process.argv.slice(2),
   photo = args.includes('--foto'),
   chosen = args.filter((a) => !a.startsWith('--')),
-  port = 4197,
+  port = Number(process.env.PORT) || 4197,
   url = `http://127.0.0.1:${port}/`
 const phone = { size: [390, 844], phone: true, safe: [47, 0, 34, 0] },
   wide = { size: [844, 390], phone: true, safe: [0, 47, 21, 47] }
@@ -101,6 +101,12 @@ const groups = {
       M: () => p.press('KeyM'),
       kilit: () => p.eval(() => document.exitPointerLock()),
       odak: () => p.eval(() => void window.dispatchEvent(new Event('blur'))),
+      sekme: () =>
+        p.eval(() => {
+          Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+          document.dispatchEvent(new Event('visibilitychange'))
+          delete document.hidden
+        }),
       Duraklat: () => p.eval(() => document.getElementById('pause').click()),
     }
     for (const [name, leave] of Object.entries(exits)) {
@@ -316,6 +322,8 @@ const groups = {
     note('8 ekran × 4 durum')
   },
   async yukleme({ ok, note }) {
+    const model = 'dist/world/' + readdirSync('dist/world').find((f) => f.startsWith('ev-')),
+      half = readFileSync(model).subarray(0, statSync(model).size / 2)
     const cases = {
       'model 404': [['/world/ev-', 404], /^Ev modeli yüklenemedi \(HTTP 404\)/],
       'ağ yok': [['/world/ev-', 'fail'], /^Ev modeli indirilemedi/],
@@ -326,6 +334,7 @@ const groups = {
         ],
         /^Ev modeli (bozuk|eksik) indi/,
       ],
+      'yarım paket': [['/world/ev-', half], /^Ev modeli (bozuk|eksik) indi/],
       'zemin yok': [['/world/zemin-', 404], /^Yürüyüş verisi yüklenemedi/],
       'ufuk yok': [['/world/ufuk-', 404], /^Dağ manzarası yüklenemedi/],
     }
@@ -355,6 +364,15 @@ const groups = {
         await p.close()
       }),
     )
+    const flat = await openBrowser(url, ['--disable-3d-apis'])
+    try {
+      const p = await flat.page({ go: false })
+      await p.open()
+      await failed(p, 'WebGL 2 yok', /^WebGL 2 açılamadı/)
+      ok(!p.requests.some((r) => r.includes('/world/')), 'WebGL 2 yokken model indirildi')
+    } finally {
+      await flat.close()
+    }
     // Safari before 16.4 has no native unpacking.
     const old = await browser.page({ init: () => void delete globalThis.DecompressionStream })
     ok(!old.errors.length, 'yedek açma: ' + old.errors.join(' | '))
@@ -372,7 +390,7 @@ const groups = {
     )
     await failed(p, 'bağlam kaybı', /^Grafik bağlantısı kesildi/)
     ok(!(await p.eval(visible, 'spot')), 'hata ekranında konum düğmesi açık')
-    note('6 arıza')
+    note('8 arıza')
   },
 }
 // Waypoints in design centimetres, computed from the walk grid. See docs/HARITA.md.

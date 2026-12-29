@@ -163,7 +163,7 @@ export async function openBrowser(url, flags = []) {
         if (await p.eval(fn, ...args)) return true
       return false
     }
-    p.menu = () => p.until(() => document.body.dataset.state === 'menu')
+    p.menu = () => p.until(() => document.body?.dataset.state === 'menu')
     p.open = () => cdp('Page.navigate', { url })
     p.center = (sel) =>
       p.eval((s) => {
