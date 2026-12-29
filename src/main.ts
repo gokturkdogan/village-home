@@ -1,6 +1,6 @@
 import './style.css'
 import { createWorld } from './scene.ts'
-import { controls } from './input.ts'
+import { controls, tap } from './input.ts'
 import { floors, stops, home, Place } from './world.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -94,7 +94,16 @@ async function init() {
   }
   const input = controls(canvas, walker, menu, positions, redraw)
   release = input.stop
+  // Play has no pinch, so a zoomed menu would leave the pause button off screen.
+  function unzoom() {
+    if ((window.visualViewport?.scale ?? 1) <= 1.01) return
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=viewport]')!,
+      content = meta.content
+    meta.content = content + ',maximum-scale=1'
+    setTimeout(() => (meta.content = content), 300)
+  }
   function start(event: MouseEvent) {
+    unzoom()
     playing = true
     document.body.dataset.state = 'playing'
     $('play').hidden = false
@@ -102,9 +111,9 @@ async function init() {
     $('welcome').hidden = true
     $('controls').hidden = true
     $('startText').textContent = 'Devam et'
-    const touch =
-      (event as PointerEvent).pointerType === 'touch' || matchMedia('(pointer:coarse)').matches
-    input.start(!touch)
+    // The device that pressed the button decides. Some clicks do not name one.
+    const kind = (event as PointerEvent).pointerType
+    input.start(kind ? kind === 'mouse' : !matchMedia('(pointer:coarse)').matches)
     redraw()
   }
   function jump(event: MouseEvent, place: () => void) {
@@ -133,8 +142,9 @@ async function init() {
   $('actions').hidden = false
   spot.disabled = false
   $('start').onclick = start
-  $('pause').onclick = menu
-  $('choose').onclick = spot.onclick = positions
+  tap($<HTMLButtonElement>('pause'), menu)
+  tap(spot, positions)
+  $('choose').onclick = positions
   $('close').onclick = () => dialog.close()
   $('home').onclick = (e) => jump(e, () => walker.spawn(...home))
   const settings = $<HTMLDialogElement>('settings'),

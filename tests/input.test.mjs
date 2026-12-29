@@ -11,11 +11,17 @@ class Element extends EventTarget {
   setAttribute(k, v) {
     this.attributes[k] = v
   }
+  contains(el) {
+    return el === this
+  }
   getBoundingClientRect() {
     return { left: 0, top: 0, width: 130, height: 130 }
   }
   focus() {}
-  setPointerCapture() {}
+  setPointerCapture() {
+    // Browsers refuse a capture while the mouse is locked.
+    if (document.pointerLockElement) throw new Error('InvalidStateError')
+  }
 }
 const buf = readFileSync('assets/walk.bin')
 const grid = new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)
@@ -27,7 +33,8 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     canvas = new Element(),
     win = new EventTarget(),
     doc = new EventTarget()
-  const env = { canvas, win, doc, deny, requests: 0, menus: 0, ids }
+  const portrait = Object.assign(new EventTarget(), { matches: true })
+  const env = { canvas, win, doc, deny, requests: 0, menus: 0, ids, portrait }
   win.setTimeout = () => 0
   doc.pointerLockElement = null
   doc.getElementById = (id) => (ids[id] ??= new Element())
@@ -43,7 +50,8 @@ async function setup(t, { reduced = false, deny = false } = {}) {
   }
   globalThis.window = win
   globalThis.document = doc
-  globalThis.matchMedia = (q) => ({ matches: q.includes('reduced-motion') && reduced })
+  globalThis.matchMedia = (q) =>
+    q.includes('orientation') ? portrait : { matches: q.includes('reduced-motion') && reduced }
   const { controls } = await import('../src/input.ts')
   const walker = new Walk(grid)
   const menu = () => {
@@ -61,6 +69,12 @@ async function setup(t, { reduced = false, deny = false } = {}) {
   }
   return env
 }
+const finger = (pointerId, clientX, clientY) => ({
+  pointerId,
+  pointerType: 'touch',
+  clientX,
+  clientY,
+})
 const mouse = (clientX, clientY) => ({ pointerId: 1, pointerType: 'mouse', clientX, clientY })
 
 test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async (t) => {
@@ -168,4 +182,97 @@ test('Hassasiyet bakışı ölçekler, sallantı sistem tercihiyle başlar', asy
   e.input.options.sway = false
   assert.equal(bob(), 0)
   assert.equal((await setup(t, { reduced: true })).input.options.sway, false)
+})
+test('Üç parmak ayrı çalışır, bırakılan parmak yalnız kendi işini durdurur', async (t) => {
+  const e = await setup(t)
+  const { stick, sprint, thumb } = e.ids
+  e.walker.spawn(512, 436, 0, 0, 0)
+  e.input.start(false)
+  await flush()
+  assert.equal(e.requests, 0, 'dokunmatikte fare kilidi istenmez')
+  stick.onpointerdown(finger(11, 65, 25))
+  e.canvas.onpointerdown(finger(12, 300, 400))
+  // A second finger on the same area changes nothing.
+  stick.onpointerdown(finger(13, 65, 130))
+  e.canvas.onpointerdown(finger(14, 100, 100))
+  e.canvas.onpointermove(finger(14, 0, 0))
+  assert.equal(e.walker.yaw, 0)
+  e.canvas.onpointermove(finger(12, 310, 400))
+  assert(e.walker.yaw > 0.04)
+  assert(e.run(30) > 30)
+  // The sprint button gets no click from a second finger, only a touchend.
+  let prevented = 0
+  const lift = (target) => {
+    e.doc.elementFromPoint = () => target
+    sprint.ontouchend({
+      cancelable: true,
+      preventDefault: () => prevented++,
+      changedTouches: [{ clientX: 5, clientY: 5 }],
+    })
+  }
+  lift(sprint)
+  assert.equal(sprint.attributes['aria-pressed'], 'true')
+  e.run(30)
+  assert(Math.hypot(e.walker.vx, e.walker.vy) > 250)
+  lift(e.canvas)
+  assert.equal(sprint.attributes['aria-pressed'], 'true', 'dışarıda bırakınca değişmez')
+  sprint.onclick()
+  assert.equal(sprint.attributes['aria-pressed'], 'false', 'klavye ve fare tıklamayla çalışır')
+  assert.equal(prevented, 2, 'dokunuş ayrıca tıklama üretmez')
+  e.canvas.onpointerup(finger(14, 0, 0))
+  stick.onpointerup(finger(13, 0, 0))
+  assert(e.run(30) > 30, 'yabancı parmak yürüyüşü durdurmaz')
+  stick.onpointercancel(finger(11, 65, 25))
+  const { yaw } = e.walker
+  e.run(60)
+  assert.equal(thumb.style.transform, '')
+  assert.equal(e.run(), 0)
+  e.canvas.onpointermove(finger(12, 330, 400))
+  assert(e.walker.yaw > yaw, 'bakış sürer')
+})
+test('Ekran dönünce yürüyüş durur, menü açılmaz', async (t) => {
+  const e = await setup(t)
+  e.walker.spawn(512, 436, 0, 0, 0)
+  e.input.start(false)
+  e.ids.stick.onpointerdown(finger(1, 65, 25))
+  e.canvas.onpointerdown(finger(2, 300, 400))
+  assert(e.run(20) > 10)
+  e.portrait.dispatchEvent(new Event('change'))
+  const { yaw } = e.walker
+  e.ids.stick.onpointermove(finger(1, 65, 0))
+  e.canvas.onpointermove(finger(2, 100, 400))
+  assert.equal(e.run(), 0)
+  assert.equal(e.walker.yaw, yaw)
+  assert.equal(e.ids.thumb.style.transform, '')
+  assert.equal(e.menus, 0)
+  e.ids.stick.onpointerdown(finger(3, 65, 25))
+  assert(e.run(20) > 10, 'yeni dokunuş yürütür')
+})
+test('Dokunma kilitli fareyi menü açmadan devralır, donmuş konumla sıçramaz', async (t) => {
+  const e = await setup(t)
+  e.walker.spawn(512, 436, 0, 0, 0)
+  e.input.start(true)
+  await flush()
+  assert.equal(e.doc.pointerLockElement, e.canvas)
+  // The browser clears the element at once but sends its event later.
+  e.doc.exitPointerLock = () => (e.doc.pointerLockElement = null)
+  const down = finger(7, 160, 619)
+  e.doc.dispatchEvent(Object.assign(new Event('pointerdown'), down))
+  e.canvas.onpointerdown(down)
+  e.doc.dispatchEvent(new Event('pointerlockchange'))
+  assert.equal(e.menus, 0)
+  e.canvas.onpointermove(finger(7, 900, 400))
+  assert.equal(e.walker.yaw, 0)
+  e.canvas.onpointermove(finger(7, 910, 400))
+  assert(Math.abs(e.walker.yaw - 0.043) < 1e-9)
+  // The mouse gets its lock back with a plain click, and losing that lock still opens the menu.
+  e.canvas.onpointerup(finger(7, 910, 400))
+  e.canvas.onpointerdown(mouse(100, 100))
+  e.canvas.onpointerup(mouse(100, 100))
+  e.canvas.onclick()
+  await flush()
+  assert.equal(e.doc.pointerLockElement, e.canvas)
+  e.doc.pointerLockElement = null
+  e.doc.dispatchEvent(new Event('pointerlockchange'))
+  assert.equal(e.menus, 1)
 })

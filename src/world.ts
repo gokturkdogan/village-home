@@ -227,6 +227,8 @@ export class Walk {
     this.bob +=
       ((sway && dist > 0.02 ? Math.min(1, dist / dt / 130) * (run ? 1.28 : 0.74) : 0) - this.bob) *
       exp(13, dt)
+    // An invisible rest of the sway would keep a standing phone drawing for seconds.
+    if (dist === 0 && this.bob < 0.01) this.bob = 0
     // Ease each stair riser before the eye follows, so its vertical speed never jumps.
     this.lift += (this.z - this.lift) * exp(20, dt)
     if (Math.abs(this.lift - this.z) < 0.01) this.lift = this.z

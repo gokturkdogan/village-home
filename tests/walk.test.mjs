@@ -363,3 +363,18 @@ test('Konum adı sınırda titremez, durunca kesin koordinatı gösterir', () =>
   assert.deepEqual(place.settle(), [1, 'Salon'])
   assert.deepEqual([p.x, p.y, p.z], [475, 462, 0])
 })
+test('Durunca bir saniye içinde çizim biter', () => {
+  for (const [x, y, z] of [
+    [512, 436, 0],
+    [566, 1260, 0],
+    [600, 378, 612],
+  ])
+    for (const run of [false, true]) {
+      const p = new Walk(grid)
+      p.spawn(x, y, z, 90, 0)
+      for (let i = 0; i < 40; i++) p.update(1 / 60, 0, 1, run, false)
+      for (let i = 0; i < 60; i++) p.update(1 / 60, 0, 0, false, false)
+      for (let i = 0; i < 60; i++) assert.equal(p.update(1 / 60, 0, 0, false, false), false)
+      assert.equal(p.eye, p.z + 153)
+    }
+})

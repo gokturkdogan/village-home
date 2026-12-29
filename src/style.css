@@ -82,6 +82,9 @@ svg {
     linear-gradient(90deg, #111a146b, transparent 70%);
   transition: opacity 0.25s;
 }
+[data-state='playing'] {
+  touch-action: none;
+}
 [data-state='loading'] #world,
 [data-state='loading'] .shade,
 [data-state='playing'] .shade {
@@ -166,8 +169,8 @@ output:empty {
 #welcome {
   position: fixed;
   left: max(var(--pad), env(safe-area-inset-left));
+  right: max(var(--pad), env(safe-area-inset-right));
   bottom: clamp(106px, 16vh, 180px);
-  width: calc(100vw - var(--pad) * 2);
 }
 .mountain {
   width: 94px;
@@ -440,11 +443,13 @@ h3 {
   #sprint {
     display: flex;
   }
-  .kbd {
-    display: none;
-  }
   #hint {
     bottom: calc(var(--edge) + 160px);
+  }
+}
+@media (pointer: coarse) {
+  .kbd {
+    display: none;
   }
 }
 @media (max-width: 535px) {

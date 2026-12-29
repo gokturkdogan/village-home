@@ -1,5 +1,16 @@
 import { Walk, clamp } from './world.ts'
 
+// Browsers send no click for a second finger. Touch acts when the finger lifts, so a button
+// still works while the other thumb walks. Mouse, keyboard and screen readers use the click.
+export function tap(button: HTMLButtonElement, action: () => void) {
+  button.onclick = action
+  button.ontouchend = (e) => {
+    if (e.cancelable) e.preventDefault()
+    const { clientX, clientY } = e.changedTouches[0]
+    if (!button.disabled && button.contains(document.elementFromPoint(clientX, clientY))) action()
+  }
+}
+
 export function controls(
   canvas: HTMLCanvasElement,
   walker: Walk,
@@ -9,12 +20,13 @@ export function controls(
 ) {
   const stick = document.getElementById('stick')!,
     thumb = document.getElementById('thumb')!
-  const sprint = document.getElementById('sprint')!,
+  const sprint = document.getElementById('sprint') as HTMLButtonElement,
     hint = document.getElementById('hint')!
   const keys = new Set<string>()
   // Kept for this page only. The system motion preference sets the first value.
   const options = { sense: 1, sway: !matchMedia('(prefers-reduced-motion:reduce)').matches }
   let active = false,
+    yielding = false,
     boost = false,
     sx = 0,
     sy = 0,
@@ -62,36 +74,54 @@ export function controls(
     active = true
     canvas.focus({ preventScroll: true })
     if (lock) capture()
-    const coarse = matchMedia('(pointer:coarse)').matches
-    toast(coarse ? 'Sağ tarafta sürükleyerek bak.' : 'W A S D ile yürü  ·  M konumlar  ·  Esc menü')
+    toast(lock ? 'W A S D ile yürü  ·  M konumlar  ·  Esc menü' : 'Sağ tarafta sürükleyerek bak.')
   }
   function look(x: number, y: number, k: number) {
     walker.look(x * k * options.sense, y * k * options.sense)
     redraw()
   }
   document.addEventListener('pointerlockchange', () => {
-    if (active && !document.pointerLockElement) menu()
+    if (active && !document.pointerLockElement && !yielding) menu()
+    if (!document.pointerLockElement) yielding = false
     if (document.pointerLockElement === canvas && !active) document.exitPointerLock()
   })
   document.addEventListener('pointerlockerror', unlocked)
   document.addEventListener('mousemove', (e) => {
     if (active && document.pointerLockElement === canvas) look(e.movementX, e.movementY, 0.00225)
   })
+  const locked = () => yielding || !!document.pointerLockElement
+  // Capture is refused while the mouse is locked. Touch keeps its own target even then.
+  function hold(el: HTMLElement, id: number) {
+    if (!locked()) el.setPointerCapture(id)
+  }
+  // The first touch takes over from a locked mouse, without opening the menu. Browsers
+  // freeze touch positions until the lock ends, so moves count only after that.
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!active || e.pointerType === 'mouse' || !locked()) return
+      yielding = true
+      document.exitPointerLock()
+      toast('Sağ tarafta sürükleyerek bak.')
+    },
+    true,
+  )
   canvas.onpointerdown = (e) => {
-    if (!active || document.pointerLockElement || viewId !== -1) return
+    if (!active || viewId !== -1 || (locked() && e.pointerType === 'mouse')) return
     viewId = e.pointerId
     dragged = e.pointerType === 'mouse' ? 0 : Infinity
-    lastX = e.clientX
+    lastX = locked() ? NaN : e.clientX
     lastY = e.clientY
-    canvas.setPointerCapture(viewId)
+    hold(canvas, viewId)
   }
   canvas.onpointermove = (e) => {
-    if (active && e.pointerId === viewId && !document.pointerLockElement) {
+    if (!active || e.pointerId !== viewId || locked()) return
+    if (!Number.isNaN(lastX)) {
       dragged += Math.hypot(e.clientX - lastX, e.clientY - lastY)
       look(e.clientX - lastX, e.clientY - lastY, e.pointerType === 'touch' ? 0.0043 : 0.0034)
-      lastX = e.clientX
-      lastY = e.clientY
     }
+    lastX = e.clientX
+    lastY = e.clientY
   }
   canvas.onlostpointercapture =
     canvas.onpointercancel =
@@ -106,7 +136,7 @@ export function controls(
   // A native menu would swallow the release of any held key or button.
   canvas.oncontextmenu = (e) => e.preventDefault()
   function pad(e: PointerEvent) {
-    if (e.pointerId !== moveId) return
+    if (e.pointerId !== moveId || locked()) return
     const r = stick.getBoundingClientRect(),
       dx = e.clientX - r.left - r.width / 2,
       dy = e.clientY - r.top - r.height / 2
@@ -118,7 +148,7 @@ export function controls(
   stick.onpointerdown = (e) => {
     if (!active || moveId !== -1) return
     moveId = e.pointerId
-    stick.setPointerCapture(moveId)
+    hold(stick, moveId)
     pad(e)
   }
   stick.onpointermove = pad
@@ -128,10 +158,12 @@ export function controls(
       (e) => {
         if (e.pointerId === moveId) releaseMove()
       }
-  sprint.onclick = () => {
+  tap(sprint, () => {
     boost = !boost
     sprint.setAttribute('aria-pressed', String(boost))
-  }
+  })
+  // After a turn the thumbs no longer match the stick. Walking waits for a new touch.
+  matchMedia('(orientation:portrait)').addEventListener('change', release)
   window.addEventListener('blur', () => {
     if (active) menu()
     release()
