@@ -17,13 +17,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '994ff46f0d1ef1c6ffdec6208ec5e9a0aaa00c849badbe2b00ab215b93436c16')
+  assert.equal(lock.model.sha256, 'd64b98fb78ef701c3f790b644501e6d68bddc8ec711eeace17ea048f6bdbc3af')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 41)
-  assert.equal(json.nodes.length, 42)
+  assert.equal(json.meshes.length, 44)
+  assert.equal(json.nodes.length, 45)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -70,7 +70,8 @@ test('Model özgün GLB dosyasından üretilir, bahçe ve garaj dışındaki her
     'Garaj ve atölye',
     'Zemin | Yapı',
   ])
-  // The house itself only gets the new light on the wall it shares with the garage.
+  // The house itself only gets the new light on the wall it shares with the garage and on the
+  // corner where the old fireplace stood.
   const house = old.nodes.find((n) => n.name === 'Zemin | Yapı'),
     corners = ([json, a, bytes], size) => {
       const step = json.bufferViews[a.bufferView].byteStride ?? size
@@ -126,8 +127,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 183)
-  assert.equal(triangles, 1334134)
+  assert.equal(primitives, 187)
+  assert.equal(triangles, 1434287)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -229,6 +230,9 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Sıcak havuz eşyaları', 1.5],
     ['Ateş çukuru'],
     ['Ateş çukuru eşyaları'],
+    // The floor of the pavilion lies at -0.31.
+    ['Çardak', 1.5, -0.26],
+    ['Çardak eşyaları', 1.5, -0.26],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0

@@ -287,14 +287,15 @@ test('Odunluk sağ duvara yakındır, yüzü eve bakar, eski yeri yürünür', (
   go(s, 90)
   assert(s.p.x > 1580 && s.p.x < 1601, 'ön yüz ' + s.p.x)
   assert.deepEqual(room(s.p.x, s.p.y, s.p.z), [0, 'Odunluk'])
-  for (const [x, y] of [
+  // The path from the passage beside the barbecue crosses the places of two old trees.
+  for (const [x, y, z = -49] of [
     [1400, 720],
     [1560, 840],
-    [1007, 1097],
-    [1175, 1097],
+    [1007, 1097, -47],
+    [1175, 1097, -47],
     [1482, 1097],
   ])
-    assert.equal(s.p.ground(x, y, -49), -49, [x, y].join())
+    assert.equal(s.p.ground(x, y, -49), z, [x, y].join())
 })
 test('Araç yolundan serenderin içine, oradan sebze bahçesinin sonuna yürünür', () => {
   const s = setup(-640, 1338, 0)

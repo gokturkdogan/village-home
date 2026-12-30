@@ -25,6 +25,7 @@ import { SERENDER, serender } from './avlu-serender.mjs'
 import { furnish } from './avlu-esya.mjs'
 import { sauna } from './avlu-sauna.mjs'
 import { PIT, firePlace } from './avlu-ates.mjs'
+import { pavilion } from './avlu-cardak.mjs'
 import { chopping } from './avlu-sauna-odun.mjs'
 import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
 
@@ -42,6 +43,7 @@ const FRONT = 1620,
   TREES = 392 // how far the trees move toward the front wall
 const PATH = [500, 635], // opening between the garden gate pillars
   WALK = 511, // middle of the straight path behind the house
+  SIDE = [1195, 1138], // the path beside the house runs along X, then along Y to the front path
   DRIVE = [-615, -177] // opening between the car gate pillars
 
 // A low stone wall with the original fence on top: oak posts and two dark rails. Returns the
@@ -286,24 +288,34 @@ export function build(input) {
       bench = found.filter(({ low, high }) => low[0] > 390 && high[0] < 610 && low[1] < -620),
       // Paving, stones, flames, chairs and cushions of the old fire place.
       hearth = found.filter(({ low, high }) => low[0] > 1120 && low[1] < -340 && high[1] < -330),
-      groups = [hut, tub, bench, hearth].map((group) => group.length)
+      // The old pavilion with its table, the counter and the fireplace at the corner of the house.
+      arbour = found.filter(
+        ({ low, high }) => low[0] > 940 && high[0] < 1840 && low[1] > -320 && high[1] < 110,
+      ),
+      groups = [hut, tub, bench, hearth, arbour].map((group) => group.length)
     if (groups.some(Boolean)) cleared[name] = groups
     move(part, trianglesOf(bench), back)
-    remove(part, trianglesOf([...hut, ...tub, ...hearth]))
+    remove(part, trianglesOf([...hut, ...tub, ...hearth, ...arbour]))
   }
   assert.deepEqual(
     cleared,
     {
-      Renk: [36, 5, 0, 11],
-      Meşe: [30, 73, 3, 60],
-      'Avlu yolu': [0, 1, 0, 1],
-      Karo: [1, 0, 0, 0],
-      Alev: [0, 1, 0, 0],
-      Keten: [0, 0, 0, 8],
-      'Kaba taş': [0, 0, 0, 17],
+      Renk: [36, 5, 0, 11, 136],
+      Meşe: [30, 73, 3, 60, 43],
+      'Avlu yolu': [0, 1, 0, 1, 1],
+      Karo: [1, 0, 0, 0, 1],
+      Alev: [0, 1, 0, 0, 1],
+      Keten: [0, 0, 0, 8, 14],
+      'Kaba taş': [0, 0, 0, 17, 2],
+      Taş: [0, 0, 0, 0, 1],
+      Kiremit: [0, 0, 0, 0, 57],
     },
-    'eski sauna, havuz, bank ve ateş yeri',
+    'eski sauna, havuz, bank, ateş yeri ve çardak',
   )
+  // Materials that only the cleared things used go with them.
+  const yard = meshOf('Arka bahçe'),
+    empty = Object.values(garden).filter((part) => !part.triangles.length)
+  yard.primitives = yard.primitives.filter((p) => !empty.some((part) => part.p === p))
   for (const { position } of [
     ...['Renk', 'Meşe', 'Avlu yolu', 'Kiremit'].map((name) => parts[name]),
     garden.Meşe,
@@ -348,6 +360,10 @@ export function build(input) {
     [515, -369, 195],
     [1185, -575, 197],
     [1185, -369, 195],
+    // The shade of the old pavilion.
+    [1520, -162, 186],
+    [1520, 44, 186],
+    [1185, 44, 175],
   ]) {
     const at = turf(x, y),
       old = lawnColour.get(at)
@@ -428,6 +444,23 @@ export function build(input) {
         z,
       ])
     }
+  // A path from the passage beside the barbecue along the house, then to the one at the front.
+  for (let k = 0; k < 24; k++) {
+    const n = (k + 3) % 10
+    copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
+      SIDE[0] + (x - stones[n]) * 0.76,
+      127 + k * 46 + (y + 223 + n * 45),
+      z,
+    ])
+  }
+  for (let k = 0; k < 11; k++) {
+    const n = (k + 6) % 10
+    copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
+      SIDE[0] - 55 - k * 46 + (y + 223 + n * 45),
+      SIDE[1] + (x - stones[n]) * 0.68,
+      z,
+    ])
+  }
   s.box('Avlu yolu', DRIVE, [1457.5, 1880], [-49, -46], [175, 170, 170], { fade: 1 })
 
   // 6. Grass beyond the old edge, in the colours of that edge.
@@ -653,6 +686,11 @@ export function build(input) {
   node('Ateş çukuru', hearth.place)
   node('Ateş çukuru eşyaları', hearth.goods)
   node('Ateş çukuru çevresi', hearth.lawn)
+  // The pavilion with its kitchen and the dining corner.
+  const arbour = pavilion(lawnAt)
+  node('Çardak', arbour.house)
+  node('Çardak eşyaları', arbour.goods)
+  node('Çardak çevresi', arbour.lawn)
   for (const [name, part, origin] of doors) node(name, part, origin)
   // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
   // The oak picture is 139 cm long. Its edge hides under the bottom or the middle rail.
@@ -675,6 +713,47 @@ export function build(input) {
   const normalOf = (part, t) => {
     const [a, b, c] = t.map((i) => part.at[i])
     return cross(minus(c, a), minus(b, a))
+  }
+  // The old fireplace left its shade on the corner of the house. The clean wall next to it lends
+  // its colours. The barbecue throws a softer shade of its own.
+  for (const [name, face, count] of [
+    ['Sıva', -8, 606],
+    ['Kaba taş', 0, 52],
+  ]) {
+    const part = house[name],
+      colour = open(part.p.attributes.COLOR_0),
+      faces = new Map(part.triangles.flatMap((t) => t.map((i) => [i, unit(normalOf(part, t))]))),
+      rear = [],
+      side = [],
+      worn = []
+    for (const [i, n] of faces) {
+      const [x, y, z] = part.at[i]
+      if (z > 330) continue
+      if (n[1] < -0.9 && y < 15) {
+        if (x > 905 && x < 930 && Math.abs(y - face) < 0.5) rear.push([z, colour.get(i)])
+        if (x > 935) worn.push([i, rear, 0.3 * Math.exp((x - 1000) / 14)])
+      }
+      if (n[0] > 0.9 && x > 999) {
+        if (y > 140 && y < 170) side.push([z, colour.get(i)])
+        if (y < 110) worn.push([i, side, 0.4 * Math.exp(Math.min(0, 58 - y) / 16)])
+      }
+    }
+    for (const [i, clean, shade] of worn) {
+      const z = part.at[i][2],
+        near = Math.min(...clean.map(([h]) => Math.abs(h - z))),
+        same = clean.filter(([h]) => Math.abs(h - z) < near + 0.1),
+        k = 1 - shade * Math.max(0, Math.min(1, (165 - z) / 55)),
+        old = colour.get(i)
+      colour.set(
+        i,
+        old.map((v, n) =>
+          n < 3
+            ? Math.max(v, Math.round((k * same.reduce((sum, [, c]) => sum + c[n], 0)) / same.length))
+            : v,
+        ),
+      )
+    }
+    assert.equal(worn.length, count, 'şöminenin gölgesi, ' + name)
   }
   // Colours of the old outer wall faces, without the shaded edges of their windows.
   const outer = (axis, at, [a0, a1], [z0, z1]) => {

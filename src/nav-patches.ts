@@ -42,6 +42,12 @@ export const patches: Patch[] = [
   { name: 'İlk saunanın yeri', x: [-932, -340], y: [-600, 20], z: -49 },
   { name: 'İlk sıcak havuzun yeri', x: [-380, 32], y: [-600, -240], z: -49, over: true },
   { name: 'Ateş çukurunun eski yeri', x: [1060, 1812], y: [-692, -300], z: -49, over: true },
+  // The pavilion, its kitchen, and the way beside the house to the front garden.
+  { name: 'Çardak tabanı', x: [1276, 1784], y: [-276, 80], z: -31, over: true },
+  { name: 'Mutfak taşı', x: [1012, 1276], y: [-108, 80], z: -31, over: true },
+  { name: 'Yan geçit', x: [1036, 1276], y: [84, 104], z: -49 },
+  { name: 'Yan yol', x: [1148, 1244], y: [88, 1184], z: -47, over: true },
+  { name: 'Yan yolun ön kolu', x: [644, 1140], y: [1096, 1180], z: -47, over: true },
   { name: 'Ateş çukuru taşı', x: [1192, 1788], y: [-1372, -776], z: -47, over: true },
   { name: 'Sıcak havuz taşı', x: [-808, -336], y: [-1576, -1164], z: -47, over: true },
   { name: 'Sauna terası', x: [-948, -812], y: [-1588, -844], z: -33, over: true },
@@ -112,6 +118,15 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Ateş başı koltukları', x: [1342, 1638], y: [-962, -812] },
   { name: 'Ateş başı odunları', at: [1680, -884], r: 72 },
   { name: 'Ateş başı kütüğü ve sepeti', x: [1300, 1372], y: [-1332, -1204] },
+  // The pavilion. Between the barbecue and the counter the passage stays open.
+  { name: 'Mangal', x: [980, 1160], y: [-44, 78] },
+  { name: 'Mutfak tezgâhı', x: [1231, 1508], y: [-32, 82] },
+  { name: 'Çardak bankı, ev yanı', x: [1476, 1784], y: [-28, 82] },
+  { name: 'Çardak bankı, duvar yanı', x: [1674, 1784], y: [-262, 82] },
+  { name: 'Yemek masası ve sandalyeleri', x: [1524, 1722], y: [-230, 20] },
+  { name: 'Baş sandalyesi', x: [1612, 1694], y: [-288, -192] },
+  { name: 'Çardak direği, ön sol', at: [1297, -262], r: 30 },
+  { name: 'Çardak direği, ön sağ', at: [1764, -262], r: 30 },
   // The garage. The car stands where the old one did.
   { name: 'Süpürgeler', x: [-580, -566], y: [190, 252] },
   { name: 'Yıkama rafı', x: [-580, -562], y: [252, 404] },

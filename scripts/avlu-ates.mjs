@@ -1,7 +1,8 @@
 // The fire place on the right of the back garden, across from the sauna and in line with its
-// path: a round terrace of cut stone laid in rings, the walled fire with its logs and flames, the wood beside it. The lounge around it is
-// in avlu-ates-oturma.mjs, the light in avlu-sauna-isik.mjs. Sizes are design centimetres. In
-// here x and y count from the middle of the fire and z from the paving.
+// path: a round terrace of cut stone laid in rings, the walled fire with its logs and flames, the
+// wood beside it. The lounge around it is in avlu-ates-oturma.mjs, the light in
+// avlu-sauna-isik.mjs. Sizes are design centimetres. In here x and y count from the middle of the
+// fire and z from the paving.
 import { GROUND, SCALE, add, paint } from './avlu-sekil.mjs'
 import { Kit, clamp, lerp, smooth } from './avlu-kati.mjs'
 import { FIRE, Glow, bake } from './avlu-sauna-isik.mjs'
@@ -26,7 +27,7 @@ const STONE = GROUND + 4,
 const polar = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), z]
 
 // A site whose lamps and shadows follow the frame of its kit.
-class Place extends Site {
+export class Place extends Site {
   lamp(at, dir, tone, power) {
     super.lamp(this.kit.place(at), dir && this.kit.aim(dir), tone, power)
   }
@@ -227,7 +228,7 @@ function wall(t) {
 }
 
 // A tongue of fire. It starts as a drop, leans and curls, and cools from yellow to dark red.
-function tongue(kit, [x, y, z], r, high, seed, heat) {
+export function tongue(kit, [x, y, z], r, high, seed, heat) {
   const steps = 13,
     around = 9,
     tones = [

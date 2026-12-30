@@ -6,12 +6,14 @@ import { lerp } from './avlu-kati.mjs'
 import { AMBER, CANDLE } from './avlu-sauna-isik.mjs'
 import { BLACK, LED } from './avlu-sauna.mjs'
 
-const TEAK = [176, 104, 48],
-  DARK = [22, 12, 6],
+export const TEAK = [176, 104, 48],
   CREAM = paint(231, 222, 203),
   RUST = paint(178, 84, 44),
   OLIVE = paint(116, 120, 74),
   SAND = paint(196, 168, 126),
+  // One woven diamond of the rug picture: its middle and its size.
+  DIAMOND = [0.6375, 0.372, 0.46, 0.25]
+const DARK = [22, 12, 6],
   CHROME = paint(188, 190, 192),
   TURN = 2 * Math.PI,
   WEAVE = 0.013,
@@ -23,7 +25,7 @@ const TEAK = [176, 104, 48],
 
 // A seat or back cushion with round edges, a seam around its middle and a soft crown. It lies in
 // local x and y, its middle at the origin.
-function cushion(kit, [wide, deep, high], tint, { crown = 2.4, round = 5, seed = 0 } = {}) {
+export function cushion(kit, [wide, deep, high], tint, { crown = 2.4, round = 5, seed = 0 } = {}) {
   const half = high / 2,
     outline = (inset, scale = 1) => {
       const [a, b] = [wide / 2 - inset, deep / 2 - inset],
@@ -87,7 +89,7 @@ function cushion(kit, [wide, deep, high], tint, { crown = 2.4, round = 5, seed =
 
 // A throw pillow. It stands in local x and z, its face toward local y. `kilim` takes one woven
 // diamond of the rug in the house.
-function pillow(kit, [wide, high, thick], tint, { kilim = null, seed = 0 } = {}) {
+export function pillow(kit, [wide, high, thick], tint, { kilim = null, seed = 0 } = {}) {
   const n = 12,
     grid = Array.from({ length: n + 1 }, (_, k) => Math.sin((k / n - 0.5) * Math.PI))
   for (const way of [1, -1])
@@ -116,7 +118,6 @@ function pillow(kit, [wide, high, thick], tint, { kilim = null, seed = 0 } = {})
       },
     )
 }
-const DIAMOND = [0.6375, 0.372, 0.46, 0.25]
 
 // A sofa of `seats` places. Local x runs along it, +y is the open side toward the fire. Posts,
 // rails and broad arms are solid wood, the back is made of upright slats.

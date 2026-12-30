@@ -112,6 +112,25 @@ run(
     [512, -536, -47],
   ],
 )
+run(
+  'Kamelyada mutfağa, masanın önüne ve geçitten ön bahçeye',
+  [1012, -280, -49],
+  [
+    [1196, -90, -31],
+    [1480, -90, -31],
+    [1480, -248, -31],
+    [1580, -248, -31],
+    [1480, -248, -31],
+    [1480, -56, -31],
+    [1196, -56, -31],
+    [1196, 140, -47],
+    [1196, 1138, -47],
+    [568, 1138, -46],
+    [1196, 1138, -47],
+    [1196, -90, -31],
+    [1196, -400, -49],
+  ],
+)
 run('Üst kat koridoru', [107, 436, 306], [[662, 436, 306]])
 test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const p = new Walk(grid)
@@ -187,6 +206,11 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['arka yolun sonundaki bank', 492, -1365, -47, 0, 'y', -1611, -1591],
     ['arka bahçe duvarı', 800, -1365, -49, 0, 'y', -1715, -1695],
     ['ateş çukuru', 1250, -1074, -47, 90, 'x', 1386, 1406],
+    ['mangal', 1075, -90, -31, 180, 'y', -60, -40],
+    ['mutfak tezgâhı', 1370, -150, -31, 180, 'y', -48, -28],
+    ['yemek sandalyeleri', 1340, -105, -31, 90, 'x', 1504, 1524],
+    ['mangalın geçide bakan yanı', 1200, 30, -31, -90, 'x', 1160, 1180],
+    ['tezgâhın geçide bakan yanı', 1180, 30, -31, 90, 'x', 1211, 1231],
   ]) {
     const p = new Walk(grid)
     p.spawn(x, y, z, yaw, 0)

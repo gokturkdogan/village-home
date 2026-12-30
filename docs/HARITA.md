@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 60.291.904 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları, sol yandaki sebze bahçesi, garaj ve arka bahçe farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 63.825.616 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları, sol yandaki sebze bahçesi, garaj ve arka bahçe farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-994ff46f0d1ef1c6ffdec6208ec5e9a0aaa00c849badbe2b00ab215b93436c16
+d64b98fb78ef701c3f790b644501e6d68bddc8ec711eeace17ea048f6bdbc3af
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -70,7 +70,7 @@ Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, sebzeler `s
 
 Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
 
-## Arka bahçe, sauna ve ateş çukuru
+## Arka bahçe, sauna, ateş çukuru ve kamelya
 
 Bahçe dağ yönünde 10 m uzadı: eski ahşap çitin yerine Y −1742'de taş duvar geldi, bank onun önüne taşındı. Ağaçlar, çiçekli çalılar ve yol lambaları kaldırıldı. Taş yol X 511 çizgisinde düz biçimde banka kadar sürer. Y −1074'te aynı hizadan sola saunaya, sağa ateş çukuruna birer kol ayrılır. Saunanın arkasıyla sol duvar arasında yalnız bir kişinin geçeceği 86 cm vardır.
 
@@ -87,10 +87,17 @@ Bahçe dağ yönünde 10 m uzadı: eski ahşap çitin yerine Y −1742'de taş d
 | Havuz sobası | (−412, −1418), kapağı +X yönünde. Yanında odunluğu (−414, −1503) |
 | Ateş çukuru | Ortası (1490, −1074), taş terasının yarıçapı 300, zemini −45. Sauna yolunun hizasında, ağzı −X yönünde yola açık |
 | Ateş başı oturma grubu | Üçer kişilik iki ahşap kanepe: dağ tarafında Y −1257, duvar tarafında X 1673. Eve bakan yanda iki koltuk, Y −888. Köşede çay sehpası, sağ önde (1680, −884) odunluk |
+| Kamelya | Taş zemini X 1270…1791, Y −281…81, mutfak kolu X 1000…1270, Y −112…81, yüksekliği −31. Direkler X 1297 ve 1764, Y −262 ve 63 |
+| Yemek köşesi | Masa X 1603…1703, Y −212…2. Köşe bankının sırtı yol tarafında Y 54'te, bahçe duvarı yanında X 1757'de. Üç sandalye −X yanında, biri dağ ucunda |
+| Mangal | X 1001…1140, Y −14…58, evin köşesine yaslı, ağzı dağa bakar. Eski şömine kaldırıldı |
+| Dış mutfak | Tezgâh X 1250…1490, Y −10…52, lavabosu (1339, 21), üstünde raflı ahşap siper |
+| Yan geçit | Mangalla tezgâh arasında 107 cm. Taş yol X 1195 çizgisinde evin yanından gider, Y 1138'de ön bahçe yoluna bağlanır |
 
 Gövde `scripts/avlu-sauna.mjs`, içi `scripts/avlu-sauna-ic.mjs`, odunlar `scripts/avlu-sauna-odun.mjs`, ışığı `scripts/avlu-sauna-isik.mjs`, sıcak havuz `scripts/avlu-havuz.mjs` içindedir. Sauna kendi planında çizilir, `AWAY` kadar dağ yönüne, `ASIDE` kadar sol duvara kaydırılır. Havuzun yeri `TUB` kaydıdır, basamakları `src/nav-patches.ts` içindeki `stairs` ile yürünür. Yeri değişirse `src/nav-patches.ts`, `src/gates.ts` ve `src/world.ts` kayıtlarını da değiştir. Yeni düğümler: `Sauna`, `Sauna eşyaları`, `Sauna çevresi`, `Odun kırma yeri`, `Sıcak havuz`, `Sıcak havuz eşyaları`, `kapi-sauna`, `kapi-sicak-oda`.
 
 Ateş çukuru `scripts/avlu-ates.mjs`, oturma grubu `scripts/avlu-ates-oturma.mjs` içindedir. Yeri `PIT` kaydıdır, iki yan yol da onun Y değerinden geçer. Yeri değişirse `src/nav-patches.ts` ve `src/world.ts` kayıtlarını da değiştir. Düğümleri: `Ateş çukuru`, `Ateş çukuru eşyaları`, `Ateş çukuru çevresi`. Eski yeri (1314, −533) çimdir.
+
+Kamelya `scripts/avlu-cardak.mjs`, mutfak ve mangal `scripts/avlu-cardak-mutfak.mjs`, yemek köşesi `scripts/avlu-cardak-sofra.mjs` içindedir. Bu dosyalarda z taş zeminden sayılır. Yan yolun çizgileri `scripts/avlu.mjs` içindeki `SIDE` kaydıdır. Yer değişirse `src/nav-patches.ts` ve `src/world.ts` kayıtlarını da değiştir. Düğümleri: `Çardak`, `Çardak eşyaları`, `Çardak çevresi`.
 
 ## Garaj
 
