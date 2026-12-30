@@ -1,8 +1,15 @@
 // Small, measured corrections to the supplied walk grid. walk.bin itself never changes.
 // Bounds are design centimetres and each area must have a real floor and headroom in
 // the GLB (checked in tests/map.test.mjs). Never use this to bridge a gap or a wall.
-import { COLUMNS, WEST } from './world.ts'
-export type Patch = { name: string; x: [number, number]; y: [number, number]; z: number }
+import { COLUMNS, NORTH, WEST } from './world.ts'
+// `over` lifts the ground that is already there, for a floor laid on the old lawn.
+export type Patch = {
+  name: string
+  x: [number, number]
+  y: [number, number]
+  z: number
+  over?: boolean
+}
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
   // where the soffit drops below 188 cm and stays clear of the lower flight's railing.
@@ -26,6 +33,20 @@ export const patches: Patch[] = [
   { name: 'Odunluğun eski yeri', x: [1308, 1596], y: [692, 916], z: -49 },
   { name: 'Ağaçların eski yeri', x: [864, 1620], y: [1032, 1256], z: -49 },
   { name: 'Ağaçların eski yeri, ev yanı', x: [1088, 1620], y: [992, 1032], z: -49 },
+  // The deeper back garden, and what stood there: the fence and its hedge, the first sauna and
+  // the trees. The hot tub and the chairs around the fire keep their own closed ground.
+  { name: 'Uzayan arka bahçe', x: [-1432, 1812], y: [-1608, -692], z: -49 },
+  { name: 'Sol arka köşe', x: [-1432, -932], y: [-1712, -1608], z: -49 },
+  { name: 'Sağ arka köşe', x: [1692, 1812], y: [-1712, -1608], z: -49 },
+  { name: 'Eski arka çit', x: [-1432, 1152], y: [-692, -600], z: -49 },
+  { name: 'İlk saunanın yeri', x: [-932, -340], y: [-600, 20], z: -49 },
+  { name: 'Ateş çukurunun arkası', x: [1504, 1812], y: [-692, -372], z: -49 },
+  { name: 'Ateş çukurunun sağı', x: [1468, 1504], y: [-692, -372], z: -47 },
+  { name: 'Ateş çukurunda koltuk arası', x: [1436, 1492], y: [-560, -516], z: -45, over: true },
+  { name: 'Sauna terası', x: [-684, -548], y: [-1588, -844], z: -33, over: true },
+  { name: 'Sauna içi', x: [-1084, -684], y: [-1572, -848], z: -33, over: true },
+  { name: 'Sauna odunluğunun taşı', x: [-1096, -684], y: [-828, -684], z: -45, over: true },
+  { name: 'Duş ızgarası', x: [-1060, -984], y: [-1216, -1140], z: -30, over: true },
 ]
 // Ground taken by what scripts/avlu.mjs adds or moves, with room for the visitor. Split logs,
 // the bone and the ball lie flat and can be stepped over.
@@ -56,6 +77,28 @@ export const blocks: (Box | Disc)[] = [
   { name: 'El arabası', x: [-906, -716], y: [972, 1126] },
   { name: 'Mavi lastik', at: [237, 1250], r: 82 },
   { name: 'Mercan lastik', at: [898, 1250], r: 82 },
+  // The sauna. Its two doors are in src/gates.ts.
+  { name: 'Sauna arka duvarı', x: [-1118, -1068], y: [-1608, -812] },
+  { name: 'Sauna pencere duvarı', x: [-1118, -662], y: [-1608, -1558] },
+  { name: 'Sauna odunluk duvarı', x: [-1118, -662], y: [-862, -772] },
+  { name: 'Sauna ön camı', x: [-712, -662], y: [-1608, -1088] },
+  { name: 'Sauna soba duvarı', x: [-712, -662], y: [-1024, -812] },
+  { name: 'Sıcak oda duvarı', x: [-1118, -784], y: [-1268, -1222] },
+  { name: 'Sıcak oda köşesi', x: [-726, -662], y: [-1268, -1222] },
+  { name: 'Sauna basamakları', x: [-1118, -920], y: [-1608, -1222] },
+  { name: 'Su teknesi', x: [-920, -790], y: [-1608, -1518] },
+  { name: 'Sıcak taşlar', x: [-808, -662], y: [-1608, -1462] },
+  { name: 'Duş camı', x: [-976, -944], y: [-1268, -1100] },
+  { name: 'Duş yan camı', x: [-1118, -1034], y: [-1132, -1100] },
+  { name: 'Duş bataryası', x: [-1118, -1052], y: [-1268, -1100] },
+  { name: 'Bornozlar ve oturma yeri', x: [-1118, -1026], y: [-1120, -812] },
+  { name: 'Havlu rafları ve odunlar', x: [-1118, -780], y: [-892, -812] },
+  { name: 'Soba', x: [-800, -662], y: [-980, -812] },
+  { name: 'Odunluk rüzgârlığı', x: [-1118, -1080], y: [-812, -668] },
+  { name: 'Odunluk direği', at: [-683, -687], r: 22 },
+  { name: 'Odun kırma kütüğü', at: [-742, -612], r: 40 },
+  { name: 'Baltanın sapı', at: [-772, -576], r: 24 },
+  { name: 'Odun sehpası', x: [-988, -828], y: [-658, -570] },
   // The garage. The car stands where the old one did.
   { name: 'Süpürgeler', x: [-580, -566], y: [190, 252] },
   { name: 'Yıkama rafı', x: [-580, -562], y: [252, 404] },
@@ -75,6 +118,16 @@ export const blocks: (Box | Disc)[] = [
   ...[472, 666].flatMap((x) =>
     [1351, 1486].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
   ),
+  ...[-450, -900].flatMap((shift) =>
+    [
+      [369, -369],
+      [563, -369],
+      [466, -504],
+      [660, -504],
+      [398, -639],
+      [592, -639],
+    ].map(([x, y]): Disc => ({ name: 'Bahçe yolu lambası', at: [x, y + shift], r: 18 })),
+  ),
 ]
 const bounds = (area: Box | Disc): Box =>
   'at' in area
@@ -84,17 +137,18 @@ const bounds = (area: Box | Disc): Box =>
         y: [area.at[1] - area.r, area.at[1] + area.r],
       }
     : area
-// walk.bin holds 600 rows of 720 columns from X -1000.
+// walk.bin holds 600 rows of 720 columns from X -1000 and Y -800.
 const NARROW = 720,
   OLD = NARROW * 600,
   SIDE = (-1000 - WEST) / 4
-export const ROWS = 680
+export const ABOVE = (-800 - NORTH) / 4,
+  ROWS = 680 + ABOVE
 const LAYER = COLUMNS * ROWS
 const cells = function* (area: Box | Disc) {
   const { x, y } = bounds(area)
-  for (let j = Math.ceil((y[0] + 800) / 4); j * 4 - 800 <= y[1]; j++)
+  for (let j = Math.ceil((y[0] - NORTH) / 4); j * 4 + NORTH <= y[1]; j++)
     for (let i = Math.ceil((x[0] - WEST) / 4); i * 4 + WEST <= x[1]; i++) {
-      if ('at' in area && Math.hypot(i * 4 + WEST - area.at[0], j * 4 - 800 - area.at[1]) > area.r)
+      if ('at' in area && Math.hypot(i * 4 + WEST - area.at[0], j * 4 + NORTH - area.at[1]) > area.r)
         continue
       const cell = i + j * COLUMNS
       yield [cell, cell + LAYER, cell + 2 * LAYER]
@@ -108,12 +162,16 @@ export function patch(source: Int16Array) {
     for (let k = 0; k < 3; k++)
       for (let j = 0; j < 600; j++) {
         const row = k * OLD + j * NARROW
-        grid.set(source.subarray(row, row + NARROW), k * LAYER + j * COLUMNS + SIDE)
+        grid.set(source.subarray(row, row + NARROW), k * LAYER + (j + ABOVE) * COLUMNS + SIDE)
       }
   }
   for (const area of patches)
     for (const layers of cells(area)) {
-      if (layers.some((k) => grid[k] !== -2000 && Math.abs(grid[k] - area.z) < 22.5)) continue
+      const level = layers.find((k) => grid[k] !== -2000 && Math.abs(grid[k] - area.z) < 22.5)
+      if (level !== undefined) {
+        if (area.over) grid[level] = area.z
+        continue
+      }
       const empty = layers.find((k) => grid[k] === -2000)
       if (empty === undefined) throw new Error('Yürüyüş yaması yerleşmedi. ' + area.name)
       grid[empty] = area.z

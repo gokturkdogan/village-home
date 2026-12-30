@@ -12,10 +12,10 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `masaustu` | Fare kilidi, altı çıkış yolu, kilit reddi |
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
 | `hibrit` | Fare kilitliyken dokunma |
-| `kapi-*` | Bahçe ve araç kapısı, garaj kepengi: kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
+| `kapi-*` | Bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı: kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
 | `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `yukleme` | 8 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
-| `tur-*` | Beş yürüyüş rotası, dururken çizimin bitmesi |
+| `tur-*` | Yedi yürüyüş rotası, dururken çizimin bitmesi |
 | `yayin` | Yalnız `--adres=https://…` ile. Yayındaki dosyalar, türler, başlıklar, 404, tek model isteği, ikinci yüklemede önbellek |
 
 `npm run tarayici -- --adres=https://…` yayındaki kopyada `yayin` ve `tur-*` gruplarını koşar. `dist` aynı kaynaktan derlenmiş olmalı.

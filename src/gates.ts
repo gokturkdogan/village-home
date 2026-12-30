@@ -1,7 +1,8 @@
 import { exp } from './world.ts'
-// The two garden gates and the garage shutter. Each moving part is its own node in the model.
-// Positions are design centimetres. The origin of a gate leaf is its hinge and the leaf runs
-// along ±x while its gate is closed.
+// The two garden gates, the garage shutter and the two doors of the sauna. Each moving part is
+// its own node in the model. Positions are design centimetres. The origin of a gate leaf is its
+// hinge and the leaf runs along ±x while its gate is closed. A `turned` gate stands in a wall
+// that runs along y: there x and y change places.
 type Leaf = { node: string; x: number; way: 1 | -1; length: number }
 const LINE = 1620, // the front wall
   OPEN = 1.5, // almost square, so the leaf stays clear of its own pillar
@@ -12,7 +13,8 @@ type Part = { position: { y: number }; rotation: { y: number } }
 export class Gate {
   name: string
   object: string // the name in "… aç" and "… kapat"
-  line = LINE
+  line: number
+  turned: boolean
   leaves: Leaf[]
   reach: number
   pace: number
@@ -21,9 +23,17 @@ export class Gate {
   // Radians. Positive swings toward the road, negative into the garden.
   swing = 0
   goal = 0
-  constructor(name: string, reach: number, pace: number, leaves: Leaf[]) {
+  constructor(
+    name: string,
+    reach: number,
+    pace: number,
+    leaves: Leaf[],
+    { line = LINE, turned = false } = {},
+  ) {
     this.name = name
     this.object = name + 'nı'
+    this.line = line
+    this.turned = turned
     this.reach = reach
     this.pace = pace
     this.leaves = leaves
@@ -35,20 +45,21 @@ export class Gate {
     return this.leaves.map((l) => l.node)
   }
   pose(part: Part, leaf: number) {
-    part.rotation.y = -this.leaves[leaf].way * this.swing
+    part.rotation.y = (this.turned ? 1 : -1) * this.leaves[leaf].way * this.swing
   }
   // It always opens away from the visitor, so a leaf never sweeps over them.
   toggle(visitor: Point) {
-    this.goal = this.goal ? 0 : visitor.y < LINE ? OPEN : -OPEN
+    this.goal = this.goal ? 0 : (this.turned ? visitor.x : visitor.y) < this.line ? OPEN : -OPEN
   }
   // Distance from a point to the nearest leaf.
   gap(x: number, y: number, swing = this.swing) {
     let best = Infinity
+    const [a, b] = this.turned ? [y, x] : [x, y]
     for (const leaf of this.leaves) {
       const dx = leaf.way * Math.cos(swing),
         dy = Math.sin(swing),
-        along = Math.max(0, Math.min(leaf.length, (x - leaf.x) * dx + (y - LINE) * dy))
-      best = Math.min(best, Math.hypot(x - leaf.x - along * dx, y - LINE - along * dy))
+        along = Math.max(0, Math.min(leaf.length, (a - leaf.x) * dx + (b - this.line) * dy))
+      best = Math.min(best, Math.hypot(a - leaf.x - along * dx, b - this.line - along * dy))
     }
     return best
   }
@@ -68,6 +79,7 @@ export class Shutter {
   name = 'Garaj kepengi'
   object = 'Garaj kepengini'
   nodes = ['garaj-kepenk']
+  turned = false
   line = 831
   from = -560
   to = -202
@@ -110,6 +122,13 @@ export class Gates {
       { node: 'kapi-arac-sag', x: -179, way: -1, length: 216 },
     ]),
     new Shutter(),
+    new Gate('Sauna kapısı', 150, 5, [{ node: 'kapi-sauna', x: -1009, way: -1, length: 90 }], {
+      line: -687,
+      turned: true,
+    }),
+    new Gate('Sıcak oda kapısı', 130, 5, [{ node: 'kapi-sicak-oda', x: -712, way: -1, length: 86 }], {
+      line: -1245,
+    }),
   ]
   // Whether a step meets a leaf. A step away from it is always allowed.
   stops(x: number, y: number, from: Point) {
@@ -123,18 +142,26 @@ export class Gates {
     for (const g of this.all) moved = g.update(dt, visitor) || moved
     return moved
   }
-  // The gate within reach that the visitor looks toward. Walls hide the shutter from the house
-  // and from the ground beside the garage.
+  // The gate within reach that the visitor looks toward, the one straight ahead first. Walls
+  // hide the shutter from the house and from the ground beside the garage.
   near({ x, y, yaw }: Point & { yaw: number }) {
-    return this.all.find((g) => {
-      const dx = Math.max(g.from, Math.min(g.to, x)) - x,
-        dy = g.line - y,
+    let best: Gate | Shutter | undefined,
+      most = 0.5
+    for (const g of this.all) {
+      const [a, b] = g.turned ? [y, x] : [x, y],
+        [ahead, aside] = g.turned ? [Math.sin(yaw), -Math.cos(yaw)] : [-Math.cos(yaw), Math.sin(yaw)],
+        dx = Math.max(g.from, Math.min(g.to, a)) - a,
+        dy = g.line - b,
         d = Math.hypot(dx, dy)
-      if (d > g.reach || (g instanceof Shutter && y < 855 && (x < -597 || x > -8))) return false
+      if (d > g.reach || (g instanceof Shutter && y < 855 && (x < -597 || x > -8))) continue
       // Toward its middle, or toward the part right in front of the visitor.
-      const faces = (to: number) =>
-        (to * Math.sin(yaw) - dy * Math.cos(yaw)) / Math.max(1, Math.hypot(to, dy)) > 0.5
-      return d < 60 || faces((g.from + g.to) / 2 - x) || faces(dx)
-    })
+      const faces = (to: number) => (to * aside + dy * ahead) / Math.max(1, Math.hypot(to, dy)),
+        view = Math.max(faces((g.from + g.to) / 2 - a), faces(dx), d < 60 ? 0.51 : 0)
+      if (view > most) {
+        most = view
+        best = g
+      }
+    }
+    return best
   }
 }

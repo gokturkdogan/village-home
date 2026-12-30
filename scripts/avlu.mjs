@@ -24,6 +24,8 @@ import { lantern, wallLamp } from './avlu-lamba.mjs'
 import { bostan } from './avlu-bostan.mjs'
 import { SERENDER, serender } from './avlu-serender.mjs'
 import { furnish } from './avlu-esya.mjs'
+import { sauna } from './avlu-sauna.mjs'
+import { chopping } from './avlu-sauna-odun.mjs'
 import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
 
 export const SOURCE = 'assets/Dag-Evi.glb',
@@ -32,7 +34,8 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 // All sizes are design centimetres: x right, y toward the road, z up. See docs/HARITA.md.
 const FRONT = 1620,
-  BACK = -742,
+  DEEPER = 1000, // how far the back garden reaches beyond its old fence
+  BACK = -742 - DEEPER,
   LEFT = -1464,
   RIGHT = 1844,
   STORE = [1712, 804], // middle of the wood store
@@ -234,9 +237,51 @@ export function build(input) {
       move(parts[name], piece.triangles, ([x, y, z]) => [x, y + TREES, z])
     }
   assert.equal(grown, 45 + 2907, 'ağaç parçaları')
-  for (const name of ['Renk', 'Meşe', 'Avlu yolu', 'Kiremit']) {
-    const { position } = parts[name],
-      all = Array.from({ length: position.a.count }, (_, i) => position.get(i))
+
+  // 3b. The back garden grows away from the house. Its trees go with the shrubs at their feet.
+  // The fence, the hedge and the bench move back. The old sauna makes room for a larger one.
+  const garden = partsOf(meshOf('Arka bahçe')),
+    middle = (piece, k) => (piece.low[k] + piece.high[k]) / 2,
+    behind = [
+      [-1300, -1300, -60],
+      [2100, 120, 560],
+    ],
+    back = ([x, y, z]) => [x, y - DEEPER, z],
+    trianglesOf = (list) => list.flatMap((piece) => piece.triangles)
+  for (const [name, near, stays, counts] of [
+    // Rails and posts are the only low oak. The path lamps stay.
+    ['Meşe', -300, ({ high }) => high[2] < 58, [135, 15, 0]],
+    [
+      'Renk',
+      -265,
+      (piece) => middle(piece, 1) < -600 && piece.low[1] > -830 && piece.high[2] < 68,
+      [8519, 2525, 6],
+    ],
+  ]) {
+    const found = pieces(parts[name], ...behind).filter((piece) => middle(piece, 1) < near),
+      lamps = found.filter(({ triangles }) => name === 'Renk' && triangles.length === 120),
+      moved = found.filter((piece) => stays(piece) && !lamps.includes(piece)),
+      trees = found.filter((piece) => !moved.includes(piece) && !lamps.includes(piece))
+    assert.deepEqual([trees.length, moved.length, lamps.length], counts, name + ' arka bahçe parçaları')
+    move(parts[name], trianglesOf(moved), back)
+    remove(parts[name], trianglesOf(trees))
+  }
+  const cleared = {}
+  for (const [name, part] of Object.entries(garden)) {
+    const found = pieces(part, ...behind),
+      // The black post at the corner of the old sauna stands a little apart.
+      old = found.filter(({ low, high }) => high[1] > -310 && high[0] < -300),
+      bench = found.filter(({ low, high }) => low[0] > 390 && high[0] < 610 && low[1] < -620)
+    if (old.length || bench.length) cleared[name] = [old.length, bench.length]
+    move(part, trianglesOf(bench), back)
+    remove(part, trianglesOf(old))
+  }
+  assert.deepEqual(cleared, { Renk: [36, 0], Meşe: [30, 3], Karo: [1, 0] }, 'eski sauna ve bank')
+  for (const { position } of [
+    ...['Renk', 'Meşe', 'Avlu yolu', 'Kiremit'].map((name) => parts[name]),
+    garden.Meşe,
+  ]) {
+    const all = Array.from({ length: position.a.count }, (_, i) => position.get(i))
     for (const [edge, f] of [
       ['min', Math.min],
       ['max', Math.max],
@@ -248,7 +293,7 @@ export function build(input) {
   const lawn = parts['Çim'],
     lawnColour = open(lawn.p.attributes.COLOR_0),
     turf = (x, y) =>
-      lawn.at.findIndex((v) => Math.hypot(v[0] - x, v[1] - y) < 1 && Math.abs(v[2] - GROUND) < 0.01)
+      lawn.at.findIndex((v) => Math.hypot(v[0] - x, v[1] - y) < 1.5 && Math.abs(v[2] - GROUND) < 0.01)
   for (const x of [1185, 1520]) {
     const [old, fresh] = [turf(x, 1075), turf(x, 1487.5)],
       [a, b] = [lawnColour.get(old), lawnColour.get(fresh)]
@@ -257,23 +302,53 @@ export function build(input) {
   }
   for (const y of [662.5, 868.75]) lawnColour.set(turf(1520, y), lawnColour.get(turf(1185, y)))
   lawnColour.set(turf(-825, 1075), lawnColour.get(turf(-825, 1281)))
+  // Behind the house the shade of the trees, the hedge and the old sauna goes.
+  for (const [x, y, green] of [
+    ...[-825, -490, -155, 180, 515, 850, 1185, 1520, 1855].map((x, k) => [
+      x,
+      -781,
+      199 + ((k * 5) % 7),
+    ]),
+    ...[-490, -155, 1520, 1855].flatMap((x) => [-987, -1194].map((y) => [x, y, 203])),
+    ...[-825, -490, 1520, 1855].map((x) => [x, -575, 199]),
+    ...[-825, -490, 1520, 1855].map((x) => [x, -369, 197]),
+    [-825, -162, 197],
+    [-490, -162, 186],
+  ]) {
+    const at = turf(x, y),
+      old = lawnColour.get(at)
+    lawnColour.set(at, [
+      ...old.slice(0, 3).map((v) => Math.min(255, Math.round((v * green) / old[1]))),
+      old[3],
+    ])
+  }
+  // The colour of the grass at a place. `meadow` also holds the new grass behind the house.
+  const meadow = lawn.triangles
+    .map((t) => t.map((i) => [lawn.at[i], lawnColour.get(i)]))
+    .filter((t) => t.every(([p]) => Math.abs(p[2] - GROUND) < 0.01))
   const lawnAt = (x, y) => {
-    for (const t of lawn.triangles) {
-      const [a, b, c] = t.map((i) => lawn.at[i])
-      if (Math.abs(a[2] - GROUND) + Math.abs(b[2] - GROUND) + Math.abs(c[2] - GROUND) > 0.01) continue
-      const area = (p, q, w, v) => (q[0] - p[0]) * (v - p[1]) - (w - p[0]) * (q[1] - p[1]),
+    for (const t of meadow) {
+      const [a, b, c] = t.map(([p]) => p),
+        area = (p, q, w, v) => (q[0] - p[0]) * (v - p[1]) - (w - p[0]) * (q[1] - p[1]),
         whole = area(a, b, c[0], c[1])
       if (Math.abs(whole) < 1) continue
       const k = [area(b, c, x, y), area(c, a, x, y), area(a, b, x, y)].map((v) => v / whole)
       if (k.some((v) => v < -1e-6)) continue
-      const colours = t.map((i) => lawnColour.get(i))
-      return [0, 1, 2].map((n) => colours.reduce((sum, v, i) => sum + v[n] * k[i], 0))
+      return [0, 1, 2].map((n) => t.reduce((sum, [, v], i) => sum + v[n] * k[i], 0))
     }
     throw new Error('Çim bulunamadı ' + [x, y])
   }
 
   const s = new Shape()
   // 5. The path, its lamps and the drive carry on to the new gates and just past them.
+  const brighten = (name, low, high, k) => {
+    const colour = open(parts[name].p.attributes.COLOR_0)
+    for (const i of new Set(inside(parts[name], low, high).flat()))
+      colour.set(
+        i,
+        colour.get(i).map((v, n) => (n < 3 ? Math.min(255, Math.round(v * k)) : v)),
+      )
+  }
   const copy = (name, low, high, shift) => {
     const part = parts[name],
       out = s.part(name),
@@ -288,8 +363,8 @@ export function build(input) {
           map.set(i, out.p.length / 3)
           const [x, y, z] = part.at[i],
             [u, v] = uv.get(i)
-          out.p.push(x, y + shift, z)
-          out.t.push(u, v + (name === 'Avlu yolu' ? shift * SCALE[name] : 0))
+          out.p.push(...(shift instanceof Function ? shift([x, y, z]) : [x, y + shift, z]))
+          out.t.push(u, v + (name === 'Avlu yolu' && Number.isFinite(shift) ? shift * SCALE[name] : 0))
           out.c.push(...colour.get(i))
         }
         out.i.push(map.get(i))
@@ -298,6 +373,25 @@ export function build(input) {
   copy('Avlu yolu', [500, 1068, -50], [635, 1334, -40], 270)
   copy('Avlu yolu', [500, 1068, -50], [635, 1244, -40], 540)
   copy('Renk', [466, 1075, -50], [672, 1222, 14], 270)
+  // Behind the house the stones wander on to the bench. The last old one lay in its shade.
+  brighten('Avlu yolu', [428, -668, -50], [566, -624, -40], 1.8)
+  for (const shift of [-450, -900]) {
+    copy('Avlu yolu', [388, -668, -50], [634, -221, -40], shift)
+    // Only the lamps on both sides, no leaf of the old hedge between them.
+    copy('Renk', [360, -646, -50], [480, -360, 14], shift)
+    copy('Renk', [505, -646, -50], [670, -360, 14], shift)
+  }
+  copy('Avlu yolu', [388, -308, -50], [634, -221, -40], -1350)
+  // A side path leads to the sauna.
+  const stones = [512, 475.5, 457.5, 467.5, 500.5, 539.5, 564.5, 563.5, 536.5, 496.5]
+  for (let k = 0; k < 20; k++) {
+    const from = -223 - (k % 10) * 45
+    copy('Avlu yolu', [388, from - 41, -50], [634, from + 2, -40], ([x, y, z]) => [
+      384 - k * 46.5 + (y - from),
+      -1074 + (x - stones[k % 10]) * 0.8,
+      z,
+    ])
+  }
   s.box('Avlu yolu', DRIVE, [1457.5, 1880], [-49, -46], [175, 170, 170], { fade: 1 })
 
   // 6. Grass beyond the old edge, in the colours of that edge.
@@ -323,6 +417,36 @@ export function build(input) {
       ([x, y]) => [x * SCALE.Çim, y * SCALE.Çim],
       ([x]) => edge.get(x),
     )
+
+  // The same behind the house. The hedge keeps its soft shade below.
+  const rear = new Map()
+  lawn.at.forEach(([x, y, z], i) => {
+    const key = Math.round(x),
+      colour = lawnColour.get(i).slice(0, 3)
+    if (y < -1399 && Math.abs(z - GROUND) < 0.01 && !(rear.get(key)?.[0] >= colour[0]))
+      rear.set(key, colour)
+  })
+  const rows = [-1400, -1570, BACK + 32, BACK - 218, BACK - 658],
+    turfAt = ([x, y]) => {
+      const hedge = y === rows[2] && x > -900 && x < 1600 ? 0.7 + 0.12 * Math.sin(x) : 1,
+        tone = y === rows[0] ? 1 : 0.985 + 0.015 * Math.sin(x + y)
+      return rear.get(x).map((v) => Math.round(v * hedge * tone))
+    }
+  for (let j = 1; j < rows.length; j++)
+    for (let i = 1; i < xs.length; i++) {
+      const corners = [
+        [xs[i - 1], rows[j - 1], GROUND],
+        [xs[i], rows[j - 1], GROUND],
+        [xs[i], rows[j], GROUND],
+        [xs[i - 1], rows[j], GROUND],
+      ]
+      s.face('Çim', corners, ([x, y]) => [x * SCALE.Çim, y * SCALE.Çim], turfAt)
+      for (const t of [
+        [0, 1, 2],
+        [0, 2, 3],
+      ])
+        meadow.push(t.map((k) => [corners[k], turfAt(corners[k])]))
+    }
 
   // 7. The wall: right of the garden gate, between the gates, then left past the garage and
   // back along both sides to the rear fence.
@@ -360,8 +484,9 @@ export function build(input) {
     [LEFT + 17, -740, [-1386, -1208, -1030, -852]],
     [1480, RIGHT - 17, [1480, 1655]],
   ]) {
-    for (const z of [-26, 7, 40]) s.box('Meşe', [a, b], [-748, -741], [z, z + 7], RAIL, { grain: 'x' })
-    for (const x of posts) s.box('Meşe', [x, x + 11], [-748, -735], [-49, 57], OAK)
+    for (const z of [-26, 7, 40])
+      s.box('Meşe', [a, b], [BACK - 6, BACK + 1], [z, z + 7], RAIL, { grain: 'x' })
+    for (const x of posts) s.box('Meşe', [x, x + 11], [BACK - 6, BACK + 7], [-49, 57], OAK)
   }
 
   // 8. Garden things. Flowers are small copies of a bush from under the trees.
@@ -489,6 +614,13 @@ export function build(input) {
   node('Duvar lambaları', lamps)
   for (const [name, plants] of Object.entries(beds)) node(name, plants)
   node('Serender', store)
+  // The new sauna, square to the house, with its wood and the grass around it.
+  const { house: cabin, goods: fittings, lawn: ground, doors } = sauna(lawnAt)
+  node('Sauna', cabin)
+  node('Sauna eşyaları', fittings)
+  node('Sauna çevresi', ground)
+  node('Odun kırma yeri', chopping(lawnAt))
+  for (const [name, part, origin] of doors) node(name, part, origin)
   // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
   // The oak picture is 139 cm long. Its edge hides under the bottom or the middle rail.
   const hinge = (name, way, x, length, top, middle, seam) => {
@@ -534,9 +666,18 @@ export function build(input) {
       return [0, 1, 2].map((k) => near.reduce((s, [d, c]) => s + c[k] / d ** 2, 0) / all)
     }
   }
+  // The old sauna and its post left their shade on the rear wall. Both sides of it are clean.
+  const oldRear = outer(1, 53, [-456, -170], [65, 205]),
+    shaded = [-612, -356],
+    clear = (p) => {
+      const t = (p[0] - shaded[0]) / (shaded[1] - shaded[0])
+      if (t < 0 || t > 1 || p[2] > 245) return oldRear(p)
+      const [a, b] = shaded.map((x) => oldRear([x, p[1], p[2]]))
+      return a.map((v, k) => v + (b[k] - v) * t)
+    }
   const built = garage({
     left: outer(0, -615, [238, 533], [24, 212]),
-    rear: outer(1, 53, [-456, -170], [65, 205]),
+    rear: clear,
     front: outer(1, 855, [-300, 0], [44, 198]),
   })
   const board = shop['Meşe'],

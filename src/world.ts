@@ -11,11 +11,11 @@ export type Stop = [
 ]
 export const stops: Stop[] = [
   ['Ön bahçe', 0, 566, 1260, 0, 0, 6],
-  ['Dağ manzarası', 0, 492, -365, 0, 0, -4],
+  ['Dağ manzarası', 0, 492, -1365, 0, 0, -4],
   ['Kamelya', 0, 1196, -263, 0, 117, -5],
   ['Ateş çukuru', 0, 1114, -395, 0, 56, -15],
   ['Sıcak havuz', 0, 88, -528, 0, -117, -8],
-  ['Sauna', 0, -244, -270, 0, -127, -4],
+  ['Sauna', 0, -404, -1212, 0, -90, -4],
   ['Giriş holü', 1, 618, 646, 0, -17, -7],
   ['Salon', 1, 704, 461, 0, 18, -12],
   ['Mutfak', 1, 419, 327, 0, -65, -9],
@@ -37,9 +37,10 @@ export const stops: Stop[] = [
 // The opening view in the living room. Also the safe place to return to.
 export const home = [475, 462, 0, 7, -9] as const
 export const DEG = Math.PI / 180
-// The walk grid in memory: 4 cm cells from X -1500 and Y -800. walk.bin is smaller,
-// src/nav-patches.ts adds the ground toward the road and beyond the old left wall.
+// The walk grid in memory: 4 cm cells from X -1500 and Y -1800. walk.bin is smaller,
+// src/nav-patches.ts adds the ground on every side of the old garden.
 export const WEST = -1500,
+  NORTH = -1800,
   COLUMNS = 845
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const exp = (k: number, dt: number) => 1 - Math.exp(-k * dt)
@@ -75,10 +76,11 @@ export function room(x: number, y: number, z: number): [number, string] {
   if (x > 1220 && y > 500 && y < 1000) return [0, 'Odunluk']
   if (y > 851) return [0, 'Ön bahçe']
   if (y < 80) {
-    if (x < -932) return [0, 'Arka bahçe']
-    if (x < -277) return [0, 'Sauna']
-    if (x < 95 && y < -210) return [0, 'Sıcak havuz']
-    if (x > 984) return [0, y < -290 ? 'Ateş çukuru' : 'Kamelya']
+    if (x > -1100 && x < -545 && y > -1590 && y < -830)
+      return [0, x < -687 && y > -1245 ? 'Sauna dinlenme odası' : 'Sauna']
+    if (x > -1100 && x < -640 && y >= -830 && y < -530) return [0, 'Sauna odunluğu']
+    if (x > -400 && x < 95 && y > -640 && y < -210) return [0, 'Sıcak havuz']
+    if (x > 984 && y > -760) return [0, y < -290 ? 'Ateş çukuru' : 'Kamelya']
     return [0, 'Arka bahçe']
   }
   return [0, 'Yan bahçe']
@@ -137,7 +139,7 @@ export class Walk {
   }
   ground(x: number, y: number, z: number) {
     let i = Math.round((x - WEST) / 4),
-      j = Math.round((y + 800) / 4)
+      j = Math.round((y - NORTH) / 4)
     if (i < 0 || j < 0 || i >= COLUMNS || j >= this.rows) return -2000
     let a = -2000,
       m = 22.5

@@ -17,13 +17,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '47ec416da1a085a4da2694cadaa59dd7d128089d5c973da972fac53028ca20f4')
+  assert.equal(lock.model.sha256, '553c7da48456cbc381978c17aac96cc31d120f8025190b40592b6de7d2f5cf98')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 30)
-  assert.equal(json.nodes.length, 31)
+  assert.equal(json.meshes.length, 36)
+  assert.equal(json.nodes.length, 37)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -32,7 +32,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
   assert.equal(json.animations.length, 1)
   assert(json.materials.every((m) => m.extensions.KHR_materials_unlit))
 })
-test('Model özgün GLB dosyasından üretilir, avlu ve garaj dışındaki her şey aynı baytlardır', () => {
+test('Model özgün GLB dosyasından üretilir, bahçe ve garaj dışındaki her şey aynı baytlardır', () => {
   // build() also refuses an original whose own SHA-256 differs.
   const source = readFileSync(SOURCE)
   assert(build(source).equals(input), 'npm run model çıktısı kayıtlı modelden farklı')
@@ -64,7 +64,12 @@ test('Model özgün GLB dosyasından üretilir, avlu ve garaj dışındaki her �
         if (!x.equals(y) || a.count !== b.count) changed.add(node.name)
       }
   }
-  assert.deepEqual([...changed].sort(), ['Cephe ve giriş avlusu', 'Garaj ve atölye', 'Zemin | Yapı'])
+  assert.deepEqual([...changed].sort(), [
+    'Arka bahçe',
+    'Cephe ve giriş avlusu',
+    'Garaj ve atölye',
+    'Zemin | Yapı',
+  ])
   // The house itself only gets the new light on the wall it shares with the garage.
   const house = old.nodes.find((n) => n.name === 'Zemin | Yapı'),
     corners = ([json, a, bytes], size) => {
@@ -121,8 +126,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 145)
-  assert.equal(triangles, 1211570)
+  assert.equal(primitives, 166)
+  assert.equal(triangles, 1236601)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -142,9 +147,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     assert(!hit || hit.distance > 0.26, stop[0] + ' bakışı bir nesnede ' + hit?.distance)
   }
   // The leaves turn with src/gates.ts and are measured on their own.
-  const [garden, drive, shutter] = new Gates().all
-  const leaves = [...garden.leaves, ...drive.leaves]
-  for (const leaf of leaves) {
+  const [garden, drive, shutter, sauna, hot] = new Gates().all
+  for (const leaf of [...garden.leaves, ...drive.leaves]) {
     const mesh = gltf.scene.getObjectByName(leaf.node)
     assert.deepEqual(
       [mesh.position.x * 100 + 470, mesh.position.z * 100 + 425].map(Math.round),
@@ -154,6 +158,21 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     const box = new Box3().setFromObject(mesh),
       far = leaf.way > 0 ? box.max.x : box.min.x
     assert(Math.abs(far * 100 + 470 - leaf.x - leaf.way * leaf.length) < 0.5, leaf.node + ' boyu')
+    mesh.removeFromParent()
+  }
+  for (const { line, turned, leaves } of [sauna, hot]) {
+    const [leaf] = leaves,
+      mesh = gltf.scene.getObjectByName(leaf.node),
+      at = [mesh.position.x * 100 + 470, mesh.position.z * 100 + 425].map(Math.round)
+    assert.deepEqual(turned ? at.reverse() : at, [leaf.x, line], leaf.node)
+    const { min, max } = new Box3().setFromObject(mesh),
+      far = turned
+        ? (leaf.way > 0 ? max.z : min.z) * 100 + 425
+        : (leaf.way > 0 ? max.x : min.x) * 100 + 470
+    // A hand's gap to the frame is part of the length.
+    assert(Math.abs(far - leaf.x - leaf.way * leaf.length) < 1.5, leaf.node + ' boyu')
+    // Neither the sill nor the floor is touched while the door turns.
+    assert(min.y > -0.33 && max.y > 1.5, leaf.node + ' yüksekliği ' + [min.y, max.y])
     mesh.removeFromParent()
   }
   // The shutter closes the whole opening, and fully up it leaves room to walk below.
@@ -189,7 +208,7 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
       }
   // Nothing taller than a split log may stand on walkable ground.
   const solid = new Vector3()
-  for (const [name, high = Infinity] of [
+  for (const [name, high = Infinity, low = -0.33] of [
     ['Bahçe eşyaları'],
     ['Bahçe duvarı ve yollar'],
     ['Duvar lambaları'],
@@ -201,6 +220,10 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Salatalık, biber ve lahana', -0.2],
     ['Garaj düzeni', 1.3],
     ['BMW 218i Gran Coupe', 1.3],
+    // The floor of the sauna lies at -0.33.
+    ['Sauna', 1.3, -0.28],
+    ['Sauna eşyaları', 1.3, -0.28],
+    ['Odun kırma yeri'],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0
@@ -209,7 +232,7 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
       const at = m.geometry.attributes.position
       for (let i = 0; i < at.count; i++) {
         solid.fromBufferAttribute(at, i)
-        if (solid.y < -0.33 || solid.y > high) continue
+        if (solid.y < low || solid.y > high) continue
         points++
         const [x, y] = [solid.x * 100 + 470, solid.z * 100 + 425]
         assert.equal(w.ground(x, y, -49), -2000, name + ' yürünen yerde ' + [x, y, solid.y * 100])
@@ -222,11 +245,16 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     for (const px of [x[0], (x[0] + x[1]) / 2, x[1]])
       for (const py of [y[0], (y[0] + y[1]) / 2, y[1]]) {
         // Something added later may stand here. Then the ground is closed again.
-        if (w.ground(px, py, z) === -2000) continue
-        const from = new Vector3((px - 470) / 100, (z + 100) / 100, (py - 425) / 100)
+        const level = w.ground(px, py, z)
+        if (level === -2000) continue
+        const from = new Vector3((px - 470) / 100, (level + 100) / 100, (py - 425) / 100)
         ray.set(from, new Vector3(0, -1, 0))
         const floor = ray.intersectObject(gltf.scene, true)[0]
-        assert(floor && Math.abs(floor.distance - 1) < 0.03, name + ' zemini ' + [px, py])
+        const height = level + 100 - floor?.distance * 100
+        assert(
+          [z, level].some((h) => Math.abs(h - height) < 3),
+          name + ' zemini ' + [px, py, height],
+        )
         ray.set(from, new Vector3(0, 1, 0))
         const above = ray.intersectObject(gltf.scene, true)[0]
         assert(!above || above.distance > 0.8, name + ' tavanı ' + [px, py, above?.distance])

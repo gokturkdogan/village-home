@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLUMNS, WEST, Walk, room } from '../src/world.ts'
+import { COLUMNS, NORTH, WEST, Walk, room } from '../src/world.ts'
 import { blocks, patch } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
 const raw = readFileSync('assets/walk.bin')
@@ -11,7 +11,8 @@ const setup = (...at) => {
     gates = new Gates()
   p.stops = (x, y, from) => gates.stops(x, y, from)
   p.spawn(...at)
-  return { p, gates, garden: gates.all[0], car: gates.all[1], shutter: gates.all[2] }
+  const [garden, car, shutter, sauna, hot] = gates.all
+  return { p, gates, garden, car, shutter, sauna, hot }
 }
 // Uneven frames, including the 80 ms ceiling applied after a stall.
 const stalls = [1 / 60, 0.08, 1 / 60, 1 / 120, 0.08]
@@ -129,6 +130,95 @@ test('Kepenk altında duranın üstüne inmez, çekilince kapanır', () => {
     }
   }
 })
+// The front door stands in a wall along Y and is passed along X, the inner one along Y.
+const doors = [
+  ['sauna', 'x', -687, -1054, 90],
+  ['hot', 'y', -1245, -755, 0],
+]
+const before = ([key, axis, line, middle, yaw], way, side = 0) => {
+  const at = axis === 'x' ? [line - way * 80, middle + side] : [middle + side, line - way * 80],
+    s = setup(...at, -33, axis === 'x' ? yaw * way : way > 0 ? 180 : 0, 0)
+  return { ...s, door: s[key], past: () => (s.p[axis] - line) * way }
+}
+test('Saunanın iki kapısı kapalıyken iki yönde durdurur, açılınca geçilir', () => {
+  for (const door of doors)
+    for (const way of [1, -1])
+      for (const side of [-15, 0, 15]) {
+        const label = [door[0], way, side].join(' '),
+          s = before(door, way, side)
+        assert.equal(s.p.z, -33, label)
+        go(s, 60)
+        assert(s.past() < -16 && s.past() > -24, label + ' kapalı ' + s.past())
+        assert.equal(s.gates.near(s.p), s.door, label)
+        s.door.toggle(s.p)
+        assert.equal(Math.sign(s.door.goal), way, label + ' ziyaretçiden uzağa açılır')
+        go(s, 30)
+        assert(s.past() > 40, label + ' açık ' + s.past())
+        // Out of the way of the leaf it closes and holds again.
+        const back = before(door, way, side)
+        s.p.spawn(back.p.x, back.p.y, -33)
+        s.door.toggle(s.p)
+        go(s, 150, 0)
+        assert.equal(s.door.swing, 0, label + ' kapanmadı')
+        s.p.yaw = back.p.yaw
+        go(s, 60)
+        assert(s.past() < -16, label + ' yeniden kapalı ' + s.past())
+      }
+})
+test('Sauna kapıları yolda duranı bekler, içinden geçmez', () => {
+  let seed = 5
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let round = 0; round < 40; round++) {
+    const s = before(doors[round % 2], random() < 0.5 ? 1 : -1, 60 * random() - 30)
+    s.p.yaw = 2 * Math.PI * random()
+    for (let i = 0; i < 300; i++) {
+      if (i % 40 === 0) s.door.toggle(s.p)
+      s.p.yaw += (random() - 0.5) * 0.6
+      go(s, 1)
+      assert(s.door.gap(s.p.x, s.p.y) > 14, [round, i, s.door.gap(s.p.x, s.p.y)].join())
+    }
+  }
+})
+test('Bahçeden saunanın her bölümüne yürünür, duvarından ve camından geçilmez', () => {
+  const s = setup(512, -300, -49)
+  const walk = (x, y) => {
+    for (let k = 0; k < 400 && Math.hypot(x - s.p.x, y - s.p.y) > 8; k++) {
+      s.p.yaw = Math.atan2(x - s.p.x, s.p.y - y)
+      go(s, 1)
+    }
+    assert(Math.hypot(x - s.p.x, y - s.p.y) <= 8, [x, y, s.p.x, s.p.y].map(Math.round).join())
+    return [s.p.z, room(s.p.x, s.p.y, s.p.z)[1]]
+  }
+  walk(512, -1064)
+  assert.deepEqual(walk(-480, -1064), [-49, 'Arka bahçe'])
+  assert.deepEqual(walk(-600, -1054), [-33, 'Sauna'])
+  s.p.yaw = -Math.PI / 2
+  assert.equal(s.gates.near(s.p)?.name, 'Sauna kapısı')
+  s.sauna.toggle(s.p)
+  go(s, 60, 0)
+  assert.deepEqual(walk(-860, -1054), [-33, 'Sauna dinlenme odası'])
+  // Under the shower and back out.
+  walk(-1005, -1070)
+  assert.deepEqual(walk(-1010, -1185), [-30, 'Sauna dinlenme odası'])
+  walk(-1005, -1070)
+  walk(-755, -1160)
+  s.p.yaw = 0
+  assert.equal(s.gates.near(s.p)?.name, 'Sıcak oda kapısı')
+  s.hot.toggle(s.p)
+  go(s, 60, 0)
+  assert.deepEqual(walk(-755, -1390), [-33, 'Sauna'])
+  assert.deepEqual(walk(-860, -1440), [-33, 'Sauna'])
+  // The front glass from the terrace, the back wall from the grass, the log wall from its bay.
+  for (const [x, y, yaw, axis, min, max] of [
+    [-600, -1400, -90, 'x', -664, -640],
+    [-1200, -1200, 90, 'x', -1142, -1116],
+    [-900, -700, 0, 'y', -774, -750],
+  ]) {
+    s.p.spawn(x, y, -49, yaw, 0)
+    go(s, 60)
+    assert(s.p[axis] >= min && s.p[axis] <= max, [x, y, s.p.x, s.p.y].join())
+  }
+})
 test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkılır', () => {
   const reach = (open) => {
     const { gates, garden, car } = setup(566, 1260, 0)
@@ -139,20 +229,20 @@ test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkıl�
       seen = new Uint8Array(L),
       height = new Int16Array(L).fill(-2000)
     for (let k = 0; k < grid.length; k++) if (grid[k] > -60 && grid[k] < -20) height[k % L] = grid[k]
-    const queue = [Math.round((566 - WEST) / 4) + W * Math.round(2060 / 4)]
+    const queue = [Math.round((566 - WEST) / 4) + W * Math.round((1260 - NORTH) / 4)]
     let outside = 0,
       back = false
     seen[queue[0]] = 1
     while (queue.length) {
       const v = queue.pop(),
         x = (v % W) * 4 + WEST,
-        y = Math.floor(v / W) * 4 - 800
+        y = Math.floor(v / W) * 4 + NORTH
       if (y > 1652) outside++
-      if (y < -300) back = true
+      if (y < -1600) back = true
       for (const n of [v - 1, v + 1, v - W, v + W]) {
         if (n < 0 || n >= L || seen[n] || height[n] === -2000) continue
         const nx = (n % W) * 4 + WEST,
-          ny = Math.floor(n / W) * 4 - 800
+          ny = Math.floor(n / W) * 4 + NORTH
         if (Math.abs(ny - 1620) < 200 && gates.stops(nx, ny, { x, y })) continue
         seen[n] = 1
         queue.push(n)
@@ -257,6 +347,7 @@ test('Garaj ve bahçe eşyalarının, ağaçların içine hiçbir yönden girilm
           s.p.y < area.y[1] - 4
       assert(!within, area.name + ' ' + [k, s.p.x, s.p.y])
     }
-    assert(tried > 3, area.name + ' çevresine yaklaşılamıyor')
+    // The water trough stands in a corner, open to one side.
+    assert(tried > 2, area.name + ' çevresine yaklaşılamıyor')
   }
 })

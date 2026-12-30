@@ -24,6 +24,65 @@ const gateState = (i) => {
   const text = act.checkVisibility() ? act.innerText.replace(/\s+/g, ' ').trim() : ''
   return { swing, goal, text }
 }
+// In from the terrace, on into the hot room and back out, with E and W only.
+async function saunaWalk({ ok }) {
+  const p = await browser.page()
+  const at = () => p.eval(() => [window.ev.walker.x, window.ev.walker.y])
+  const doorway = async (i, from, yaw, name, held, passed, shot) => {
+    await p.eval((x, y, yaw) => window.ev.walker.spawn(x, y, -33, yaw, -4), ...from, yaw)
+    await wait(150)
+    const g = await p.eval(gateState, i)
+    ok(g.text === 'E ' + name + ' aç' && !g.swing, name + ' ' + JSON.stringify(g))
+    if (photo) await p.photo(shot)
+    await p.key('down', 'KeyW')
+    await wait(600)
+    ok(!passed(...(await at())) && held(...(await at())), name + ' kapalıyken: ' + (await at()))
+    await p.press('KeyE')
+    const limit = Date.now() + 4000
+    while (!passed(...(await at())) && Date.now() < limit) await wait(20)
+    ok(passed(...(await at())), name + ' açıkken geçilmedi: ' + (await at()))
+    await p.key('up', 'KeyW')
+    ok(
+      await p.until((n) => window.ev.gates.all[n].swing === window.ev.gates.all[n].goal, [i], 4000),
+      name + ' açılmadı',
+    )
+  }
+  await p.click('#start')
+  await doorway(
+    3,
+    [-590, -1054],
+    -90,
+    'Sauna kapısını',
+    (x) => x < -660,
+    (x) => x < -760,
+    'kapi-3-kapali',
+  )
+  ok((await p.state()).place === 'Bahçe · Sauna dinlenme odası', 'ad: ' + (await p.state()).place)
+  await doorway(
+    4,
+    [-755, -1160],
+    0,
+    'Sıcak oda kapısını',
+    (x, y) => y < -1220,
+    (x, y) => y < -1320,
+    'kapi-4-kapali',
+  )
+  ok((await p.state()).place === 'Bahçe · Sauna', 'ad: ' + (await p.state()).place)
+  if (photo) await p.photo('sauna-sicak-oda')
+  // Back out through both open doors.
+  for (const [x, y, yaw, axis, edge] of [
+    [-755, -1360, 180, 1, -1130],
+    [-860, -1054, 90, 0, -600],
+  ]) {
+    await p.eval((x, y, yaw) => window.ev.walker.spawn(x, y, -33, yaw, -4), x, y, yaw)
+    await p.key('down', 'KeyW')
+    const limit = Date.now() + 5000
+    while ((await at())[axis] < edge && Date.now() < limit) await wait(20)
+    await p.key('up', 'KeyW')
+    ok((await at())[axis] >= edge, 'dışarı çıkılmadı: ' + (await at()))
+  }
+  return p
+}
 // Desktop: a closed gate holds, E opens it, W walks through and E closes it behind.
 async function gateWalk({ ok }, i, x, name) {
   const p = await browser.page()
@@ -350,6 +409,7 @@ const groups = {
   'kapi-bahce': (t) => gateWalk(t, 0, 568, 'Bahçe kapısını'),
   'kapi-arac': (t) => gateWalk(t, 1, -396, 'Araç kapısını'),
   'kapi-garaj': shutterWalk,
+  'kapi-sauna': saunaWalk,
   // A second finger opens the gate while the left thumb keeps walking.
   async 'kapi-telefon'({ ok }) {
     const p = await browser.page(phone)
@@ -604,6 +664,42 @@ const routes = {
       [512, 440],
     ],
     'Giriş katı · Salon',
+  ],
+  // Out of the back door, along the whole back fence and around to the terrace of the sauna.
+  'tur-arka': [
+    {},
+    [512, 440, 0],
+    [
+      [512, -300],
+      [512, -1560],
+      [760, -1580],
+      [1752, -1580],
+      [1752, -1690],
+      [1752, -536],
+      [1420, -536],
+      [1752, -760],
+      [512, -760],
+    ],
+    'Bahçe · Arka bahçe',
+  ],
+  // The left half, behind the hot tub and the sauna and around to its terrace.
+  'tur-sauna': [
+    {},
+    [512, -300, -49],
+    [
+      [120, -1580],
+      [-480, -1580],
+      [-480, -480],
+      [-1380, -480],
+      [-1380, -1690],
+      [-1140, -1690],
+      [-1380, -1640],
+      [-1380, -480],
+      [-480, -480],
+      [-480, -1000],
+      [-600, -1054],
+    ],
+    'Bahçe · Sauna',
   ],
   'tur-garaj': [
     {},

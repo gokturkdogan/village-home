@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLUMNS, WEST, Walk, Place, home, stops, room } from '../src/world.ts'
-import { patch, ROWS } from '../src/nav-patches.ts'
+import { COLUMNS, NORTH, WEST, Walk, Place, home, stops, room } from '../src/world.ts'
+import { ABOVE, patch, ROWS } from '../src/nav-patches.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
 const run = (name, start, path) =>
@@ -64,6 +64,36 @@ run(
     [189, 378, 612],
   ],
 )
+run(
+  'Arka kapı → uzayan bahçenin dört köşesi → arka kapı',
+  [512, -100, 0],
+  [
+    [512, -1580, -49],
+    [512, -760, -49],
+    [752, -760, -49],
+    [752, -1580, -49],
+    [1752, -1580, -49],
+    [1752, -1700, -49],
+    [1752, -420, -49],
+    [1752, -536, -49],
+    [1420, -536, -45],
+    [1752, -536, -49],
+    [1752, -800, -49],
+    [120, -800, -49],
+    [120, -1580, -49],
+    [-480, -1580, -49],
+    [-480, -480, -49],
+    [-1380, -480, -49],
+    [-1380, -1700, -49],
+    [-1140, -1700, -49],
+    [-1380, -1700, -49],
+    [-1380, -480, -49],
+    [-480, -480, -49],
+    [-480, -760, -49],
+    [512, -760, -49],
+    [512, -100, 0],
+  ],
+)
 run('Üst kat koridoru', [107, 436, 306], [[662, 436, 306]])
 test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const p = new Walk(grid)
@@ -73,7 +103,7 @@ test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
     L = W * H
   const visited = new Uint8Array(grid.length),
     queue = new Int32Array(grid.length)
-  const cell = (x, y) => Math.round((x - WEST) / 4) + W * Math.round((y + 800) / 4)
+  const cell = (x, y) => Math.round((x - WEST) / 4) + W * Math.round((y - NORTH) / 4)
   const root = cell(568, 850)
   assert.equal(grid[root], 0)
   let n = 1
@@ -135,7 +165,7 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['salon penceresi', 640, 60, 0, 0, 'y', 25, 45],
     ['çatı korkuluğu', 480, 400, 612, 180, 'y', 483, 503],
     ['sıcak havuz basamağı', 60, -440, -49, -90, 'x', 6, 24],
-    ['bahçe çiti', 492, -365, -49, 0, 'y', -627, -607],
+    ['bahçe çiti', 492, -1365, -49, 0, 'y', -1627, -1607],
   ]) {
     const p = new Walk(grid)
     p.spawn(x, y, z, yaw, 0)
@@ -175,11 +205,11 @@ test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez'
   const raw = readFileSync('assets/walk.bin')
   const before = new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2)
   let opened = 0
-  // Every change inside the house. The garage and the garden have their own tests.
+  // Every change inside the house, from Y 0. The garage and the garden have their own tests.
   for (let k = 0; k < 3; k++)
-    for (let j = 0; j < 413; j++)
+    for (let j = 200; j < 413; j++)
       for (let x = 0; x < 1000; x += 4) {
-        const now = grid[(k * ROWS + j) * COLUMNS + (x - WEST) / 4]
+        const now = grid[(k * ROWS + j + ABOVE) * COLUMNS + (x - WEST) / 4]
         if (now !== before[(k * 600 + j) * 720 + (x + 1000) / 4]) opened++
       }
   assert.equal(opened, 729)
@@ -251,7 +281,7 @@ test('Farklı kare hızlarında aynı yön ve yaklaşık aynı mesafe', () => {
   assert(Math.max(...distances) - Math.min(...distances) < 4)
 })
 test('30, 60 ve 120 Hz hızlanma, durma, çapraz ve analog hız', () => {
-  const open = new Int16Array(1800 * COLUMNS).fill(-2000).fill(0, 0, 600 * COLUMNS)
+  const open = new Int16Array(3 * ROWS * COLUMNS).fill(-2000).fill(0, 0, ROWS * COLUMNS)
   const go = (fps, right, forward, fast, low) => {
     const p = new Walk(open)
     p.spawn(500, 900, 0, 0, 0)

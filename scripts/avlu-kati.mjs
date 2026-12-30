@@ -111,8 +111,9 @@ export class Kit {
         shade = true,
         skip = '',
         offset = [0, 0],
+        scale = SCALE[material] ?? 0.005,
       } = options,
-      s = SCALE[material] ?? 0.005,
+      s = scale,
       low = [x0, y0, z0],
       high = [x1, y1, z1],
       part = this.part(material)

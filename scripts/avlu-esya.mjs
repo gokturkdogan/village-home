@@ -9,7 +9,12 @@ const BARK = [38, 21, 12],
 const turn = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]
 
 // A quarter of a round log: two pale split faces, bark outside. `lift` is its lowest point.
-function billet(s, [x, y], lift, { length = 34, r = 10, yaw = 0, roll = 0, tilt = 0, tone = 1 }) {
+export function billet(
+  s,
+  [x, y],
+  lift,
+  { length = 34, r = 10, yaw = 0, roll = 0, tilt = 0, tone = 1 },
+) {
   const cut = [[0, 0]]
   for (let k = 0; k <= 5; k++) {
     const a = -Math.PI / 4 + (k / 5) * (Math.PI / 2)
@@ -42,7 +47,7 @@ function billet(s, [x, y], lift, { length = 34, r = 10, yaw = 0, roll = 0, tilt 
     s.flat('Meşe', end, mix(pale, BARK, 0.12), { inside: core, grain: [0.3, 0.2, 1], fade: 40 })
 }
 
-function choppingBlock(s, [x, y]) {
+export function choppingBlock(s, [x, y]) {
   const rand = random(3),
     around = 30,
     top = GROUND + 40
