@@ -678,9 +678,9 @@ export function furnish(bloom, shade) {
   bone(s, [1618, 1352], 0.7)
   ball(s, [1632, 1386, GROUND + 4.6], 5, paint(222, 176, 54))
   shade([1632, 1386], [11, 11], 0.4)
-  // One planter on each side of the path, out on the lawn.
+  // Two planters out on the lawn, before the path that runs along the house.
   for (const [at, colour, petal] of [
-    [[237, 1250], paint(62, 158, 164), paint(236, 120, 150)],
+    [[568, 1250], paint(62, 158, 164), paint(236, 120, 150)],
     [[898, 1250], paint(214, 96, 78), paint(250, 206, 92)],
   ]) {
     tyre(s, at, colour, bloom, petal, 1.9)

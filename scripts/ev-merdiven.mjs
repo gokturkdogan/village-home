@@ -2,7 +2,7 @@
 // other side of them. There the wall between kitchen and front closes off a cloakroom. Runs after
 // the house was widened and before its rooms get their light, so new plaster and boards need no
 // colours of their own. Sizes are plan centimetres of the wide house.
-import { ENTRY, STAIR } from '../src/genis.ts'
+import { ENTRY, STAIR, WAY } from '../src/genis.ts'
 import { Parts, blank, carry, every, facing, pieces, split } from './ev-parca.mjs'
 import { put } from './ev-esya.mjs'
 
@@ -360,28 +360,20 @@ function yard(front) {
     for (const q of pieces(part))
       if (isIn(q.mid[0], [185, 258], 0)) carry(part, q.tris, one.part(m), [453, 4, 0])
   join(front, one)
-  // Stones from the main path to the new steps, laid like those of the other side path.
-  const stones = pull(
-    front,
-    (q, m) => m === 'Avlu yolu' && isIn(q.mid[1], [1170, 1300], 0) && isIn(q.mid[0], [560, 575], 0),
-    { copy: true },
-  ).parts.get('Avlu yolu')
-  const rows = pieces(stones),
-    out = blank()
-  for (let k = 0; k < 7; k++) {
-    const q = rows[k % rows.length],
-      at = 475.5 - k * 45
-    // A stone of the main path lies across it. Turned by a quarter it lies across this one.
-    carry(stones, q.tris, out, ([x, y, z]) => [
-      at + (y - q.mid[1]),
-      1214 + (x - q.mid[0]) * (90 / 133),
-      z,
-    ])
+  // The main path comes along too and runs straight from the gate to the steps, with a lamp on each
+  // side. The steps are wider than the path, so the last two lamps stand further apart.
+  for (const [material, x, y, dx] of [
+    ['Avlu yolu', [499, 636], [1165, 1436], WAY],
+    ['Renk', [467, 477], [1176, 1186], -344],
+    ['Renk', [661, 671], [1176, 1186], -252],
+    ['Renk', [460, 680], [1311, 1321], WAY],
+  ]) {
+    const some = pull(
+      front,
+      (q, m) => m === material && isIn(q.mid[0], x, 0) && isIn(q.mid[1], y, 0) && q.mid[2] < 0,
+    )
+    join(front, some, [dx, 0, 0])
   }
-  join(front, { parts: new Map([['Avlu yolu', out]]) })
-  // The path lamp that stood where these stones lie lights the end of the way.
-  const lamp = pull(front, inBox([460, 484, 1168, 1194, -60, 40]))
-  join(front, lamp, [128 - 472, 0, 0])
 }
 
 // The cupboard of the upper floor stood where the stairs come up.

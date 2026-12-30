@@ -131,7 +131,7 @@ async function gateWalk({ ok }, i, x, name) {
   ok(await settled(), 'kapanmadı')
   ok((await p.eval(gateState, i)).swing === 0, 'kapanışta aralık kaldı')
   if (photo) await p.photo('kapi-' + i + '-disaridan')
-  await p.eval(() => window.ev.walker.spawn(566, 1360, 0, 180, 0))
+  await p.eval(() => window.ev.walker.spawn(271, 1360, 0, 180, 0))
   await wait(300)
   const count = () => p.eval(() => window.ev.renderer.info.render.frame),
     before = await count()
@@ -404,7 +404,7 @@ const groups = {
       })
     const walk = async () => {
       if ((await p.state()).state !== 'playing') await p.tap('#start')
-      await p.eval(() => window.ev.walker.spawn(566, 1400, 0, 0, 0))
+      await p.eval(() => window.ev.walker.spawn(271, 1500, 0, 0, 0))
       await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 20))
       await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 45))
       await p.touch(2, 300, 400)
@@ -467,7 +467,7 @@ const groups = {
     ok(x && y, 'joystick görünmüyor')
     return p
   },
-  'kapi-bahce': (t) => gateWalk(t, HOUSE, 568, 'Bahçe kapısını'),
+  'kapi-bahce': (t) => gateWalk(t, HOUSE, 271, 'Bahçe kapısını'),
   'kapi-arac': (t) => gateWalk(t, HOUSE + 1, -496, 'Araç kapısını'),
   'kapi-ev-dis': (t) => houseWalk(t, 0, 1),
   'kapi-ev-ic': (t) => houseWalk(t, 2, 3, 4),
@@ -529,7 +529,7 @@ const groups = {
   async 'kapi-telefon'({ ok }) {
     const p = await browser.page(phone)
     await p.tap('#start')
-    await p.eval(() => window.ev.walker.spawn(568, 1570, 0, 180, -4))
+    await p.eval(() => window.ev.walker.spawn(271, 1570, 0, 180, -4))
     await wait(150)
     const g = await p.eval(gateState, HOUSE)
     ok(g.text === 'Bahçe kapısını aç', 'düğme: ' + g.text)
@@ -729,9 +729,8 @@ const groups = {
 const routes = {
   'tur-telefon': [
     phone,
-    [566, 1360, 0],
+    [271, 1360, 0],
     [
-      [560, 1214],
       [271, 1214],
       [271, 800],
       // Around the open leaf of the glass door.
@@ -774,9 +773,8 @@ const routes = {
   ],
   'tur-bahce': [
     {},
-    [566, 1360, -46],
+    [271, 1360, -46],
     [
-      [560, 1214],
       [271, 1214],
       [271, 800],
       [271, 560],
@@ -791,8 +789,7 @@ const routes = {
       [1216, -496],
       [1296, -190],
       [1296, 1238],
-      [560, 1238],
-      [271, 1214],
+      [271, 1238],
       [271, 800],
       [271, 560],
       [540, 560],

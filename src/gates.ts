@@ -163,7 +163,7 @@ const elsewhere = (g: Gate | Shutter, z: number) => g.floor !== undefined && Mat
 export class Gates {
   all: (Gate | Shutter)[] = [
     ...doors.map(door),
-    new Gate('Bahçe kapısı', 190, 4.5, [{ node: 'kapi-bahce', x: 502, way: 1, length: 130 }]),
+    new Gate('Bahçe kapısı', 190, 4.5, [{ node: 'kapi-bahce', x: 205.5, way: 1, length: 130 }]),
     new Gate('Araç kapısı', 330, 2.6, [
       { node: 'kapi-arac-sol', x: -713, way: 1, length: 216 },
       { node: 'kapi-arac-sag', x: -279, way: -1, length: 216 },

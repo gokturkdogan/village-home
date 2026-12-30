@@ -11,7 +11,7 @@ export type Stop = [
   pitch: number,
 ]
 export const stops: Stop[] = [
-  ['Ön bahçe', 0, 566, 1360, 0, -22, 5],
+  ['Ön bahçe', 0, 271, 1400, 0, 0, 5],
   ['Dağ manzarası', 0, 492, -1465, 0, 0, -4],
   ['Kamelya', 0, 1112, -380, 0, 130, -4],
   ['Ateş çukuru', 0, 1296, -938, 0, 52, -13],

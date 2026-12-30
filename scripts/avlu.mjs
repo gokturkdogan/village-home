@@ -28,7 +28,7 @@ import { PIT, firePlace } from './avlu-ates.mjs'
 import { pavilion } from './avlu-cardak.mjs'
 import { chopping } from './avlu-sauna-odun.mjs'
 import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
-import { MORE } from '../src/genis.ts'
+import { MORE, WAY } from '../src/genis.ts'
 import { widen } from './ev-genis.mjs'
 
 export const SOURCE = 'assets/Dag-Evi.glb',
@@ -46,7 +46,7 @@ const FRONT = 1620 + MORE,
   RIGHT = 1844 + MORE,
   STORE = [1712, 804], // middle of the wood store
   TREES = 392 // how far the trees move toward the front wall
-const PATH = [500, 635], // opening between the garden gate pillars
+const PATH = [500 + WAY, 635 + WAY], // opening between the garden gate pillars, before the front door
   WALK = 511, // middle of the straight path behind the house
   SIDE = [1195 + MORE, 1138 + MORE], // the path beside the house runs along X, then along Y
   DRIVE = [-615 - MORE, -177 - MORE] // opening between the car gate pillars
@@ -427,9 +427,13 @@ export function garden(input) {
         out.i.push(map.get(i))
       }
   }
-  copy('Avlu yolu', [500, 1068, -50], [635, 1334, -40], 270 + MORE)
-  copy('Avlu yolu', [500, 1068, -50], [635, 1244, -40], 540 + MORE)
-  copy('Renk', [466, 1075, -50], [672, 1222, 14], 270 + MORE)
+  // The old ones move into this line in scripts/ev-merdiven.mjs.
+  const along =
+    (d) =>
+    ([x, y, z]) => [x + WAY, y + d, z]
+  copy('Avlu yolu', [500, 1068, -50], [635, 1334, -40], along(270 + MORE), 270 + MORE)
+  copy('Avlu yolu', [500, 1068, -50], [635, 1244, -40], along(540 + MORE), 540 + MORE)
+  copy('Renk', [466, 1075, -50], [672, 1222, 14], along(270 + MORE))
   // Behind the house the stones run straight on to the bench. The last old one lay in its shade.
   brighten('Avlu yolu', [428, -668, -50], [566, -624, -40], 1.8)
   for (let k = 10; k < 32; k++) {
@@ -459,10 +463,10 @@ export function garden(input) {
       z,
     ])
   }
-  for (let k = 0; k < 13; k++) {
+  for (let k = 0; k < 19; k++) {
     const n = (k + 6) % 10
     copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
-      SIDE[0] - 55 - k * 46.6 + (y + 223 + n * 45),
+      SIDE[0] - 55 - k * 47.55 + (y + 223 + n * 45),
       SIDE[1] + (x - stones[n]) * 0.68,
       z,
     ])

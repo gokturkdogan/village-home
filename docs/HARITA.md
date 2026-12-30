@@ -65,7 +65,7 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Misafir WC | `scripts/ev-wc.mjs`. X 899…1084, Y 719…935. Yüzen taş tezgâh X 1037–1084, Y 720–917, üstü Z 86, içine oyulmuş lavabo (1057, 791), kapının karşısında. Işıklı ayna Y 737–845, Z 118–196. Klozet (959,5, 917) pencerenin altında, rezervuar duvarı Y 917–935 ve Z 112, içinde rulo nişi. Havluluk −X duvarında. Alçak tavan Z 274, +X duvarında X 1075'ten sonrası ışık aralığı. Eski duvarlar levhaların arkasındadır, ışıkları yeniden hesaplanmaz. Duş yok |
 | Merdiven camları | `scripts/ev-merdiven-cam.mjs`. Ön cephede çıtasız füme çift cam, ikisi de sahanlığın 12 cm üstünden başlar, X 105 cm eninde. Alttaki `Merdiven penceresi` X 506–611, Z 165–566. Üstteki `Çatı merdiveni penceresi` X 291–396, Z 471–702, dış lataları X 261–426 arasında sundurma çatısından saçağa çıkar. Eski küçük pencerelerin yerindedirler |
 | Basamak LED'leri | `scripts/ev-merdiven-led.mjs`. İki merdivende 18'er çizgi, her basamağın ön kenarının altında. Basamağa ve duvara düşen ışık köşe renklerine işlenir, merdiven duvarlarının sıva ışığı da burada hesaplanır |
-| Merdiven, sundurma, ön cephe | `scripts/ev-merdiven.mjs`. Eski yerden kayma `src/genis.ts` içinde: merdiven `STAIR` = 215, ana kapı ve sundurma `ENTRY` = −300 |
+| Merdiven, sundurma, ön cephe | `scripts/ev-merdiven.mjs`. Eski yerden kayma `src/genis.ts` içinde: merdiven `STAIR` = 215, ana kapı ve sundurma `ENTRY` = −300, bahçe kapısı ve giriş yolu `WAY` = −296,5 |
 | Kapı kanatları | `scripts/ev-kapi.mjs`, ölçüleri `src/doors.ts` |
 
 Üst katın bahçeye bakan odaları (`scripts/ev-ebeveyn.mjs`), zemin Z 306, tavan Z 590. Dosyalardaki yükseklikler bu zeminden sayılır:
@@ -108,14 +108,16 @@ Hepsi kapalı başlar. Evin on kapısı ziyaretçiden uzağa açılır. Çamaş�
 | --- | --- |
 | Ön duvar | Y 1720. Ev kapısından bahçe kapısına 8,3 m |
 | Yan ve arka duvarlar | X −1564, X 1944 ve Y −1842. Hepsi ön duvarla aynı: taş, başlık, meşe dikme ve iki koyu ray |
-| Bahçe kapısı | X 500–635, tek kanat, menteşe X 502 |
+| Bahçe kapısı | X 203,5–338,5, ortası ev kapısıyla aynı hizada (X 271). Tek kanat, menteşe X 205,5 |
+| Giriş yolu | X 204–338. Bahçe kapısından basamaklara dümdüz iner, iki yanında dörder lamba: X 175 ve 370, basamakların önünde X 128 ve 414 |
+| Evin önündeki yan yol | Y 1238 çizgisinde giriş yolundan evin sağ köşesine gider, orada X 1295 çizgisine bağlanır |
 | Araç kapısı | X −715…−277, çift kanat, menteşeler X −713 ve X −279 |
 | Odunluk | Merkez (1812, 904), açık yüzü −X yönünde eve bakar |
 | Çıra bölmesi | X 1740–1894, Y 607–761, odunluğun soluna bitişik, yarı boyda, ince yarılmış odunla dolu |
 | Kütük ve balta, odun sepeti | (1578, 900) ve (1628, 1018) |
 | Köpek kulübesi, mama kapları | (1842, 1445) ve (1750, 1385), kapısı −X yönünde |
 | Ağaçlar | X 1107, 1275, 1582, Y 1589 |
-| Boyalı lastikler | Yolun iki yanında: mavi (137, 1350), mercan (998, 1350). Çapları 125 cm |
+| Boyalı lastikler | Yan yolun önünde: mavi (568, 1350), mercan (998, 1350). Çapları 125 cm |
 | Duvar lambaları | Sekiz ayağın başlığında fener, taş duvarın iç ve dış yüzünde iki direk aralığında bir gömme lamba. Kendi düğümlerindedir: `Duvar lambaları`. Çevrelerine ışık vermezler |
 | Sebze bahçesi | Garajın solu, X −1542…−836, Y 40…980, ortada Y 490–580 enine yol. Duvardan garaja: mısır, sırık fasulye, ağda salatalık, sonra domates, biber ve karalahana |
 | Serender (ardiye) | Merkez (−1322, 1438), açık yüzü +X yönünde araç yoluna bakar. Altı alet ve tohum yeri, içine girilir, ortada asılı fener. Taş yol araç yolundan gelir, X −1147'den bahçeye iner |

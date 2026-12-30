@@ -154,12 +154,13 @@ export const patches: Patch[] = [
   { name: 'Çamaşır bölümünün önü', x: [24, 60], y: [420, 588], z: 306 },
   { name: 'Üst kat holünün zemini', x: [128, 636], y: [420, 516], z: 306, over: true },
   { name: 'Üst kat holünün yolluğu', x: [108, 548], y: [460, 544], z: 307, over: true },
-  // From the main path to the steps of the front door.
-  { name: 'Kapıya dönen yol', x: [140, 504], y: [1168, 1260], z: -47, over: true },
-  // The longer front garden. The wall stands on Y 1720 and only the gates cross it.
-  { name: 'Giriş yolu', x: [504, 632], y: [1404, 1688], z: -47 },
-  { name: 'Bahçe kapısı', x: [516, 620], y: [1688, 1752], z: -47 },
-  { name: 'Kapı önü', x: [504, 632], y: [1752, 1888], z: -47 },
+  // The longer front garden. The wall stands on Y 1720 and only the gates cross it. The path runs
+  // straight from the garden gate to the steps. Grass grows where it lay before, with its lamps.
+  { name: 'Eski giriş yolu', x: [440, 700], y: [1168, 1440], z: -49, over: true },
+  { name: 'Basamakların önü', x: [140, 400], y: [1160, 1168], z: -49 },
+  { name: 'Giriş yolu', x: [208, 336], y: [1168, 1688], z: -47, over: true },
+  { name: 'Bahçe kapısı', x: [220, 320], y: [1688, 1752], z: -47 },
+  { name: 'Kapı önü', x: [208, 336], y: [1752, 1888], z: -47 },
   { name: 'Araç yolu', x: [-712, -280], y: [1624, 1688], z: -46 },
   { name: 'Araç kapısı', x: [-700, -292], y: [1688, 1752], z: -46 },
   { name: 'Araç kapısı önü', x: [-712, -280], y: [1752, 1952], z: -46 },
@@ -189,7 +190,7 @@ export const patches: Patch[] = [
   { name: 'Mutfak taşı', x: [1112, 1376], y: [-208, -20], z: -31, over: true },
   { name: 'Yan geçit', x: [1136, 1376], y: [-16, 4], z: -49 },
   { name: 'Yan yol', x: [1248, 1344], y: [-12, 1284], z: -47, over: true },
-  { name: 'Yan yolun ön kolu', x: [644, 1240], y: [1196, 1280], z: -47, over: true },
+  { name: 'Yan yolun ön kolu', x: [340, 1240], y: [1196, 1280], z: -47, over: true },
   { name: 'Ateş çukuru taşı', x: [1292, 1888], y: [-1472, -876], z: -47, over: true },
   { name: 'Sıcak havuz taşı', x: [-908, -436], y: [-1676, -1264], z: -47, over: true },
   { name: 'Sauna terası', x: [-1048, -912], y: [-1688, -944], z: -33, over: true },
@@ -222,7 +223,7 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Süzgeçli kova', x: [-1276, -1158], y: [1252, 1340] },
   { name: 'Serender merdiveni', x: [-1364, -1278], y: [1120, 1252] },
   { name: 'El arabası', x: [-1006, -816], y: [1072, 1226] },
-  { name: 'Mavi lastik', at: [138, 1350], r: 82 },
+  { name: 'Mavi lastik', at: [568, 1350], r: 82 },
   { name: 'Mercan lastik', at: [998, 1350], r: 82 },
   // The sauna. Its two doors are in src/gates.ts.
   { name: 'Sauna arka duvarı', x: [-1482, -1432], y: [-1708, -912] },
@@ -283,10 +284,10 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Arka tezgâh', x: [-680, -160], y: [250, 260] },
   { name: 'Tabure', at: [-210, 454], r: 36 },
   ...[1107, 1275, 1582].map((x): Disc => ({ name: 'Ağaç', at: [x, 1589], r: 116 })),
-  ...[472, 666].flatMap((x) =>
-    [1451, 1586].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
+  ...[175.5, 369.5].flatMap((x) =>
+    [1316, 1451, 1586].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
   ),
-  { name: 'Basamakların yanındaki lamba', at: [128, 1181], r: 18 },
+  ...[128, 414].map((x): Disc => ({ name: 'Basamakların yanındaki lamba', at: [x, 1181], r: 18 })),
 ]
 // Round steps up to the rim of the hot tub, open toward the road and closed on both sides by
 // a rail: the radii between the treads from the top down, and the height of each tread.

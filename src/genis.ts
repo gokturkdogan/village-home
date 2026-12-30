@@ -19,6 +19,8 @@ const move = (d: number): Knots => [[0, d]]
 // attic stay where they were.
 export const STAIR = 215,
   ENTRY = -300
+// The garden gate and the straight path behind it came along, so they stand in line with the door.
+export const WAY = -296.5
 
 // One storey is cut into rooms, listed by their old outline. Each keeps its own knots, so doors,
 // windows and furniture keep their size and only free wall and floor grow.

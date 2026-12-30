@@ -25,7 +25,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'b7ec4f8ea768d699707bcf49a9b1a51d37998417479661bb1e7c9d64c7225d29')
+  assert.equal(lock.model.sha256, 'b9299d96c98271bd4bd3b761fad34c28074294a2ba2100679b3a762dfef3dcb2')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -378,6 +378,60 @@ test('Üst kat holünün yolluğunda doku gerilmemiştir, eski halı yoktur', ()
   }
   assert(area > 430 * 86, 'yolluk alanı ' + area)
 })
+test('Bahçe kapısı ev kapısının hizasındadır, taş yol dümdüz iner, mavi lastik eski yolun yerindedir', () => {
+  const { nodes } = open(input),
+    middle = (q, k) => (q.low[k] + q.high[k]) / 2,
+    size = (q, k) => q.high[k] - q.low[k],
+    all = (material, ...names) =>
+      names.flatMap((name) => pieces(nodes.find((n) => n.name.startsWith(name)).parts.get(material))),
+    [from, to] = doors.find((d) => d.node === 'kapi-giris').span,
+    door = (from + to) / 2,
+    near = (v, want, label) => assert(Math.abs(v - want) < 1, label + ' ' + [v, want])
+  // The two pillars of the gate are the only narrow ones in the front wall.
+  const pillars = all('Kaba taş', 'Bahçe duvarı')
+    .filter((q) => middle(q, 1) > 1700 && size(q, 2) > 150 && size(q, 0) < 41 && size(q, 0) > 39)
+    .map((q) => middle(q, 0))
+  assert.equal(pillars.length, 2)
+  near((pillars[0] + pillars[1]) / 2, door, 'bahçe kapısı')
+  // Stones lie across the main path. Those of the path beside the house lie across that one.
+  const stones = all('Avlu yolu', 'Cephe', 'Bahçe duvarı').filter(
+      (q) => middle(q, 1) > 1160 && middle(q, 0) > -100 && middle(q, 0) < 1243 && size(q, 1) < 100,
+    ),
+    main = stones.filter((q) => size(q, 0) > 120).sort((a, b) => a.low[1] - b.low[1]),
+    side = stones.filter((q) => size(q, 0) <= 120).sort((a, b) => a.low[0] - b.low[0])
+  for (const q of main) near(middle(q, 0), door, 'yol taşı')
+  for (const q of side) near(middle(q, 1), 1238, 'yan yolun taşı')
+  // From the steps to the road, and from the main path to the corner of the house, without a gap.
+  const steps = all('Karo', 'Cephe').reduce((y, q) => Math.max(y, q.high[1]), 0)
+  assert(main[0].low[1] - steps < 15 && main.at(-1).high[1] > 1870, 'yolun uçları')
+  assert(side[0].low[0] - main[0].high[0] < 15 && side.at(-1).high[0] > 1235, 'yan yolun uçları')
+  for (const [row, k] of [
+    [main, 1],
+    [side, 0],
+  ])
+    row.slice(1).forEach((q, n) => {
+      const gap = q.low[k] - row[n].high[k]
+      assert(gap > 3 && gap < 12, 'taş aralığı ' + [k, n, gap])
+    })
+  // Its lamps stand in pairs. In the original they were 1.5 cm off the middle of the path.
+  const lamps = all('Renk', 'Cephe', 'Bahçe duvarı').filter(
+    (q) => middle(q, 1) > 1165 && size(q, 0) < 11 && size(q, 2) > 60 && size(q, 2) < 64,
+  )
+  assert.equal(lamps.length, 8)
+  for (const lamp of lamps)
+    assert(
+      lamps.some(
+        (q) =>
+          Math.abs((middle(q, 0) + middle(lamp, 0)) / 2 - door) < 2 &&
+          Math.abs(middle(q, 1) - middle(lamp, 1)) < 1,
+      ),
+      'tek duran yol lambası ' + [middle(lamp, 0), middle(lamp, 1)],
+    )
+  const tyres = all('Renk', 'Bahçe eşyaları')
+    .filter((q) => size(q, 0) > 120 && size(q, 0) < 130 && size(q, 1) > 120 && middle(q, 1) > 1200)
+    .map((q) => [middle(q, 0), middle(q, 1)].map(Math.round).join())
+  assert.deepEqual([...new Set(tyres)].sort(), ['568,1350', '998,1350'])
+})
 test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
   const { nodes } = open(input)
   // The mirror once hung in front of the window. The blind ends above this box.
@@ -437,7 +491,7 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
   })
   assert(mapCount > 20)
   assert.equal(primitives, 259)
-  assert.equal(triangles, 2146012)
+  assert.equal(triangles, 2145830)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -461,11 +515,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     [entry, drive, shutter, sauna, hot, ...cupboards] = gates.slice(doors.length)
   for (const leaf of [...entry.leaves, ...drive.leaves]) {
     const mesh = gltf.scene.getObjectByName(leaf.node)
-    assert.deepEqual(
-      [mesh.position.x * 100 + 470, mesh.position.z * 100 + 425].map(Math.round),
-      [leaf.x, 1720],
-      leaf.node,
-    )
+    const at = [mesh.position.x * 100 + 470, mesh.position.z * 100 + 425]
+    assert(Math.hypot(at[0] - leaf.x, at[1] - 1720) < 0.05, [leaf.node, 'menteşesi', ...at].join(' '))
     const box = new Box3().setFromObject(mesh),
       far = leaf.way > 0 ? box.max.x : box.min.x
     assert(Math.abs(far * 100 + 470 - leaf.x - leaf.way * leaf.length) < 0.5, leaf.node + ' boyu')

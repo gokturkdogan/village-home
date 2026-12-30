@@ -25,7 +25,7 @@ const go = ({ p, gates }, frames, forward = 1, run = true) => {
   }
 }
 const cases = [
-  ['bahçe kapısı', 'garden', 568, 30],
+  ['bahçe kapısı', 'garden', 271, 30],
   ['araç kapısı', 'car', -496, 150],
 ]
 test('Kapalı kapıdan iki yönde koşarak geçilmez, açılınca geçilir, kapanınca yine geçilmez', () => {
@@ -410,7 +410,7 @@ test('Bahçeden saunanın her bölümüne yürünür, duvarından ve camından g
 })
 test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkılır', () => {
   const reach = (open) => {
-    const { gates, garden, car } = setup(566, 1360, 0)
+    const { gates, garden, car } = setup(271, 1360, 0)
     if (open === 'garden') garden.swing = 1.5
     if (open === 'car') car.swing = 1.5
     const W = COLUMNS,
@@ -418,7 +418,7 @@ test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkıl�
       seen = new Uint8Array(L),
       height = new Int16Array(L).fill(-2000)
     for (let k = 0; k < grid.length; k++) if (grid[k] > -60 && grid[k] < -20) height[k % L] = grid[k]
-    const queue = [Math.round((566 - WEST) / 4) + W * Math.round((1360 - NORTH) / 4)]
+    const queue = [Math.round((271 - WEST) / 4) + W * Math.round((1360 - NORTH) / 4)]
     let outside = 0,
       back = false
     seen[queue[0]] = 1
@@ -444,11 +444,11 @@ test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkıl�
 })
 test('Kapı düğmesi yalnız yakında ve kapıya bakarken çıkar', () => {
   for (const [at, want] of [
-    [[568, 1600, 0, 180, 0], 'Bahçe kapısı'],
-    [[568, 1600, 0, 0, 0], undefined],
-    [[568, 1690, 0, 90, 0], 'Bahçe kapısı'],
-    [[568, 1360, 0, 180, 0], undefined],
-    [[568, 1860, 0, 0, 0], 'Bahçe kapısı'],
+    [[271, 1600, 0, 180, 0], 'Bahçe kapısı'],
+    [[271, 1600, 0, 0, 0], undefined],
+    [[271, 1690, 0, 90, 0], 'Bahçe kapısı'],
+    [[271, 1360, 0, 180, 0], undefined],
+    [[271, 1860, 0, 0, 0], 'Bahçe kapısı'],
     [[-496, 1430, 0, 180, 0], 'Araç kapısı'],
     [[-496, 1200, 0, 180, 0], undefined],
     [[560, 560, 0, 180, 0], undefined],
@@ -532,7 +532,7 @@ test('Garaj ve bahçe eşyalarının, ağaçların içine hiçbir yönden girilm
           ? [across(area.x), along(area.y)]
           : [along(area.x), across(area.y)]
       const [tx, ty] = area.at ? [cx, cy] : k & 2 ? [cx, y] : [x, cy]
-      const s = setup(566, 1360, 0)
+      const s = setup(271, 1360, 0)
       if (s.p.ground(x, y, -49) === -2000) continue
       tried++
       s.p.spawn(x, y, -49, (Math.atan2(tx - x, y - ty) * 180) / Math.PI, 0)
