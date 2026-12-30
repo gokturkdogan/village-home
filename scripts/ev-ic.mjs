@@ -8,9 +8,10 @@ import { entrance } from './ev-giris.mjs'
 import { kitchen } from './ev-mutfak.mjs'
 import { living } from './ev-salon.mjs'
 import { doors } from './ev-kapi.mjs'
+import { WC_SPOTS, restroom } from './ev-wc.mjs'
 
 export const ROOF = 284
-// Points of the big room, its hall and the cloakroom, without the stairs and the guest WC.
+// Points of the big room, its hall, the cloakroom and the guest WC, without the stairs.
 const inside = ([x, y, z], n) =>
   x > -81.5 &&
   x < 1083.4 &&
@@ -20,11 +21,10 @@ const inside = ([x, y, z], n) =>
   z < 284 &&
   // The stairs brought their own light along, but not the floor below them.
   !(x > 445 && x < 674 && y > 614 && !(n[2] > 0.9 && z < 4 && x > 460 && x < 660)) &&
-  !(x < 445 && y > 614 && y < 628) &&
-  !(x > 885 && y > 705)
+  !(x < 445 && y > 614 && y < 628)
 const EDGES = [
-    [-81.5, 445, 460, 660, 674, 885, 1083.4],
-    [-86, 614, 628, 705, 935],
+    [-81.5, 445, 460, 660, 674, 885, 899, 1083.4],
+    [-86, 614, 628, 705, 719, 935],
     [0, ROOF],
   ],
   // Tints of the bare rooms in full light.
@@ -268,7 +268,7 @@ function ceiling(kit) {
       WALNUT.map((v) => v * 0.8),
       { grain: 'x', cell: 24, skip: '+z', offset: [y * 0.013, y * 0.007] },
     )
-  for (const [x, y] of SPOTS)
+  for (const [x, y] of [...SPOTS, ...WC_SPOTS])
     kit.at(
       [x, y, ROOF],
       [
@@ -312,7 +312,7 @@ export function interior(nodes, old) {
       living: named(old, 'Salon'),
       hall: named(old, 'Giriş holü'),
     }
-  const kits = {}
+  const kits = { seats: new Kit(), wc: new Kit() }
   const made = {}
   for (const name of ['ceiling', 'kitchen', 'living', 'hall']) {
     kits[name] = new Kit()
@@ -327,8 +327,9 @@ export function interior(nodes, old) {
   }))
   ceiling(kits.ceiling)
   kitchen(kits.kitchen, made.kitchen, before, lamps)
-  living(kits.living, made.living, before, lamps)
+  living(kits.living, kits.seats, made.living, before, lamps)
   entrance(kits.hall, made.hall, before, lamps)
+  restroom(kits.wc, lamps)
   const leaves = doors(nodes)
 
   const solids = []
@@ -359,6 +360,12 @@ export function interior(nodes, old) {
   }))
   join(rooms[0], 'kitchen')
   join(rooms[1], 'living')
+  // Large soft shapes and glazed tiles show every step in the light, so each point is measured.
+  for (const [node, kit] of [
+    [rooms[1], kits.seats],
+    [hall, kits.wc],
+  ])
+    node.parts = new Parts().join(node).join(bake(kit, light)).parts
   nodes.splice(at, 0, ...rooms)
   nodes.push(...leaves)
 }

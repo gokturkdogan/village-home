@@ -303,11 +303,8 @@ function house(ground, upper) {
       ])
     join(ground, out)
   }
-  for (let k = 0; k < 33; k++)
-    if (k > 5 && k < 27) {
-      slat(k * 5, [0, 200])
-      slat(k * 5, [284, 306])
-    } else slat(k * 5, [0, 306])
+  // scripts/ev-merdiven-cam.mjs cuts the tall window out of it.
+  for (let k = 0; k < 33; k++) slat(k * 5, [0, 306])
   // Beside the new door they stand as they did beside the old one, up to the porch.
   for (const x of [...Array(6).keys()].map((k) => k * 5).concat(155, 160)) slat(x + ENTRY, [0, 246])
   // The rail that guards the open side of the new well: a post and balusters from the stairs.

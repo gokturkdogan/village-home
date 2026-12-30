@@ -15,7 +15,7 @@ export type Patch = {
   over?: boolean
 }
 // The rooms of the ground floor with 22 cm kept free along their walls, and the ways through
-// the doors. Stairs and guest WC come from the old grid.
+// the doors. The stairs come from the old grid.
 export const ground: Patch[] = [
   { name: 'Mutfak ve salon', x: [-60, 1060], y: [-64, 592], z: 0 },
   { name: 'Vestiyer', x: [-60, 424], y: [648, 912], z: 0 },
@@ -28,6 +28,7 @@ export const ground: Patch[] = [
   { name: 'Teras kapısının geçidi', x: [452, 576], y: [-132, -64], z: 0 },
   { name: 'Garaj kapısının geçidi', x: [-120, -60], y: [728, 784], z: 0 },
   { name: 'WC kapısının geçidi', x: [860, 912], y: [748, 792], z: 0 },
+  { name: 'Misafir WC', x: [920, 1064], y: [740, 912], z: 0 },
 ]
 // Its furniture as it stands, and with a `z` what is new upstairs. The room for the visitor is
 // added below.
@@ -44,7 +45,7 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Büyük bitki', at: [706, -26], r: 56 },
   { name: 'Teras kapısının perdesi', x: [332, 378], y: [-86, -72] },
   { name: 'Ayaklı lamba', at: [785, -31], r: 15 },
-  { name: 'Berjer', x: [824, 924], y: [-32, 68] },
+  { name: 'Berjer', x: [824, 922], y: [-40, 66] },
   { name: 'Yan sehpa', at: [800, 62], r: 21 },
   { name: 'Soba', x: [972, 1084], y: [-86, 126] },
   { name: 'Puf', at: [966, 212], r: 26 },
@@ -64,6 +65,11 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Askı ve ayakkabı tepsisi', x: [-82, -44], y: [820, 880] },
   { name: 'Yeni merdiven boşluğunun korkuluğu', x: [460, 565], y: [612, 619], z: 306 },
   { name: 'Yeni merdivenin yanındaki duvar', x: [660, 703], y: [614, 935], z: 306 },
+  { name: 'WC lavabosu', x: [1036, 1084], y: [744, 866] },
+  { name: 'Klozet', x: [940, 979], y: [863, 917] },
+  { name: 'Rezervuar duvarı', x: [899, 1084], y: [915, 935] },
+  { name: 'WC çöp kovası', at: [1059, 893], r: 15 },
+  { name: 'Havluluk', x: [899, 910], y: [845, 895] },
   { name: 'Çamaşır dolabı', x: [-87, 0], y: [396, 598], z: 306 },
 ]
 export const patches: Patch[] = [

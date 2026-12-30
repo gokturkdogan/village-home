@@ -28,6 +28,7 @@ import {
   vase,
 } from './ev-esya.mjs'
 import { LINE, WARM } from './ev-isik.mjs'
+import { armchair, sofa } from './ev-koltuk.mjs'
 import { herb } from './ev-mutfak.mjs'
 import { stove } from './ev-soba.mjs'
 
@@ -44,9 +45,8 @@ const UP = [
   ],
   WHITE = [186, 168, 142],
   CASE = [58, 20, 6],
-  // How far the old sofa, its table and the armchair move.
-  GROUP = [75, 85],
-  CHAIR = [58, -46]
+  // How far the old table in front of the sofa moves.
+  GROUP = [75, 85]
 
 // A loudspeaker chassis: ring, soft edge, cone and cap. Local z points at the listener.
 function driver(kit, [x, y, z], r, { cone = [12, 11.6, 11.4], cap = [4, 4, 4] } = {}) {
@@ -747,14 +747,15 @@ function rug(kit, [x0, x1], [y0, y1]) {
 
 function seats(kit, made, old, lamps) {
   const [dx, dy] = GROUP,
-    group = take(old, [585, 860, 90, 430, 1.8, 300], [0, 0, 0], (m, q) => q.high[2] < 2)
-  put(made, group, [dx, dy, 0])
+    // The table with what lies on it. Sofa and armchair are drawn in scripts/ev-koltuk.mjs.
+    table = take(
+      old,
+      [750, 860, 90, 430, 1.8, 300],
+      [0, 0, 0],
+      (m, q) => m === 'Keten' || q.high[2] < 2,
+    )
+  put(made, table, [dx, dy, 0])
   rug(kit, [700, 1016], [150, 570])
-  put(
-    made,
-    take(old, [760, 870, 10, 116, 2, 100], [0, 0, 0], (m, q) => m === 'Renk'),
-    [CHAIR[0], CHAIR[1], 0],
-  )
   put(
     made,
     take(old, [740, 812, 20, 80, -1, 165], [0, 0, 0], (m, q) => m !== 'Renk'),
@@ -968,11 +969,13 @@ function sofaTable(kit, lamps) {
     })
 }
 
-export function living(kit, made, before, lamps) {
+export function living(kit, seat, made, before, lamps) {
   mediaWall(kit, lamps)
   bookWall(kit, lamps)
   stove(kit, lamps)
   seats(kit, made, before.living, lamps)
+  sofa(seat)
+  armchair(seat, [872, 17], 114)
   sofaTable(kit, lamps)
   // The big plant now stands between the terrace door and the window.
   put(made, take(before.living, [868, 1018, 425, 575, -2, 260], [943, 500, 0]), [706, -26, 0], {

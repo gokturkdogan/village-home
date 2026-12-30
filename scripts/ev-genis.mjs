@@ -7,6 +7,7 @@ import { open, save } from './ev-glb.mjs'
 import { Parts, blank, carry, every, pieces, split, stretch, trim } from './ev-parca.mjs'
 import { interior } from './ev-ic.mjs'
 import { rearrange } from './ev-merdiven.mjs'
+import { cutPane, pane } from './ev-merdiven-cam.mjs'
 import { upper } from './ev-ust.mjs'
 
 const still = (d) => [[0, d]],
@@ -308,7 +309,9 @@ function widenHouse(name, part, material) {
         continue
       }
       if (name.startsWith('Giriş katı')) {
-        if (low[0] > 770 && low[1] > 595) carry(part, tris, out, [MORE, MORE, 0])
+        // The guest WC keeps its walls. Its old spot and the open leaf on its wall go.
+        const gone = low[2] > 282 || (material === 'Meşe' && wide(q, 1) > 60 && high[2] < 222)
+        if (low[0] > 770 && low[1] > 595 && !gone) carry(part, tris, out, [MORE, MORE, 0])
         // The beams and spots of the big room are set anew in scripts/ev-ic.mjs.
         continue
       }
@@ -325,10 +328,8 @@ function widenHouse(name, part, material) {
       wide(q, 1) > 200 ||
       (material === 'Karo' && wide(q, 0) > 90)
     const small = Math.max(...[0, 1, 2].map((k) => wide(q, k))) < 60
-    if (name.startsWith('Giriş holü')) {
-      if (mid[0] > 786) carry(part, tris, out, [MORE, MORE, 0])
-      continue
-    }
+    // Hall and guest WC are furnished anew in scripts/ev-giris.mjs and scripts/ev-wc.mjs.
+    if (name.startsWith('Giriş holü')) continue
     if (name.startsWith('Üst kat | K') && low[1] > 820 && wide(q, 0) < 8 && wide(q, 2) > 250) {
       // The narrow tiles of the showers go on side by side where the wall grew.
       const room = roomAt(mid[0], mid[1], 400),
@@ -585,7 +586,9 @@ export function widen(input) {
   front.parts = new Parts().join(front).join(front.extra).parts
   delete front.extra
   rearrange(nodes)
+  cutPane(nodes)
   interior(nodes, glb.nodes)
   upper(nodes)
+  pane(nodes)
   return save(glb, nodes)
 }

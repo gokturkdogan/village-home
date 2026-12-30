@@ -12,6 +12,7 @@ import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
 import { widen } from '../scripts/ev-genis.mjs'
+import { PANE } from '../scripts/ev-merdiven-cam.mjs'
 import { pieces } from '../scripts/ev-parca.mjs'
 const input = readFileSync('assets/Dag-Evi-2.glb')
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
@@ -21,13 +22,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '7559a585d60a9693ae5639c46ad171e78a658d0c4e269ff2cc0a2ac5f9ebf99a')
+  assert.equal(lock.model.sha256, '5b40e6bd0840d80a4ac488d68e4fa4e36405c601fa01f630c444d1b8aef0beb9')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 50)
-  assert.equal(json.nodes.length, 51)
+  assert.equal(json.meshes.length, 51)
+  assert.equal(json.nodes.length, 52)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -118,6 +119,71 @@ test('Merdiven duvarındaki tablo ve lamba merdivenle taşındı, üst katlardan
       [material, low, high].join(' '),
     )
 })
+// Whatever is not glass and reaches into a box of [low, high] per axis.
+const reaching = (nodes, box) =>
+  nodes.flatMap(({ name, parts, origin = [0, 0, 0] }) =>
+    [...parts].flatMap(([material, { p, i }]) => {
+      if (material === 'Cam') return []
+      const found = []
+      for (let t = 0; t < i.length; t += 3)
+        if (
+          box.every(([low, high], k) => {
+            const v = [0, 1, 2].map((q) => p[i[t + q] * 3 + k] + origin[k])
+            return Math.max(...v) > low && Math.min(...v) < high
+          })
+        )
+          found.push([name, material, t])
+      return found
+    }),
+  )
+test('Merdivenin camı sahanlıktan tavana kadar tek parçadır, önünden çıta veya duvar geçmez', () => {
+  const { nodes } = open(input),
+    window = nodes.find(({ name }) => name === 'Merdiven penceresi'),
+    glass = window.parts.get('Cam'),
+    { x, z } = PANE
+  // Four faces of one double glazed sheet, and each of them spans the whole frame.
+  const sheets = pieces(glass)
+  assert.equal(sheets.length, 4)
+  for (const { low, high } of sheets) {
+    assert(low[0] - x[0] < 5 && x[1] - high[0] < 5, 'cam eni ' + [low, high])
+    assert(low[2] < 153 + 20 && high[2] > 590 - 30, 'cam boyu ' + [low, high])
+  }
+  // Smoked, but still clear enough to look through.
+  const through = sheets.reduce(
+    (k, { tris }) => k * (1 - (0.13 * glass.c[glass.i[tris[0]] * 4 + 3]) / 255),
+    1,
+  )
+  assert(through > 0.55 && through < 0.8, 'cam geçirgenliği ' + through)
+  assert.deepEqual(
+    reaching(nodes, [
+      [x[0] + 5, x[1] - 5],
+      [930, 966],
+      [z[0] + 5, z[1] - 5],
+    ]),
+    [],
+  )
+})
+test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
+  const { nodes } = open(input)
+  // Mirror and wash stand once stood in front of the window. The blind ends above this box.
+  assert.deepEqual(
+    reaching(nodes, [
+      [914, 1011],
+      [860, 940],
+      [160, 200],
+    ]).filter(([name]) => name !== 'Zemin | Yapı ve merdiven'),
+    [],
+  )
+  // Between door, wash stand and toilet the floor is free and nothing hangs above it.
+  assert.deepEqual(
+    reaching(nodes, [
+      [925, 1015],
+      [740, 860],
+      [4, 280],
+    ]),
+    [],
+  )
+})
 test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
   const oldSelf = globalThis.self,
@@ -155,8 +221,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 210)
-  assert.equal(triangles, 1685006)
+  assert.equal(primitives, 212)
+  assert.equal(triangles, 1762594)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
