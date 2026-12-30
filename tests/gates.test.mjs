@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLUMNS, NORTH, WEST, Walk, room } from '../src/world.ts'
+import { COLUMNS, NORTH, WEST, Walk, room, stops } from '../src/world.ts'
 import { blocks, patch } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
 import { doors as house } from '../src/doors.ts'
@@ -194,12 +194,16 @@ const at = (k, way, side = 0) => {
     )
   return { ...s, door: s.gates.all[k], past: () => ((turned ? s.p.x : s.p.y) - line) * way }
 }
-test('Evin giriş katındaki beş kapı kapalıyken durdurur, ziyaretçiden uzağa açılır, yeniden kapanır', () => {
+test('Evin on kapısı kapalıyken durdurur, ziyaretçiden uzağa açılır, yeniden kapanır', () => {
   assert.deepEqual(
     house.map((d) => d.name),
-    ['Giriş kapısı', 'Teras kapısı', 'WC kapısı', 'Garaj kapısı', 'Vestiyer kapısı'],
+    [
+      ...['Giriş kapısı', 'Teras kapısı', 'WC kapısı', 'Garaj kapısı', 'Vestiyer kapısı'],
+      ...['Çocuk odası kapısı', 'Ebeveyn odası kapısı', 'Giyinme odası kapısı'],
+      ...['Ebeveyn banyosu kapısı', 'Ortak banyo kapısı'],
+    ],
   )
-  for (const [k, { name }] of house.entries())
+  for (const [k, { name, floor }] of house.entries())
     for (const way of [1, -1])
       for (const side of [-12, 0, 12]) {
         const label = [name, way, side].join(' '),
@@ -212,7 +216,7 @@ test('Evin giriş katındaki beş kapı kapalıyken durdurur, ziyaretçiden uza�
         go(s, 40)
         assert(s.past() > 30, label + ' açık ' + s.past())
         const back = at(k, way, side)
-        s.p.spawn(back.p.x, back.p.y, 0)
+        s.p.spawn(back.p.x, back.p.y, floor)
         s.door.toggle(s.p)
         go(s, 150, 0)
         assert.equal(s.door.swing, 0, label + ' kapanmadı')
@@ -221,10 +225,10 @@ test('Evin giriş katındaki beş kapı kapalıyken durdurur, ziyaretçiden uza�
         assert(s.past() < -16, label + ' yeniden kapalı ' + s.past())
       }
 })
-test('Evin kapıları yolda duranı bekler, üst kattakini durdurmaz ve onun düğmesinde çıkmaz', () => {
+test('Evin kapıları yolda duranı bekler, başka kattakini durdurmaz ve onun düğmesinde çıkmaz', () => {
   let seed = 3
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let round = 0; round < 60; round++) {
+  for (let round = 0; round < 120; round++) {
     const s = at(round % house.length, random() < 0.5 ? 1 : -1, 40 * random() - 20)
     s.p.yaw = 2 * Math.PI * random()
     for (let i = 0; i < 300; i++) {
@@ -234,18 +238,134 @@ test('Evin kapıları yolda duranı bekler, üst kattakini durdurmaz ve onun dü
       assert(s.door.gap(s.p.x, s.p.y) > 14, [round, i, s.door.gap(s.p.x, s.p.y)].join())
     }
   }
-  for (const [k, { line, span, turned, name }] of house.entries()) {
+  for (const [k, { line, span, turned, name, floor }] of house.entries()) {
     const { gates } = setup(560, 560, 0),
       middle = (span[0] + span[1]) / 2,
       [x, y] = turned ? [line - 30, middle] : [middle, line - 30],
       to = turned ? [line - 15, middle] : [middle, line - 15],
       yaw = turned ? Math.PI / 2 : Math.PI
-    assert.equal(gates.stops(...to, { x, y, z: 0 }), true, name)
-    assert.equal(gates.near({ x, y, z: 0, yaw }), gates.all[k], name)
-    for (const z of [306, 612]) {
+    assert.equal(gates.stops(...to, { x, y, z: floor }), true, name)
+    assert.equal(gates.near({ x, y, z: floor, yaw }), gates.all[k], name)
+    for (const z of [0, 306, 612].filter((v) => v !== floor)) {
       assert.equal(gates.stops(...to, { x, y, z }), false, name)
-      assert.equal(gates.near({ x, y, z, yaw })?.floor, undefined, name)
+      assert.notEqual(gates.near({ x, y, z, yaw }), gates.all[k], name)
     }
+  }
+})
+test('Açık duran hiçbir ev kapısı bir odanın yolunu kapatmaz', () => {
+  // All floor of one storey of the house in reach, with one door open and the others out of the way.
+  const reach = (floor, door) => {
+    const p = new Walk(grid),
+      queue = [floor ? [404, 560] : [564, 560]],
+      seen = new Set([queue[0].join()])
+    while (queue.length) {
+      const [x, y] = queue.pop()
+      for (const [nx, ny] of [
+        [x - 4, y],
+        [x + 4, y],
+        [x, y - 4],
+        [x, y + 4],
+      ]) {
+        const key = [nx, ny].join()
+        if (seen.has(key) || nx < -100 || nx > 1100 || ny < -100 || ny > 950) continue
+        if (Math.abs(p.ground(nx, ny, floor) - floor) > 4) continue
+        if (door && door.gap(nx, ny) < 17 && door.gap(nx, ny) < door.gap(x, y)) continue
+        seen.add(key)
+        queue.push([nx, ny])
+      }
+    }
+    return seen
+  }
+  const all = { 0: reach(0), 306: reach(306) }
+  assert(all[0].size > 20000 && all[306].size > 20000, [all[0].size, all[306].size].join())
+  for (const [k, { floor, name }] of house.entries())
+    for (const swing of [1.5, -1.5]) {
+      const door = new Gates().all[k]
+      door.swing = swing
+      const open = reach(floor, door),
+        lost = [...all[floor]].filter(
+          (c) => !open.has(c) && door.gap(...c.split(',').map(Number)) >= 17,
+        )
+      // The corner between the terrace door and its curtain (0.2 m²) may be out of reach, a part of a
+      // room may not. A cell measures 16 cm².
+      assert(
+        lost.length < (name === 'Teras kapısı' ? 150 : 20),
+        [name, swing, lost.length, lost[0]].join(' '),
+      )
+    }
+})
+// The laundry upstairs: two tall cupboards, washer and dryer between them. Each door has its own
+// button and opens into the hall, toward whoever stands before it.
+const LAUNDRY = [
+  ['Sol dolap kapağı', 587],
+  ['Çamaşır makinesi kapağı', 534],
+  ['Kurutma makinesi kapağı', 470],
+  ['Sağ dolap kapağı', 417],
+]
+test('Çamaşır bölümünün dört kapağı bağımsızdır, bakılan kapak açılır', () => {
+  const s = setup(110, 502, 306, -90, -6),
+    doors = s.gates.all.slice(house.length + 5)
+  assert.deepEqual(
+    doors.map((g) => g.name),
+    LAUNDRY.map(([name]) => name),
+  )
+  assert.equal(doors[1].object, 'Çamaşır makinesi kapağını')
+  // From the middle of the hall and from straight ahead one gets the door one looks at.
+  for (const [k, [name, y]] of LAUNDRY.entries())
+    for (const from of [502, Math.max(430, Math.min(576, y))]) {
+      const at = { x: 110, y: from, z: 306, yaw: Math.atan2(-6 - 110, from - y) }
+      assert.equal(s.gates.near(at)?.name, name, [name, from].join())
+      s.gates.near(at).toggle(at)
+      for (let n = 0; n < 120; n++) s.gates.update(1 / 60, at)
+      assert.deepEqual(
+        doors.map((g) => g.swing),
+        doors.map((_, n) => (n === k ? 1.5 : 0)),
+        name + ' yalnız açılmalı',
+      )
+      s.gates.near(at).toggle(at)
+      for (let n = 0; n < 120; n++) s.gates.update(1 / 60, at)
+      assert.equal(doors[k].swing, 0, name)
+    }
+  // The place in the menu lies within reach.
+  const [, , ...spot] = stops.find(([name]) => name === 'Çamaşır dolabı')
+  s.p.spawn(...spot)
+  assert(s.gates.near(s.p)?.out, 'menüdeki yerde düğme yok')
+  // Neither from another storey nor with the back to them.
+  assert.equal(s.gates.near({ x: 110, y: 502, z: 0, yaw: -Math.PI / 2 })?.floor, undefined)
+  assert.equal(s.gates.near({ x: 110, y: 502, z: 306, yaw: Math.PI / 2 })?.out, undefined)
+})
+test('Kapak açılırken ve kapanırken önünde duran geri çekilir, kapak hiçbir yerde takılmaz', () => {
+  let tried = 0
+  for (const [k, [name]] of LAUNDRY.entries())
+    for (let x = 24; x <= 100; x += 8)
+      for (let y = 416; y <= 592; y += 8) {
+        const s = setup(x, y, 306, -90, 0),
+          door = s.gates.all[house.length + 5 + k],
+          label = [name, x, y].join(' ')
+        // With all others open there is least room.
+        if (tried % 2)
+          for (const g of s.gates.all.slice(house.length + 5)) if (g !== door) g.swing = g.goal = 1.5
+        if (s.gates.all.some((g) => g.out && g.gap(s.p.x, s.p.y) < 17)) continue
+        for (const goal of [1.5, 0]) {
+          // Once more from the same place, if the open door left it free.
+          if (!goal && door.gap(x, y) >= 17) s.p.spawn(x, y, 306, -90, 0)
+          door.toggle(s.p)
+          for (let n = 0; n < 240; n++) {
+            s.gates.update(1 / 60, s.p)
+            assert(door.gap(s.p.x, s.p.y) > 14, label + ' kapak değdi')
+          }
+          assert.equal(door.swing, goal, 'takıldı ' + label + ' ' + [s.p.x, s.p.y].map(Math.round))
+          assert.equal(s.gates.update(1 / 60, s.p), false, label + ' dururken çizim')
+          assert.notEqual(s.p.ground(s.p.x, s.p.y, 306), -2000, label)
+        }
+        tried++
+      }
+  assert(tried > 600, 'denenen yer ' + tried)
+  // One still walks right up to the machines, along the whole width of the hall.
+  for (const y of [430, 464, 502, 548, 580]) {
+    const s = setup(110, y, 306, -90, 0)
+    go(s, 60)
+    assert(s.p.x < 28 && s.p.x > 16, 'makinelerin önü ' + [y, s.p.x])
   }
 })
 test('Bahçeden saunanın her bölümüne yürünür, duvarından ve camından geçilmez', () => {

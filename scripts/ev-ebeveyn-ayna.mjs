@@ -40,8 +40,18 @@ function sky([, , z]) {
   return low.map((v, q) => v + ((high[q] - v) * (z - a)) / (b - a))
 }
 
-// `views`: { p, c, ids, n, eye, spread } with the points of a mirror in `p` and `c`.
+// `views`: { p, c, ids, n, eye, spread } with the points of a mirror in `p` and `c`. One in another
+// part of the house names what lies around it as `box`.
 export function reflect(views, all) {
+  const boxes = new Set(views.map(({ box = BOX }) => box))
+  for (const box of boxes)
+    show(
+      views.filter((view) => (view.box ?? BOX) === box),
+      all,
+      box,
+    )
+}
+function show(views, all, box) {
   const points = [],
     tints = []
   for (const parts of all)
@@ -52,7 +62,7 @@ export function reflect(views, all) {
         const at = [0, 1, 2].map((k) => i[t + k]),
           corners = at.map((v) => [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]])
         if (
-          BOX.some(
+          box.some(
             ([a, b], k) =>
               Math.max(...corners.map((v) => v[k])) < a || Math.min(...corners.map((v) => v[k])) > b,
           )

@@ -153,6 +153,24 @@ run(
   ],
 )
 run(
+  'Koridordan ortak banyoya, açık cam kapıdan duşa ve lavaboya',
+  [332, 470, 306],
+  [
+    [154, 500, 306],
+    [154, 640, 306],
+    [90, 740, 306],
+    [56, 806, 306],
+    [-28, 806, 309],
+    [-28, 856, 309],
+    [-28, 806, 309],
+    [70, 806, 306],
+    [150, 850, 306],
+    [150, 640, 306],
+    [154, 500, 306],
+    [60, 502, 306],
+  ],
+)
+run(
   'Koridordan ebeveyn odasına, yatağın sağından giyinme odasına, oradan banyoya',
   [332, 470, 306],
   [
@@ -249,7 +267,11 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['vestiyer duvarı, mutfak yanı', 60, 480, 0, 180, 'y', 574, 594],
     ['yeni merdiven boşluğunun korkuluğu', 510, 480, 306, 180, 'y', 572, 592],
     ['çamaşır dolabı', 130, 497, 306, -90, 'x', 18, 40],
-    ['ortak banyo camı', 142, 660, 306, 180, 'y', 811, 831],
+    ['ortak banyonun lavabosu', 142, 660, 306, 180, 'y', 855, 867],
+    ['duşakabinin camı', 120, 852, 306, -90, 'x', 35, 50],
+    ['duşakabinin içi, sabit cam', -28, 852, 309, 90, 'x', -17, -6],
+    ['duş bataryası', -28, 800, 309, 180, 'y', 855, 872],
+    ['duş yanından klozet', 90, 710, 306, -90, 'x', 2, 14],
     ['küvet', 930, 740, 306, 180, 'y', 798, 814],
     ['ebeveyn odasının cam duvarı', 440, 60, 306, 0, 'y', -80, -60],
     ['çocuk odası ile ebeveyn odası arasındaki duvar', 330, 20, 306, -90, 'x', 293, 303],

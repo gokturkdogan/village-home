@@ -1,14 +1,18 @@
 import { doors } from './doors.ts'
 import { exp } from './world.ts'
-// The two garden gates, the garage shutter, the doors of the house and of the sauna. Each moving part is
+// The two garden gates, the garage shutter, the doors of the house and of the sauna, the tall
+// cupboards of the laundry. Each moving part is
 // its own node in the model. Positions are design centimetres. The origin of a gate leaf is its
 // hinge and the leaf runs along ±x while its gate is closed. A `turned` gate stands in a wall
 // that runs along y: there x and y change places.
 type Leaf = { node: string; x: number; way: 1 | -1; length: number }
 const LINE = 1720, // the front wall
   OPEN = 1.5, // almost square, so the leaf stays clear of its own pillar
-  BODY = 17 // free space kept around the middle line of a leaf
+  BODY = 17, // free space kept around the middle line of a leaf
+  RETREAT = 150 // centimetres per second a visitor steps back from a cupboard door
 type Point = { x: number; y: number }
+// Whoever walks can step aside. src/world.ts keeps them off walls and furniture.
+type Visitor = Point & { slide?: (dx: number, dy: number) => void }
 type Part = { position: { y: number }; rotation: { y: number } }
 
 export class Gate {
@@ -23,6 +27,8 @@ export class Gate {
   floor?: number
   from: number
   to: number
+  // The one side a cupboard opens to. A gate between two places has none.
+  out?: 1 | -1
   // Radians. Positive swings toward the road, negative into the garden.
   swing = 0
   goal = 0
@@ -31,13 +37,19 @@ export class Gate {
     reach: number,
     pace: number,
     leaves: Leaf[],
-    { line = LINE, turned = false, floor }: { line?: number; turned?: boolean; floor?: number } = {},
+    {
+      line = LINE,
+      turned = false,
+      floor,
+      out,
+    }: { line?: number; turned?: boolean; floor?: number; out?: 1 | -1 } = {},
   ) {
     this.name = name
     this.object = name + 'nı'
     this.line = line
     this.turned = turned
     this.floor = floor
+    this.out = out
     this.reach = reach
     this.pace = pace
     this.leaves = leaves
@@ -51,9 +63,11 @@ export class Gate {
   pose(part: Part, leaf: number) {
     part.rotation.y = (this.turned ? 1 : -1) * this.leaves[leaf].way * this.swing
   }
-  // It always opens away from the visitor, so a leaf never sweeps over them.
+  // It opens away from the visitor, so a leaf never sweeps over them. A cupboard can only open
+  // toward them, there they step back.
   toggle(visitor: Point) {
-    this.goal = this.goal ? 0 : (this.turned ? visitor.x : visitor.y) < this.line ? OPEN : -OPEN
+    const side = this.out ?? ((this.turned ? visitor.x : visitor.y) < this.line ? 1 : -1)
+    this.goal = this.goal ? 0 : side * OPEN
   }
   // Distance from a point to the nearest leaf.
   gap(x: number, y: number, swing = this.swing) {
@@ -67,13 +81,28 @@ export class Gate {
     }
     return best
   }
-  update(dt: number, visitor: Point) {
+  // Moves a visitor out of the reach of a cupboard door: straight back while it opens, along the
+  // leaf to its tip while it closes. False when there is no way.
+  private clear(dt: number, visitor: Visitor) {
+    if (!this.out || !visitor.slide) return false
+    const { x, y } = visitor,
+      [leaf] = this.leaves,
+      [cos, sin] = [Math.cos(this.swing), Math.sin(this.swing)],
+      step = RETREAT * dt,
+      // Across the wall and along it.
+      [b, a] = this.goal
+        ? [this.out, 0]
+        : [sin - 0.3 * this.out * cos, leaf.way * (cos + 0.3 * this.out * sin)]
+    visitor.slide(...((this.turned ? [b * step, a * step] : [a * step, b * step]) as [number, number]))
+    return visitor.x !== x || visitor.y !== y
+  }
+  update(dt: number, visitor: Visitor) {
     if (this.swing === this.goal) return false
     let next = this.swing + (this.goal - this.swing) * exp(this.pace, dt)
     if (Math.abs(this.goal - next) < 0.004) next = this.goal
     // A leaf waits for someone standing in its way.
     const free = this.gap(visitor.x, visitor.y, next)
-    if (free < BODY && free < this.gap(visitor.x, visitor.y)) return false
+    if (free < BODY && free < this.gap(visitor.x, visitor.y)) return this.clear(dt, visitor)
     this.swing = next
     return true
   }
@@ -147,6 +176,24 @@ export class Gates {
     new Gate('Sıcak oda kapısı', 130, 5, [{ node: 'kapi-sicak-oda', x: -1076, way: -1, length: 86 }], {
       line: -1345,
     }),
+    // The laundry upstairs: a tall cupboard at each end, washer and dryer between them. Each door
+    // opens on its own. scripts/ev-camasir.mjs draws them.
+    ...(
+      [
+        ['Sol dolap kapağı', 'kapi-dolap-sol', 604.4, -1, 34],
+        ['Çamaşır makinesi kapağı', 'kapi-camasir', 565.4, -1, 63.2],
+        ['Kurutma makinesi kapağı', 'kapi-kurutma', 438.6, 1, 63.2],
+        ['Sağ dolap kapağı', 'kapi-dolap-sag', 399.6, 1, 34],
+      ] as const
+    ).map(
+      ([name, node, x, way, length]) =>
+        new Gate(name, 175, 5, [{ node, x, way, length }], {
+          line: -6.4,
+          turned: true,
+          floor: 306,
+          out: 1,
+        }),
+    ),
   ]
   // Whether a step meets a leaf. A step away from it is always allowed. Whoever is on another
   // storey passes above or below a door.
@@ -157,7 +204,7 @@ export class Gates {
       return d < BODY && d < g.gap(from.x, from.y)
     })
   }
-  update(dt: number, visitor: Point & { z: number }) {
+  update(dt: number, visitor: Visitor & { z: number }) {
     let moved = false
     for (const g of this.all)
       moved = g.update(dt, elsewhere(g, visitor.z) ? { x: Infinity, y: Infinity } : visitor) || moved
@@ -177,9 +224,14 @@ export class Gates {
       if (d > g.reach || (g instanceof Shutter && y < 955 && (x < -697 || x > -108))) continue
       // A door is not in sight from another storey or from beside its own wall.
       if (g.floor !== undefined && (elsewhere(g, z) || Math.abs(dy) < Math.abs(dx) * 0.6)) continue
-      // Toward its middle, or toward the part right in front of the visitor.
+      // Toward its middle, or toward the part right in front of the visitor. Cupboard doors stand
+      // side by side, there the point one looks at decides.
       const faces = (to: number) => (to * aside + dy * ahead) / Math.max(1, Math.hypot(to, dy)),
-        view = Math.max(faces((g.from + g.to) / 2 - a), faces(dx), d < 60 ? 0.51 : 0)
+        sight =
+          g instanceof Gate && g.out && dy * ahead > 0
+            ? Math.max(g.from - a, Math.min(g.to - a, (dy / ahead) * aside))
+            : dx,
+        view = Math.max(faces((g.from + g.to) / 2 - a), faces(dx), faces(sight), d < 60 ? 0.51 : 0)
       if (view > most) {
         most = view
         best = g

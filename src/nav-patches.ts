@@ -69,7 +69,18 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Klozet', x: [940, 979], y: [863, 917] },
   { name: 'Rezervuar duvarı', x: [899, 1084], y: [915, 935] },
   { name: 'Havluluk', x: [899, 910], y: [845, 895] },
-  { name: 'Çamaşır dolabı', x: [-87, 0], y: [396, 598], z: 306 },
+  { name: 'Çamaşır dolabı', x: [-87, 0], y: [396, 609], z: 306 },
+  { name: 'Ortak banyonun rezervuar duvarı', x: [-87, -68], y: [623, 935], z: 306 },
+  { name: 'Ortak klozet', x: [-69, -16], y: [646, 748], z: 306 },
+  { name: 'Ortak banyo dolabı', x: [4, 72], y: [623, 658], z: 306 },
+  { name: 'Duşakabinin yan camı', x: [-87, 17], y: [763, 767], z: 306 },
+  { name: 'Duşakabinin sabit camı ve kapısı', x: [8, 17], y: [842, 935], z: 306 },
+  { name: 'Duş taburesi', x: [-66, -34], y: [889, 919], z: 306 },
+  { name: 'Duş bataryası', x: [-37, 5], y: [920, 935], z: 306 },
+  { name: 'Ortak banyo lavabosu', x: [40, 224], y: [885, 935], z: 306 },
+  { name: 'Basamak taburesi', x: [107, 149], y: [890, 918], z: 306 },
+  { name: 'Ortak banyonun havluları', x: [221, 230], y: [677, 863], z: 306 },
+  { name: 'Ortak çamaşır sepeti', at: [205, 806], r: 19, z: 306 },
   { name: 'Çocuk yatağı', x: [-87, 16], y: [-53, 170], z: 306 },
   { name: 'Çocuk odasının pencere bankı', x: [20, 262], y: [-86, -32], z: 306 },
   { name: 'Çocuk kitaplığı', x: [231, 262], y: [-34, 114], z: 306 },
@@ -116,6 +127,7 @@ export const rebuilt: Patch[] = [
   { name: 'Çocuk ve ebeveyn odaları', x: [-100, 1100], y: [-100, 395], z: 306 },
   { name: 'Giyinme odası ve ebeveyn banyosu', x: [661, 1100], y: [395, 950], z: 306 },
   { name: 'Koridorun yeni ucu', x: [639, 661], y: [395, 598], z: 306 },
+  { name: 'Ortak banyo', x: [-100, 236], y: [598, 950], z: 306 },
 ]
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
@@ -133,6 +145,15 @@ export const patches: Patch[] = [
   { name: 'Giyinme odası', x: [738, 1064], y: [335, 610], z: 306 },
   { name: 'Ebeveyn banyosunun geçidi', x: [768, 822], y: [610, 667], z: 306 },
   { name: 'Ebeveyn banyosu', x: [695, 1064], y: [667, 913], z: 306 },
+  // The shared bath. Its shower is entered where the glass door stands open.
+  { name: 'Ortak banyonun kapısı', x: [128, 181], y: [586, 645], z: 306 },
+  { name: 'Ortak banyo', x: [-65, 208], y: [645, 913], z: 306 },
+  { name: 'Duş teknesi', x: [-48, 0], y: [788, 868], z: 309, over: true },
+  // The hall upstairs. Its runner lies in the middle, the old rug lay aside, and the old cupboard
+  // left a gap in the floor before the dryer.
+  { name: 'Çamaşır bölümünün önü', x: [24, 60], y: [420, 588], z: 306 },
+  { name: 'Üst kat holünün zemini', x: [128, 636], y: [420, 516], z: 306, over: true },
+  { name: 'Üst kat holünün yolluğu', x: [108, 548], y: [460, 544], z: 307, over: true },
   // From the main path to the steps of the front door.
   { name: 'Kapıya dönen yol', x: [140, 504], y: [1168, 1260], z: -47, over: true },
   // The longer front garden. The wall stands on Y 1720 and only the gates cross it.

@@ -27,7 +27,7 @@ camera.rotation.set(pitch, -yaw, 0, 'YXZ')
 | Bahçe | yaklaşık −49 cm | Arka bahçe Y < −100, duvarı Y −1842'de. Kamelya ve ateş çukuru +X tarafında, sauna ve sıcak havuz −X tarafında. Sauna zemini −33 cm |
 | Garaj | −44 cm | X < −100. Mavi araç, atölye ve yıkama köşesi, iç bağlantı Y ≈ 756. Penceresi yok |
 | Giriş | 0 cm | X −100…1100, Y −100…950. Mutfak, yemek köşesi, salon, kapılı vestiyer, hol ve duşsuz WC |
-| Üst kat | 306 cm | Çocuk odası, cam duvarlı ebeveyn odası, giyinme odası ve ebeveyn banyosu, ortak banyo, kapalı çamaşır dolabı |
+| Üst kat | 306 cm | Çocuk odası, cam duvarlı ebeveyn odası, giyinme odası ve ebeveyn banyosu, duşakabinli ortak banyo, holün ucunda çamaşır bölümü |
 | Çatı | 612 cm | X < 370 çalışma alanı, X > 605 sinema. Sahanlık ortada |
 
 Yürüyüş güzergâhları için `src/world.ts` tek kaynaktır. Her `stops` kaydı ad, menü grubu, x, y, kat yüksekliği, yaw ve pitch içerir. Menüdeki bahçe ayrı bir bina katı değildir. Bir görüş noktasının 45 cm çevresinde en yakın geçerli bakış noktasının adı gösterilir. Daha uzakta bölge adı kullanılır.
@@ -77,6 +77,9 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Cam duvar | `Ebeveyn odasının camı` düğümü. X 275–1086, Z 306–590, Y −108…−94, iki dikmeli hafif füme çift cam. Uçlarında tül |
 | Giyinme odası | `scripts/ev-ebeveyn-giyinme.mjs`. X 673…1086, Y 313…632, yatağın sağındaki X 745–845 geçidinden girilir. Camlı dolap −X, açık dolap +X duvarında, ayakkabılık X 862–1026, takı adası X 862–942 ve Y 428–538, makyaj masası X 884–1004 |
 | Ebeveyn banyosu | `scripts/ev-ebeveyn-banyo.mjs`. X 673…1086, Y 645…935, giyinme odasından X 745–845 geçidiyle. Küvet (930, 876) pencerenin altında, çift lavabo +X duvarında Y 653–823, klozet çıtalı paravanın (Y 811–820) arkasında. Duş kabini yoktur |
+| Ortak banyo | `scripts/ev-ortak-banyo.mjs`. X −87…230, Y 623…935. Duşakabin X −87…15 ve Y 765…935, cam kapısı Y 767–843'te açık durur. Lavabo ve ışıklı ayna ön duvarda X 40–224, klozet −X duvarındaki alçak duvarda, havlu dolabı X 4–72 kapının yanında. Penceresi X 20–109, Z 171–240 |
+| Çamaşır bölümü | `scripts/ev-camasir.mjs`. X −87…−5, Y 396…608, holün −X ucunda. Çamaşır makinesi Y 534, kurutma makinesi Y 470, ikisi de tezgâhın altında kendi kapağının arkasında. Tezgâh Z 94, temizlik rafı Z 137, havlu rafı Z 184. İki yanında uzun dolaplar: solda süpürgeler, sağda ütü masası. Tavana yakın kapaklar sabittir |
+| Holün yolluğu | `scripts/ev-yolluk.mjs`. X 107–548, Y 458–547, holün iki yönde de ortası. Nervürlü dokuma, üstünde kesik havlı renkli şekiller |
 
 Üç odanın ortak çizimleri `scripts/ev-ebeveyn-ortak.mjs` içindedir. Aynalardaki görüntüyü `scripts/ev-ebeveyn-ayna.mjs` bitmiş odalardan ışın izleyerek hesaplar, köşe renklerine yazar. Bakan kişinin yeri `mirror` çağrısındaki noktadır.
 
@@ -89,8 +92,15 @@ Ortak eşyalar `scripts/ev-esya.mjs`, ışık `scripts/ev-isik.mjs`, kabuğun ı
 | WC | `kapi-wc` | X 891,5, Y 725–817, menteşe Y 817 |
 | Garaj | `kapi-garaj` | X −97,5, Y 706–807, menteşe Y 706 |
 | Vestiyer, cam | `kapi-vestiyer` | Y 621, X 225–317, menteşe X 225 |
+| Çocuk odası | `kapi-cocuk` | Üst kat, Y 389,5, X 133–235, menteşe X 133 |
+| Ebeveyn odası | `kapi-ebeveyn` | Üst kat, Y 389,5, X 285–380, menteşe X 285 |
+| Giyinme odası, füme cam | `kapi-giyinme` | Üst kat, Y 306,5, X 748–842, menteşe X 748. Öbür yanda açık kanat takı adasının yolunu kapatır |
+| Ebeveyn banyosu, koyu meşe | `kapi-ebeveyn-banyo` | Üst kat, Y 638,5, X 748–842, menteşe X 748 |
+| Ortak banyo | `kapi-ortak-banyo` | Üst kat, Y 615,5, X 106–203, menteşe X 203 |
+| Sol dolap, sağ dolap | `kapi-dolap-sol`, `kapi-dolap-sag` | Çamaşır bölümü, X −6,4, menteşeler Y 604,4 ve Y 399,6, boyu 34 |
+| Çamaşır makinesi, kurutma makinesi | `kapi-camasir`, `kapi-kurutma` | Çamaşır bölümü, X −6,4, menteşeler Y 565,4 ve Y 438,6, boyu 63 |
 
-Beşi de kapalı başlar, ziyaretçiden uzağa açılır. `Gate.floor` kapının katıdır: üst kattaki biri alttaki kapıya çarpmaz ve düğmesini görmez. Üst katların kapıları henüz açılıp kapanmaz.
+Hepsi kapalı başlar. Evin on kapısı ziyaretçiden uzağa açılır. Çamaşır bölümünün dört kapağı ayrı ayrı, `Gate.out` ile hep hole açılır, düğme bakılan kapağınkidir. Kapağın yolunda duran kişi kendiliğinden geri çekilir (`Gate.clear`), kapak ona takılmaz. `Gate.floor` kapının katıdır: üst kattaki biri alttaki kapıya çarpmaz ve düğmesini görmez.
 
 ## Ön avlu ve kapılar
 
@@ -164,7 +174,7 @@ Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçin
 
 - Sıra `[kat][satır][sütun]`. `walk.bin` üç katman × 600 × 720 adet little-endian Int16, toplam 2.592.000 bayt. `patch()` ağı bellekte geniş eve göre 980 satır × 895 sütuna yayar: ilk sütun X −1600, ilk satır Y −1900, son satır Y 2016. Aşağıdaki ofset ve sütun hesabı eski plandaki dosya içindir, bellekte kat adımı 877.100'dür. −2000 girilemeyen alanı gösterir.
 - Dosyada sütun `round((x + 1000) / 4)`, satır `round((y + 800) / 4)`. Ofset `kat * 432000 + satır * 720 + sütun`. Yükseklik santimetre olarak saklanır. En yakın izinli yüksekliğin farkı 22,5 cm'den küçük olmalıdır. Her alt adım en çok 1,7 cm.
-- Kapı geçitleri: girişte X 236–308, Y 912–980. Vestiyerin cam kapısında X 248–292, Y 592–648. Terasta X 452–576, Y −132…−64. Garajda X −120…−60, Y 728–784. WC'de X 860–912, Y 748–792. Üst katta çocuk odasında X 156–213, ebeveyn odasında X 308–357, ikisi de Y 361–420. Giyinme odasında X 768–822, Y 278–335, ebeveyn banyosunda X 768–822, Y 610–667. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
+- Kapı geçitleri: girişte X 236–308, Y 912–980. Vestiyerin cam kapısında X 248–292, Y 592–648. Terasta X 452–576, Y −132…−64. Garajda X −120…−60, Y 728–784. WC'de X 860–912, Y 748–792. Üst katta çocuk odasında X 156–213, ebeveyn odasında X 308–357, ikisi de Y 361–420. Giyinme odasında X 768–822, Y 278–335, ebeveyn banyosunda X 768–822, Y 610–667, ortak banyoda X 128–181, Y 586–645. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
 - Giriş katından çıkan merdivenin ilk kolu X ≈ 503 ve Y 615→886. Sahanlıkta X ≈ 611'e dön. Y 886→555 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven eski yerinde durur, kolları X ≈ 288 ve X ≈ 396. `Walk` iki merdivende de yürüyüşü yavaşlatır, merdiven taşınırsa oradaki bölge de taşınmalıdır. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
 - Ham yüzey katmanları statik geometri üzerinde düşey ve yatay ışınlarla çıkarıldı. Eşik, korkuluk, geçiş payı ve erişilebilirlik kontrolleri uygulanan sonuç bu pakete eklendi. Ağın yeniden üretilmesi gerekmez. Oturum sırasında kullanıcıyı katman indeksine sabitleme. Sahanlıklarda yükseklik sürekliliğini koru.
 - Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `ground` giriş katının döşemesini ve kapı geçitlerini, `furniture` buradaki ve üst kattaki eşyaları, `rebuilt` duvarları değişen üst kat odalarında silinen eski zemini, `patches` öteki yeni yürünür alanları (merdiven altı, uzayan ön ve arka bahçe, eski çit, odunluk ve ağaç yerleri, sauna; `over` eski zeminin üstüne yeni döşeme yazar), `blocks` yeni engelleri, `stairs` sıcak havuzun basamaklarını tutar. Duvarın altı hiç açılmaz.

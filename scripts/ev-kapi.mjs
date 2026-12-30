@@ -1,8 +1,9 @@
-// The leaves of the doors on the ground floor. Each is a node of its own with the hinge as origin, as
+// The leaves of the doors of the house. Each is a node of its own with the hinge as origin, as
 // src/gates.ts expects it. The places come from src/doors.ts. Sizes are plan centimetres.
 import { Kit, clamp } from './avlu-kati.mjs'
 import { BLACK, IRON, OAK } from './ev-esya.mjs'
 import { blank, carry, pieces } from './ev-parca.mjs'
+import { MATT, SMOKED } from './ev-ebeveyn-ortak.mjs'
 import { doors as list } from '../src/doors.ts'
 
 const THICK = 2.2,
@@ -87,11 +88,15 @@ function hinges(kit, high) {
     ])
       kit.rod('Renk', [0.1, 0, a], [0.1, 0, b], 0.75, IRON, { around: 8, gloss: 0.08 })
 }
-function solidLeaf(kit, { look, high }, long) {
-  const x = [0.5, long - 0.5],
-    z = [0.8, high - 0.5]
+// Upstairs the leaves clear the runner in the hall.
+const foot = ({ floor }) => (floor ? 2 : 0.8)
+function solidLeaf(kit, door, long) {
+  const { look, high } = door,
+    x = [0.5, long - 0.5],
+    z = [foot(door), high - 0.5],
+    tint = look === 'smoked' ? SMOKED : OAK
   for (const way of [-1, 1])
-    wood(kit, x, way < 0 ? [-THICK, 0] : [0, THICK], z, OAK, {
+    wood(kit, x, way < 0 ? [-THICK, 0] : [0, THICK], z, tint, {
       skip: way < 0 ? '+y' : '-y',
       scale: 0.98 / high,
       offset: [0.01, long * 0.013 + way * 0.2],
@@ -105,8 +110,8 @@ function solidLeaf(kit, { look, high }, long) {
         'Renk',
         [at - 0.28, at + 0.28],
         way < 0 ? [-THICK - 0.04, -THICK] : [THICK, THICK + 0.04],
-        [2, high - 2],
-        OAK.map((v) => v * 0.16),
+        [z[0] + 1.2, high - 2],
+        tint.map((v) => v * 0.16),
         { shade: false, skip: way < 0 ? '+y' : '-y' },
       )
   }
@@ -177,6 +182,34 @@ function solidLeaf(kit, { look, high }, long) {
     gloss: 0.08,
     cell: 20,
   })
+}
+// Dark glass in a black frame as slim as those of the cupboards beside it.
+function smokyLeaf(kit, door, long) {
+  const [x0, x1, z0, z1] = [0.4, long - 0.4, foot(door), door.high - 0.5],
+    bar = (x, z) =>
+      kit.box('Renk', x, [-1.7, 1.7], z, MATT, { soft: 0.3, shade: false, gloss: 0.05, cell: 40 })
+  bar([x0, x0 + 4], [z0, z1])
+  bar([x1 - 4, x1], [z0, z1])
+  bar([x0 + 4, x1 - 4], [z0, z0 + 6])
+  bar([x0 + 4, x1 - 4], [z1 - 4, z1])
+  kit.box('Renk', [x0 + 4, x1 - 4], [-1, 1], [98, 100.4], MATT, { shade: false, gloss: 0.05 })
+  for (const [a, b] of [
+    [z0 + 6, 98],
+    [100.4, z1 - 4],
+  ])
+    kit.face(
+      'Cam',
+      [
+        [x0 + 4, 0, a],
+        [x1 - 4, 0, a],
+        [x1 - 4, 0, b],
+        [x0 + 4, 0, b],
+      ],
+      [0, 1, 0],
+      [34, 30, 27],
+      { gloss: -0.55 },
+    )
+  lever(kit, long - 4.6, 112)
 }
 function glassLeaf(kit, { high }, long, handle) {
   const x = [0.4, long - 0.25],
@@ -261,7 +294,11 @@ export function leaves(door) {
   const low = hinge === 'low'
   return [
     make(node, span[low ? 0 : 1], low ? 1 : -1, span[1] - span[0], (kit, long) =>
-      door.look === 'glass' ? glassLeaf(kit, door, long, true) : solidLeaf(kit, door, long),
+      door.look === 'glass'
+        ? glassLeaf(kit, door, long, true)
+        : door.look === 'smoky'
+          ? smokyLeaf(kit, door, long)
+          : solidLeaf(kit, door, long),
     ),
   ]
 }

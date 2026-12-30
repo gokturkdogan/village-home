@@ -18,8 +18,11 @@ const visible = (id) => document.getElementById(id).checkVisibility({ checkOpaci
 const pick = (name) =>
   [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
 let browser
-// The five doors of the house come first in the list, then the garden gates.
-const HOUSE = 5
+// The ten doors of the house come first in the list, then the garden gates and the shutter. The
+// doors of the laundry come after the two of the sauna.
+const HOUSE = 10,
+  SHUTTER = HOUSE + 2,
+  CUPBOARDS = HOUSE + 5
 const gateState = (i) => {
   const { swing, goal } = window.ev.gates.all[i],
     act = document.getElementById('act')
@@ -137,7 +140,7 @@ async function gateWalk({ ok }, i, x, name) {
   ok((await p.eval(gateState, i)).text === '', 'uzakta düğme açık')
   return p
 }
-// Each door of the ground floor from both sides: it holds while closed, E opens it away from the
+// Each door of the house from both sides: it holds while closed, E opens it away from the
 // visitor, W walks through and E closes it behind them.
 async function houseWalk({ ok }, ...which) {
   const p = await browser.page()
@@ -148,6 +151,11 @@ async function houseWalk({ ok }, ...which) {
     [2, 'WC kapısını', 'x', 891.5, (way) => [891.5 - way * 60, 768, 0, way * 90]],
     [3, 'Garaj kapısını', 'x', -97.5, (way) => [-97.5 - way * 85, 756, 0, way * 90]],
     [4, 'Vestiyer kapısını', 'y', 621, (way) => [271, 621 - way * 85, 0, way > 0 ? 180 : 0]],
+    [5, 'Çocuk odası kapısını', 'y', 389.5, (way) => [184, 389 - way * 85, 306, way > 0 ? 180 : 0]],
+    [6, 'Ebeveyn odası kapısını', 'y', 389.5, (way) => [332, 389 - way * 85, 306, way > 0 ? 180 : 0]],
+    [7, 'Giyinme odası kapısını', 'y', 306.5, (way) => [795, 306 - way * 85, 306, way > 0 ? 180 : 0]],
+    [8, 'Ebeveyn banyosu kapısını', 'y', 638.5, (way) => [795, 638 - way * 85, 306, way > 0 ? 180 : 0]],
+    [9, 'Ortak banyo kapısını', 'y', 615.5, (way) => [154, 615 - way * 85, 306, way > 0 ? 180 : 0]],
   ].filter(([i]) => which.includes(i)))
     for (const way of [1, -1]) {
       const label = name + ' ' + way + ' ',
@@ -182,15 +190,15 @@ async function houseWalk({ ok }, ...which) {
   // Upstairs right above a door nothing answers.
   await p.eval(() => window.ev.walker.spawn(271, 560, 306, 180, 0))
   await wait(150)
-  ok((await p.eval(gateState, 4)).text === '', 'üst katta kapı düğmesi')
+  ok(!(await p.eval(gateState, 4)).text.includes('Vestiyer'), 'üst katta kapı düğmesi')
   return p
 }
 // The garage shutter from inside: it holds while closed, E raises it, W walks out below it.
 async function shutterWalk({ ok, note }) {
   const p = await browser.page()
   const look = () =>
-    p.eval(() => {
-      const { lift, goal } = window.ev.gates.all[7],
+    p.eval((n) => {
+      const { lift, goal } = window.ev.gates.all[n],
         node = window.ev.scene.getObjectByName('garaj-kepenk'),
         act = document.getElementById('act')
       return {
@@ -199,14 +207,14 @@ async function shutterWalk({ ok, note }) {
         height: Math.round(node.position.y * 100),
         text: act.checkVisibility() ? act.innerText.replace(/\s+/g, ' ').trim() : '',
       }
-    })
+    }, SHUTTER)
   const settled = () =>
     p.until(
-      () => {
-        const g = window.ev.gates.all[7]
+      (n) => {
+        const g = window.ev.gates.all[n]
         return g.lift === g.goal
       },
-      [],
+      [SHUTTER],
       6000,
     )
   const stand = (...at) =>
@@ -244,7 +252,7 @@ async function shutterWalk({ ok, note }) {
   g = await look()
   ok(g.lift === 188 && g.height === 188, 'altında biri varken: ' + JSON.stringify(g))
   await stand(-496, 1180, -46, 0, 0)
-  await p.eval(() => window.ev.gates.all[7].toggle())
+  await p.eval((n) => window.ev.gates.all[n].toggle(), SHUTTER)
   await wait(50)
   await p.press('KeyE')
   ok(await settled(), 'kapanmadı')
@@ -465,6 +473,58 @@ const groups = {
   'kapi-ev-ic': (t) => houseWalk(t, 2, 3, 4),
   'kapi-garaj': shutterWalk,
   'kapi-sauna': saunaWalk,
+  'kapi-ust-hol': (t) => houseWalk(t, 5, 6, 9),
+  'kapi-ust-ebeveyn': (t) => houseWalk(t, 7, 8),
+  // The four doors of the laundry upstairs. Each opens alone, toward the visitor, who steps back
+  // from it and may walk on to the machines.
+  async 'kapi-dolap'({ ok }) {
+    const p = await browser.page(),
+      doors = () => p.eval((n) => window.ev.gates.all.slice(n).map((g) => g.swing), CUPBOARDS),
+      still = (i) =>
+        p.until((n) => window.ev.gates.all[n].swing === window.ev.gates.all[n].goal, [i], 4000),
+      walker = () => p.eval(() => [window.ev.walker.x, window.ev.walker.y])
+    await p.click('#start')
+    // From the middle of the hall, then as close as one can get.
+    for (const [k, [name, y]] of [
+      ['Sol dolap kapağını', 587],
+      ['Çamaşır makinesi kapağını', 534],
+      ['Kurutma makinesi kapağını', 470],
+      ['Sağ dolap kapağını', 417],
+    ].entries())
+      for (const [x, from] of [
+        [120, 502],
+        [26, Math.max(424, Math.min(584, y))],
+      ]) {
+        const label = [name, x].join(' ') + ' ',
+          i = CUPBOARDS + k,
+          yaw = (Math.atan2(-6 - x, from - y) * 180) / Math.PI
+        await p.eval((...v) => window.ev.walker.spawn(...v), x, from, 306, yaw, -12)
+        await wait(150)
+        let g = await p.eval(gateState, i)
+        ok(g.text === 'E ' + name + ' aç' && !g.swing, label + JSON.stringify(g))
+        if (photo) await p.photo('kapi-dolap-' + k + '-' + x + '-kapali')
+        await p.press('KeyE')
+        ok(await still(i), label + 'takıldı ' + (await walker()))
+        ok(
+          (await doors()).every((v, n) => v === (n === k ? 1.5 : 0)),
+          label + 'yalnız açılmadı ' + (await doors()),
+        )
+        ok((await walker())[0] >= x - 0.01, label + 'geri çekilmedi ' + (await walker()))
+        if (photo) await p.photo('kapi-dolap-' + k + '-' + x + '-acik')
+        await p.eval((...v) => window.ev.walker.spawn(...v), 120, 502, 306, yaw, -12)
+        await p.eval((n) => window.ev.gates.all[n].toggle(window.ev.walker), i)
+        ok(await still(i), label + 'kapanmadı')
+        ok(
+          (await doors()).every((v) => v === 0),
+          label + 'aralık kaldı ' + (await doors()),
+        )
+      }
+    // With the back to them none answers.
+    await p.eval(() => window.ev.walker.spawn(130, 502, 306, 90, -8))
+    await wait(150)
+    ok(!(await p.eval(gateState, CUPBOARDS)).text.includes('kapağını'), 'sırtı dönükken düğme')
+    return p
+  },
   // A second finger opens the gate while the left thumb keeps walking.
   async 'kapi-telefon'({ ok }) {
     const p = await browser.page(phone)
@@ -818,6 +878,13 @@ const routes = {
       [180, 500],
       [152, 590],
       [144, 650],
+      [90, 740],
+      [56, 806],
+      [-28, 806],
+      [56, 806],
+      [90, 740],
+      [150, 650],
+      [156, 580],
       [192, 490],
       [332, 440],
       [332, 60],
@@ -884,15 +951,20 @@ for (const [name, [device, from, path, end]] of Object.entries(routes))
     if (!device.phone) await p.key('down', 'ShiftLeft')
     for (const [tx, ty] of path)
       for (const limit = Date.now() + 14000; ; ) {
-        const s = await p.eval(() => ({
-          x: window.ev.walker.x,
-          y: window.ev.walker.y,
-          yaw: window.ev.walker.yaw,
-          // A closed door of the house in sight.
-          shut:
-            document.getElementById('act').checkVisibility() &&
-            [window.ev.gates.near(window.ev.walker)].some((g) => g?.floor === 0 && !g.goal),
-        }))
+        const s = await p.eval(
+          (house) => ({
+            x: window.ev.walker.x,
+            y: window.ev.walker.y,
+            yaw: window.ev.walker.yaw,
+            // A closed door of the house in sight.
+            shut:
+              document.getElementById('act').checkVisibility() &&
+              [window.ev.gates.near(window.ev.walker)].some(
+                (g) => g && !g.goal && window.ev.gates.all.indexOf(g) < house,
+              ),
+          }),
+          HOUSE,
+        )
         if (Math.hypot(tx - s.x, ty - s.y) < 16) break
         if (s.shut) await (device.phone ? p.tap('#act', 3) : p.press('KeyE'))
         if (Date.now() > limit)

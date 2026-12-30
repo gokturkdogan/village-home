@@ -1,4 +1,5 @@
-// The doors of the ground floor. scripts/ev-kapi.mjs draws their leaves, src/gates.ts moves them.
+// The doors of the house, storey by storey. scripts/ev-kapi.mjs draws their leaves, src/gates.ts
+// moves them.
 // Sizes are design centimetres. `span` is the clear opening along the wall, `line` the middle of
 // the wall across it. `turned` walls run along y. `hinge` is the end of the span that turns, a
 // pair of leaves has none. `floor` is the height of the storey.
@@ -11,7 +12,9 @@ export type Door = {
   high: number
   hinge?: 'low' | 'high'
   turned?: boolean
-  look?: 'entrance' | 'glass'
+  // Without a look it is a plain oak door. `smoked` is the dark oak of the parents' suite, `smoky`
+  // dark glass in a black frame.
+  look?: 'entrance' | 'glass' | 'smoked' | 'smoky'
 }
 export const doors: Door[] = [
   {
@@ -62,5 +65,52 @@ export const doors: Door[] = [
     high: 224,
     hinge: 'low',
     look: 'glass',
+  },
+  {
+    node: 'kapi-cocuk',
+    name: 'Çocuk odası kapısı',
+    floor: 306,
+    line: 389.5,
+    span: [133, 235],
+    high: 224,
+    hinge: 'low',
+  },
+  {
+    node: 'kapi-ebeveyn',
+    name: 'Ebeveyn odası kapısı',
+    floor: 306,
+    line: 389.5,
+    span: [285, 380],
+    high: 224,
+    hinge: 'low',
+  },
+  {
+    node: 'kapi-giyinme',
+    name: 'Giyinme odası kapısı',
+    floor: 306,
+    line: 306.5,
+    span: [748, 842],
+    high: 221,
+    hinge: 'low',
+    look: 'smoky',
+  },
+  {
+    node: 'kapi-ebeveyn-banyo',
+    name: 'Ebeveyn banyosu kapısı',
+    floor: 306,
+    line: 638.5,
+    span: [748, 842],
+    high: 221,
+    hinge: 'low',
+    look: 'smoked',
+  },
+  {
+    node: 'kapi-ortak-banyo',
+    name: 'Ortak banyo kapısı',
+    floor: 306,
+    line: 615.5,
+    span: [106, 203],
+    high: 224,
+    hinge: 'high',
   },
 ]

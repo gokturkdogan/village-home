@@ -563,7 +563,7 @@ function closet(kit) {
 }
 
 // A rolled towel along y.
-const roll = (kit, [x, y, z], r, long, tint) =>
+export const roll = (kit, [x, y, z], r, long, tint) =>
   kit.at(
     [x, y, z + r],
     [
@@ -679,7 +679,7 @@ function linen(kit, lamps) {
 }
 
 // A soft mat before the tub.
-function mat(kit, [x0, x1], [y0, y1], tint, seed) {
+export function mat(kit, [x0, x1], [y0, y1], tint, seed) {
   const r = random(seed)
   const cols = 40,
     rows = 20

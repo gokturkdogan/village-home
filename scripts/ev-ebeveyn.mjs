@@ -64,7 +64,7 @@ function plate(out, axis, at, way, u, v) {
   const plain = (axis === 1) === way > 0
   out.i.push(...(plain ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => first + k))
 }
-function box(out, lows, highs, bare = '') {
+export function box(out, lows, highs, bare = '') {
   for (let k = 0; k < 3; k++) {
     const [a, b] = [0, 1, 2].filter((q) => q !== k)
     for (const way of [-1, 1])

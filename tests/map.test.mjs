@@ -15,6 +15,7 @@ import { widen } from '../scripts/ev-genis.mjs'
 import { GLASS } from '../scripts/ev-ebeveyn.mjs'
 import { PANE, TOP } from '../scripts/ev-merdiven-cam.mjs'
 import { STAIRS, lines } from '../scripts/ev-merdiven-led.mjs'
+import { X as RUNNER_X, Y as RUNNER_Y } from '../scripts/ev-yolluk.mjs'
 import { every, facing, pieces } from '../scripts/ev-parca.mjs'
 const input = readFileSync('assets/Dag-Evi-2.glb')
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
@@ -24,13 +25,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'b48e2430da2dfc7c252aed0a7c471b336f62cac44ecce777917001bd0200d0fb')
+  assert.equal(lock.model.sha256, 'b7ec4f8ea768d699707bcf49a9b1a51d37998417479661bb1e7c9d64c7225d29')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 55)
-  assert.equal(json.nodes.length, 56)
+  assert.equal(json.meshes.length, 65)
+  assert.equal(json.nodes.length, 66)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -292,6 +293,91 @@ test('Evin iki merdiveninde her basamağın ön kenarının altında görünen b
     }
   }
 })
+test('Ortak banyoda duşakabin ve açık pencere, çamaşır dolabında yan yana iki makine vardır', () => {
+  const { nodes } = open(input),
+    node = (start) => nodes.find((n) => n.name.startsWith(start)),
+    span = (part, k, keep = () => true) => {
+      const all = pieces(part)
+        .filter(keep)
+        .flatMap((q) => [q.low[k], q.high[k]])
+      return [Math.min(...all), Math.max(...all)]
+    }
+  // Glass on two sides, from the tray to above the head, with a way in between post and door.
+  const glass = node('Ortak banyo').parts.get('Cam')
+  assert(span(glass, 2)[0] < 312 && span(glass, 2)[1] > 500, 'cam boyu ' + span(glass, 2))
+  assert(span(glass, 0)[0] < -80 && span(glass, 1)[1] > 930)
+  assert.deepEqual(
+    reaching(nodes, [
+      [-2, 30],
+      [770, 838],
+      [312, 505],
+    ]),
+    [],
+    'duşakabinin girişi',
+  )
+  // The old green boards had hidden this window.
+  assert.deepEqual(
+    reaching(nodes, [
+      [24, 58],
+      [925, 940],
+      [484, 538],
+    ]),
+    [],
+    'banyo penceresinin önü',
+  )
+  // Two bowls of glass side by side, each in its own machine below the top on 94 cm.
+  const hall = node('Üst kat | Koridor').parts,
+    doors = pieces(hall.get('Cam')).filter((q) => q.high[2] < 380 && q.high[1] - q.low[1] > 30)
+  assert.equal(new Set(doors.map((q) => Math.round(q.mid[1] / 10))).size, 2, 'makine kapakları')
+  // Towels lie above the machines and nowhere below. The cupboards beside them are not counted.
+  const [low, high] = span(
+    hall.get('Döşemelik'),
+    2,
+    (q) => q.mid[0] < 0 && q.mid[1] > 436 && q.mid[1] < 568,
+  )
+  assert(low > 398 && high > 500, 'havlular ' + [low, high])
+  // Neither the old doors nor the frame that had strayed into the hall are left.
+  const oak = node('Üst kat | Bölmeler').parts.get('Meşe')
+  assert(!pieces(oak).some((q) => q.low[0] < 90 && q.mid[1] > 600))
+})
+test('Üst kat holünün yolluğunda doku gerilmemiştir, eski halı yoktur', () => {
+  const { nodes } = open(input),
+    hall = nodes.find((n) => n.name.startsWith('Üst kat | Koridor')).parts
+  assert(!hall.has('Kilim'), 'eski halı duruyor')
+  let area = 0
+  for (const material of ['Döşemelik', 'Yün']) {
+    const { p, t, i } = hall.get(material)
+    for (let k = 0; k < i.length; k += 3) {
+      const [a, b, c] = [i[k], i[k + 1], i[k + 2]],
+        at = (v) => [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]],
+        [pa, pb, pc] = [a, b, c].map(at)
+      // The flat top of the runner.
+      const inside = ([x, y, z]) =>
+        x > RUNNER_X[0] - 2 &&
+        x < RUNNER_X[1] + 2 &&
+        y > RUNNER_Y[0] - 2 &&
+        y < RUNNER_Y[1] + 2 &&
+        z < 308.5
+      if (![pa, pb, pc].every(inside)) continue
+      if (Math.max(pa[2], pb[2], pc[2]) - Math.min(pa[2], pb[2], pc[2]) > 0.02) continue
+      const [x1, y1, x2, y2] = [pb[0] - pa[0], pb[1] - pa[1], pc[0] - pa[0], pc[1] - pa[1]],
+        d = x1 * y2 - x2 * y1
+      if (Math.abs(d) < 4) continue
+      const uv = (v, n) => t[v * 2 + n],
+        // How the picture grows along x and along y.
+        [ux, uy, vx, vy] = [0, 1].flatMap((n) => {
+          const [e, f] = [uv(b, n) - uv(a, n), uv(c, n) - uv(a, n)]
+          return [(e * y2 - f * y1) / d, (f * x1 - e * x2) / d]
+        }),
+        [along, across] = [Math.hypot(ux, vx), Math.hypot(uy, vy)]
+      assert(along / across > 0.95 && along / across < 1.05, 'gerilmiş doku ' + [pa, along, across])
+      // One picture covers 30 to 50 cm, so single threads stay visible.
+      assert(along > 0.02 && along < 0.034, 'doku ölçeği ' + along)
+      if (material === 'Döşemelik') area += Math.abs(d) / 2
+    }
+  }
+  assert(area > 430 * 86, 'yolluk alanı ' + area)
+})
 test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
   const { nodes } = open(input)
   // The mirror once hung in front of the window. The blind ends above this box.
@@ -350,8 +436,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 235)
-  assert.equal(triangles, 2059951)
+  assert.equal(primitives, 259)
+  assert.equal(triangles, 2146012)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -372,7 +458,7 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
   }
   // The leaves turn with src/gates.ts and are measured on their own.
   const gates = new Gates().all,
-    [entry, drive, shutter, sauna, hot] = gates.slice(doors.length)
+    [entry, drive, shutter, sauna, hot, ...cupboards] = gates.slice(doors.length)
   for (const leaf of [...entry.leaves, ...drive.leaves]) {
     const mesh = gltf.scene.getObjectByName(leaf.node)
     assert.deepEqual(
@@ -402,7 +488,7 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
   }
   // The doors of the house fill their openings, stand on the floor and hang between the two faces
   // of their wall.
-  for (const { line, turned, leaves, name } of gates.slice(0, doors.length))
+  for (const { line, turned, leaves, name, floor } of gates.slice(0, doors.length))
     for (const leaf of leaves) {
       const mesh = gltf.scene.getObjectByName(leaf.node),
         { min, max } = new Box3().setFromObject(mesh),
@@ -414,9 +500,41 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
         name + ' eni',
       )
       assert(c < line && d > line && d - c < 22, name + ' kalınlığı ' + [c, d])
-      assert(min.y > 0 && min.y < 0.03 && max.y > 2.2 && max.y < 2.45, name + ' boyu ' + [min.y, max.y])
+      const [foot, top] = [min.y, max.y].map((v) => v - floor / 100)
+      assert(foot > 0 && foot < 0.03 && top > 2.19 && top < 2.45, name + ' boyu ' + [foot, top])
+      // Upstairs one reaches over the runner in the hall.
+      if (floor) assert(foot > 0.0175, name + ' yolluğa değiyor ' + foot)
       mesh.removeFromParent()
     }
+  // The four doors of the laundry close flush with its front, side by side, and turn clear of the
+  // walls beside and of each other.
+  assert.equal(cupboards.length, 4)
+  let last = 396
+  for (const cupboard of cupboards.toReversed()) {
+    const [leaf] = cupboard.leaves,
+      mesh = gltf.scene.getObjectByName(leaf.node),
+      { min, max } = new Box3().setFromObject(mesh),
+      ends = [min.z * 100 + 425, max.z * 100 + 425],
+      far = leaf.way > 0 ? ends[1] : ends[0]
+    assert(Math.abs(mesh.position.x * 100 + 470 - cupboard.line) < 0.01, leaf.node + ' yüzü')
+    assert(Math.abs(mesh.position.z * 100 + 425 - leaf.x) < 0.01, leaf.node + ' menteşesi')
+    assert(Math.abs(far - leaf.x - leaf.way * leaf.length) < 0.5, leaf.node + ' boyu ' + ends)
+    assert(ends[0] - last > 0 && ends[0] - last < 6, leaf.node + ' yeri ' + [last, ends])
+    last = ends[1]
+    const high = leaf.length > 40 ? 0.8 : 2.2
+    assert(min.y > 3.06 && max.y < 5.4 && max.y - min.y > high, leaf.node + ' yüksekliği')
+    cupboard.swing = 1.5
+    cupboard.pose(mesh, 0)
+    mesh.updateMatrixWorld(true)
+    // Point by point: the box of the closed leaf, turned, would be larger than the leaf.
+    const open = new Box3().setFromObject(mesh, true)
+    assert(open.max.x * 100 + 470 > 25, leaf.node + ' hole açılmıyor ' + open.max.x)
+    assert(
+      open.min.z * 100 + 425 > 396 && open.max.z * 100 + 425 < 609,
+      leaf.node + ' duvara giriyor ' + open.min.z,
+    )
+    mesh.removeFromParent()
+  }
   // The shutter closes the whole opening, and fully up it leaves room to walk below.
   const curtain = gltf.scene.getObjectByName(shutter.nodes[0]),
     hung = new Box3().setFromObject(curtain)
@@ -483,6 +601,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Ebeveyn odası', 4.66, 3.31, 306],
     ['Ebeveyn giyinme odası', 4.66, 3.31, 306],
     ['Ebeveyn banyosu', 4.66, 3.31, 306],
+    ['Ortak banyo', 4.66, 3.31, 306],
+    ['Üst kat | Koridor ve çamaşır dolabı', 4.66, 3.31, 306],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0
@@ -511,6 +631,25 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
       assert(!solid || solid.distance > 1.5, 'camın önü kapalı ' + [x, z, solid?.distance])
       const sheets = hits.filter((h) => h.distance < 0.2).length
       assert(sheets >= 1, 'cam yok ' + [x, z])
+    }
+  // The runner lies in the middle of the hall, seen from the laundry and from the stairs.
+  const free = (x, y, dx, dy) => {
+    ray.set(new Vector3((x - 470) / 100, 3.3, (y - 425) / 100), new Vector3(dx, 0, dy))
+    return ray.intersectObject(gltf.scene, true)[0].distance * 100
+  }
+  const [mx, my] = [RUNNER_X, RUNNER_Y].map(([a, b]) => (a + b) / 2)
+  const sides = [free(60, my, 0, -1), free(60, my, 0, 1)]
+  assert(Math.abs(sides[0] - sides[1]) < 1.5, 'yolluk yanlardan ortada değil ' + sides)
+  // The doors of the laundry were taken away above, their front lies on X −5.
+  const ends = [mx + 5, free(mx, my, 1, 0)]
+  assert(Math.abs(ends[0] - ends[1]) < 1.5, 'yolluk uçlardan ortada değil ' + ends)
+  // Between the door of the shared bath and the laundry the hall has a whole wall. Its face was once
+  // missing for one metre, and one saw the back of the wall in the bath.
+  for (const x of [14, 40, 66, 92])
+    for (const z of [312, 330, 420, 520]) {
+      ray.set(new Vector3((x - 470) / 100, z / 100, (560 - 425) / 100), new Vector3(0, 0, 1))
+      const face = 560 + ray.intersectObject(gltf.scene, true)[0].distance * 100
+      assert(face > 607.5 && face < 609.5, 'hol duvarı ' + [x, z, face])
     }
   // From the pillows the view is free up to the mountains.
   for (const x of [500, 548, 596]) {

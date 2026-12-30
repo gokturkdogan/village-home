@@ -132,7 +132,17 @@ export function board(
   [x0, x1],
   y,
   [z0, z1],
-  { tint = FRONT, material = 'Meşe', pull, seed = 0, grain = 'z', thick = 2, gloss = 0.012 } = {},
+  {
+    tint = FRONT,
+    material = 'Meşe',
+    pull,
+    seed = 0,
+    grain = 'z',
+    thick = 2,
+    gloss = 0.012,
+    // A door that opens shows its back too.
+    skip = '-y',
+  } = {},
 ) {
   // The picture of the oak ends after 139 cm. On taller boards it is drawn out, so no seam shows.
   const tall = grain === 'z' && z1 - z0 > 100,
@@ -140,7 +150,7 @@ export function board(
   kit.box(material, [x0 + 0.25, x1 - 0.25], [y, y + thick], [z0 + 0.25, z1 - 0.25], tint, {
     cell: 34,
     soft: 0.25,
-    skip: '-y',
+    skip,
     grain,
     gloss,
     shade: false,

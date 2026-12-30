@@ -111,5 +111,10 @@ export function upper(nodes, rooms) {
     views,
     [...here, ...done.map(([, made]) => made)].map(({ parts }) => parts),
   )
-  for (const [node, made] of done) node.parts = new Parts().join(node).join(made).parts
+  // A door that turns has its hinge as origin.
+  for (const [node, made] of done)
+    node.parts = new Parts().join(node).join(
+      made,
+      node.origin?.map((v) => -v),
+    ).parts
 }
