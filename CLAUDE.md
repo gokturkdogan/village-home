@@ -19,7 +19,7 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 | `src/world.ts` | Kat, 23 konum, `room`, `Place` (ekrandaki ad), `Walk` (çarpışma, hareket) |
 | `src/nav-patches.ts` | Yürüyüş ağına yerel düzeltmeler ile ön ve arka bahçe uzantısı |
 | `src/gates.ts` | Bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı: açılma, çarpışma, yakınlık |
-| `scripts/avlu.mjs` | Özgün GLB'den yayındaki modeli üretir. Eşyalar `avlu-esya.mjs`, lambalar `avlu-lamba.mjs`, sebzeler `avlu-bostan.mjs`, serender `avlu-serender.mjs`, çizim araçları `avlu-sekil.mjs`. Garaj `avlu-garaj.mjs`, atölye `avlu-atolye.mjs`, yıkama köşesi `avlu-yikama.mjs`, araç `avlu-araba.mjs`, bunların çizimi ve ışığı `avlu-kati.mjs`, `avlu-isik.mjs`. Sauna `avlu-sauna.mjs`, içi `avlu-sauna-ic.mjs`, odunluğu `avlu-sauna-odun.mjs`, ışığı `avlu-sauna-isik.mjs`. Sıcak havuz `avlu-havuz.mjs` |
+| `scripts/avlu.mjs` | Özgün GLB'den yayındaki modeli üretir. Eşyalar `avlu-esya.mjs`, lambalar `avlu-lamba.mjs`, sebzeler `avlu-bostan.mjs`, serender `avlu-serender.mjs`, çizim araçları `avlu-sekil.mjs`. Garaj `avlu-garaj.mjs`, atölye `avlu-atolye.mjs`, yıkama köşesi `avlu-yikama.mjs`, araç `avlu-araba.mjs`, bunların çizimi ve ışığı `avlu-kati.mjs`, `avlu-isik.mjs`. Sauna `avlu-sauna.mjs`, içi `avlu-sauna-ic.mjs`, odunluğu `avlu-sauna-odun.mjs`, ışığı `avlu-sauna-isik.mjs`. Sıcak havuz `avlu-havuz.mjs`. Ateş çukuru `avlu-ates.mjs`, oturma grubu `avlu-ates-oturma.mjs` |
 | `src/scene.ts` | İndirme, SHA, GLTF, ufuk, çözünürlük, çizim |
 | `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
 | `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |

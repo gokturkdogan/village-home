@@ -4,7 +4,7 @@
 // avlu-sauna-ic.mjs, the wood in avlu-sauna-odun.mjs, the light in avlu-sauna-isik.mjs.
 // Sizes are design centimetres: x right, y toward the road, z up. The building is drawn on a
 // plan of its own and then set ASIDE centimetres toward the left wall, so that one person can
-// pass behind it, and AWAY centimetres from the house, near the rear fence. The hot tub in
+// pass behind it, and AWAY centimetres from the house, near the rear wall. The hot tub in
 // avlu-havuz.mjs shares its lamps, its shadows and the grass around both.
 import { GROUND, SCALE, STEEL, add, paint, random } from './avlu-sekil.mjs'
 import { Kit, smooth, write } from './avlu-kati.mjs'

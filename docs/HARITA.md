@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 57.968.456 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları, sol yandaki sebze bahçesi, garaj ve arka bahçe farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 60.291.904 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları, sol yandaki sebze bahçesi, garaj ve arka bahçe farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-6967204e1c99cf04b244a8ae9b6c8ce13518d1cc59a63df6bdb71b89d8bc269a
+994ff46f0d1ef1c6ffdec6208ec5e9a0aaa00c849badbe2b00ab215b93436c16
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -24,7 +24,7 @@ camera.rotation.set(pitch, -yaw, 0, 'YXZ')
 
 | Alan | Yürüyüş Z | Yerleşim |
 | --- | ---: | --- |
-| Bahçe | yaklaşık −49 cm | Arka bahçe Y < 0, çit Y −1742'de. Kamelya ve ateş çukuru +X tarafında, sauna ve sıcak havuz −X tarafında. Sauna zemini −33 cm |
+| Bahçe | yaklaşık −49 cm | Arka bahçe Y < 0, duvarı Y −1742'de. Kamelya ve ateş çukuru +X tarafında, sauna ve sıcak havuz −X tarafında. Sauna zemini −33 cm |
 | Garaj | −44 cm | X < 0. Mavi araç, atölye ve yıkama köşesi, iç bağlantı Y ≈ 655. Penceresi yok |
 | Giriş | 0 cm | X ≈ 0–1000, Y ≈ 0–850. Mutfak, salon, hol, portmanto ve duşsuz WC |
 | Üst kat | 306 cm | Çocuk ve ebeveyn odaları, giyinme, ebeveyn ve ortak banyo, kapalı çamaşır dolabı |
@@ -52,7 +52,7 @@ Arka bahçe, yan bahçe, odunluk, sebze bahçesi ve ardiye listede yoktur. Bural
 | Parça | Yer (cm) |
 | --- | --- |
 | Ön duvar | Y 1620. Eski çit Y 1331'deydi. Ev kapısından bahçe kapısına 7,7 m |
-| Yan duvarlar | X −1464 ve X 1844, ön duvardan arka çite (Y −1742) kadar |
+| Yan ve arka duvarlar | X −1464, X 1844 ve Y −1742. Hepsi ön duvarla aynı: taş, başlık, meşe dikme ve iki koyu ray |
 | Bahçe kapısı | X 500–635, tek kanat, menteşe X 502 |
 | Araç kapısı | X −615…−177, çift kanat, menteşeler X −613 ve X −179 |
 | Odunluk | Merkez (1712, 804), açık yüzü −X yönünde eve bakar |
@@ -70,9 +70,9 @@ Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, sebzeler `s
 
 Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
 
-## Arka bahçe ve sauna
+## Arka bahçe, sauna ve ateş çukuru
 
-Bahçe dağ yönünde 10 m uzadı: çit, önündeki çalılar ve bank Y −742 çevresinden Y −1742 çevresine taşındı. Ağaçların hepsi, dipleriyle birlikte kaldırıldı. Taş yol ve lambaları banka kadar sürer, Y −1074'te saunaya bir kol ayrılır. Saunanın arkasıyla sol duvar arasında yalnız bir kişinin geçeceği 86 cm vardır.
+Bahçe dağ yönünde 10 m uzadı: eski ahşap çitin yerine Y −1742'de taş duvar geldi, bank onun önüne taşındı. Ağaçlar, çiçekli çalılar ve yol lambaları kaldırıldı. Taş yol X 511 çizgisinde düz biçimde banka kadar sürer. Y −1074'te aynı hizadan sola saunaya, sağa ateş çukuruna birer kol ayrılır. Saunanın arkasıyla sol duvar arasında yalnız bir kişinin geçeceği 86 cm vardır.
 
 | Parça | Yer (cm) |
 | --- | --- |
@@ -85,8 +85,12 @@ Bahçe dağ yönünde 10 m uzadı: çit, önündeki çalılar ve bank Y −742 �
 | Odun kırma yeri | Kütük (−1006, −612), sehpa (−1172, −614) |
 | Sıcak havuz | Ortası (−570, −1418), yarıçapı 112, sıcak odanın önünde. Taş zemini X −809…−334, Y −1576…−1164. Üç yuvarlak basamağı eve bakar, çıkılır; kenardan suya geçilmez |
 | Havuz sobası | (−412, −1418), kapağı +X yönünde. Yanında odunluğu (−414, −1503) |
+| Ateş çukuru | Ortası (1490, −1074), taş terasının yarıçapı 300, zemini −45. Sauna yolunun hizasında, ağzı −X yönünde yola açık |
+| Ateş başı oturma grubu | Üçer kişilik iki ahşap kanepe: dağ tarafında Y −1257, duvar tarafında X 1673. Eve bakan yanda iki koltuk, Y −888. Köşede çay sehpası, sağ önde (1680, −884) odunluk |
 
 Gövde `scripts/avlu-sauna.mjs`, içi `scripts/avlu-sauna-ic.mjs`, odunlar `scripts/avlu-sauna-odun.mjs`, ışığı `scripts/avlu-sauna-isik.mjs`, sıcak havuz `scripts/avlu-havuz.mjs` içindedir. Sauna kendi planında çizilir, `AWAY` kadar dağ yönüne, `ASIDE` kadar sol duvara kaydırılır. Havuzun yeri `TUB` kaydıdır, basamakları `src/nav-patches.ts` içindeki `stairs` ile yürünür. Yeri değişirse `src/nav-patches.ts`, `src/gates.ts` ve `src/world.ts` kayıtlarını da değiştir. Yeni düğümler: `Sauna`, `Sauna eşyaları`, `Sauna çevresi`, `Odun kırma yeri`, `Sıcak havuz`, `Sıcak havuz eşyaları`, `kapi-sauna`, `kapi-sicak-oda`.
+
+Ateş çukuru `scripts/avlu-ates.mjs`, oturma grubu `scripts/avlu-ates-oturma.mjs` içindedir. Yeri `PIT` kaydıdır, iki yan yol da onun Y değerinden geçer. Yeri değişirse `src/nav-patches.ts` ve `src/world.ts` kayıtlarını da değiştir. Düğümleri: `Ateş çukuru`, `Ateş çukuru eşyaları`, `Ateş çukuru çevresi`. Eski yeri (1314, −533) çimdir.
 
 ## Garaj
 

@@ -33,17 +33,16 @@ export const patches: Patch[] = [
   { name: 'Odunluğun eski yeri', x: [1308, 1596], y: [692, 916], z: -49 },
   { name: 'Ağaçların eski yeri', x: [864, 1620], y: [1032, 1256], z: -49 },
   { name: 'Ağaçların eski yeri, ev yanı', x: [1088, 1620], y: [992, 1032], z: -49 },
-  // The deeper back garden, and what stood there: the fence and its hedge, the first sauna and
-  // the trees. The chairs around the fire keep their own closed ground.
-  { name: 'Uzayan arka bahçe', x: [-1432, 1812], y: [-1608, -692], z: -49 },
-  { name: 'Sol arka köşe', x: [-1432, -932], y: [-1712, -1608], z: -49 },
-  { name: 'Sağ arka köşe', x: [1692, 1812], y: [-1712, -1608], z: -49 },
+  // The deeper back garden up to its wall on Y -1742, and what stood there: the fence and its
+  // hedge, the lamps along the path, the first sauna, the first fire place and the trees.
+  { name: 'Uzayan arka bahçe', x: [-1432, 1812], y: [-1708, -692], z: -49 },
+  { name: 'Eski yol lambaları', x: [340, 692], y: [-692, -216], z: -49, over: true },
+  { name: 'Arka yol', x: [444, 576], y: [-1608, -216], z: -47, over: true },
   { name: 'Eski arka çit', x: [-1432, 1152], y: [-692, -600], z: -49 },
   { name: 'İlk saunanın yeri', x: [-932, -340], y: [-600, 20], z: -49 },
   { name: 'İlk sıcak havuzun yeri', x: [-380, 32], y: [-600, -240], z: -49, over: true },
-  { name: 'Ateş çukurunun arkası', x: [1504, 1812], y: [-692, -372], z: -49 },
-  { name: 'Ateş çukurunun sağı', x: [1468, 1504], y: [-692, -372], z: -47 },
-  { name: 'Ateş çukurunda koltuk arası', x: [1436, 1492], y: [-560, -516], z: -45, over: true },
+  { name: 'Ateş çukurunun eski yeri', x: [1060, 1812], y: [-692, -300], z: -49, over: true },
+  { name: 'Ateş çukuru taşı', x: [1192, 1788], y: [-1372, -776], z: -47, over: true },
   { name: 'Sıcak havuz taşı', x: [-808, -336], y: [-1576, -1164], z: -47, over: true },
   { name: 'Sauna terası', x: [-948, -812], y: [-1588, -844], z: -33, over: true },
   { name: 'Sauna içi', x: [-1348, -948], y: [-1572, -848], z: -33, over: true },
@@ -105,6 +104,14 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Sıcak havuz', at: [-570, -1418], r: 132 },
   { name: 'Sıcak havuz sobası', x: [-458, -362], y: [-1466, -1370] },
   { name: 'Sıcak havuz odunları', x: [-450, -378], y: [-1554, -1466] },
+  { name: 'Bank', x: [376, 624], y: [-1708, -1608] },
+  // The fire place: the wall of the fire and the lounge around it, open toward the path.
+  { name: 'Ateş çukuru', at: [1490, -1074], r: 88 },
+  { name: 'Ateş başı, dağ yanındaki kanepe', x: [1352, 1738], y: [-1322, -1194] },
+  { name: 'Ateş başı, duvar yanındaki kanepe', x: [1610, 1738], y: [-1322, -936] },
+  { name: 'Ateş başı koltukları', x: [1342, 1638], y: [-962, -812] },
+  { name: 'Ateş başı odunları', at: [1680, -884], r: 72 },
+  { name: 'Ateş başı kütüğü ve sepeti', x: [1300, 1372], y: [-1332, -1204] },
   // The garage. The car stands where the old one did.
   { name: 'Süpürgeler', x: [-580, -566], y: [190, 252] },
   { name: 'Yıkama rafı', x: [-580, -562], y: [252, 404] },
@@ -123,16 +130,6 @@ export const blocks: (Box | Disc)[] = [
   ...[1007, 1175, 1482].map((x): Disc => ({ name: 'Ağaç', at: [x, 1489], r: 116 })),
   ...[472, 666].flatMap((x) =>
     [1351, 1486].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
-  ),
-  ...[-450, -900].flatMap((shift) =>
-    [
-      [369, -369],
-      [563, -369],
-      [466, -504],
-      [660, -504],
-      [398, -639],
-      [592, -639],
-    ].map(([x, y]): Disc => ({ name: 'Bahçe yolu lambası', at: [x, y + shift], r: 18 })),
   ),
 ]
 // Round steps up to the rim of the hot tub, open toward the road and closed on both sides by

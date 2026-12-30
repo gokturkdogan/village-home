@@ -1,7 +1,7 @@
 // Builds assets/Dag-Evi-2.glb from the original model: the longer front garden, its wall,
-// both gates, the turned wood store, the moved trees, the garden things and the garage with
-// its car. The original file is only read. Everything that is
-// not named here keeps its bytes. Run: npm run model. Then update world.lock.json by hand.
+// both gates, the turned wood store, the moved trees, the garden things, the garage with its
+// car, the deeper back garden with its sauna and fire place. The original file is only read.
+// Everything that is not named here keeps its bytes. Run: npm run model. Then update world.lock.json by hand.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -11,7 +11,6 @@ import {
   GROUND,
   SCALE,
   OAK,
-  RAIL,
   STONE,
   CAP,
   STEEL,
@@ -25,6 +24,7 @@ import { bostan } from './avlu-bostan.mjs'
 import { SERENDER, serender } from './avlu-serender.mjs'
 import { furnish } from './avlu-esya.mjs'
 import { sauna } from './avlu-sauna.mjs'
+import { PIT, firePlace } from './avlu-ates.mjs'
 import { chopping } from './avlu-sauna-odun.mjs'
 import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
 
@@ -41,6 +41,7 @@ const FRONT = 1620,
   STORE = [1712, 804], // middle of the wood store
   TREES = 392 // how far the trees move toward the front wall
 const PATH = [500, 635], // opening between the garden gate pillars
+  WALK = 511, // middle of the straight path behind the house
   DRIVE = [-615, -177] // opening between the car gate pillars
 
 // A low stone wall with the original fence on top: oak posts and two dark rails. Returns the
@@ -238,8 +239,9 @@ export function build(input) {
     }
   assert.equal(grown, 45 + 2907, 'ağaç parçaları')
 
-  // 3b. The back garden grows away from the house. Its trees go with the shrubs at their feet.
-  // The fence, the hedge and the bench move back. The old sauna makes room for a larger one.
+  // 3b. The back garden grows away from the house. Its trees go with the shrubs at their feet,
+  // the hedge, the old fence and the lamps along the path. The bench moves back. The old sauna
+  // makes room for a larger one, the old fire place for the one in the far corner.
   const garden = partsOf(meshOf('Arka bahçe')),
     middle = (piece, k) => (piece.low[k] + piece.high[k]) / 2,
     behind = [
@@ -248,24 +250,29 @@ export function build(input) {
     ],
     back = ([x, y, z]) => [x, y - DEEPER, z],
     trianglesOf = (list) => list.flatMap((piece) => piece.triangles)
-  for (const [name, near, stays, counts] of [
-    // Rails and posts are the only low oak. The path lamps stay.
-    ['Meşe', -300, ({ high }) => high[2] < 58, [135, 15, 0]],
-    [
-      'Renk',
-      -265,
-      (piece) => middle(piece, 1) < -600 && piece.low[1] > -830 && piece.high[2] < 68,
-      [8519, 2525, 6],
-    ],
+  for (const [name, near, count] of [
+    ['Meşe', -300, 150],
+    ['Renk', -220, 11052],
   ]) {
-    const found = pieces(parts[name], ...behind).filter((piece) => middle(piece, 1) < near),
-      lamps = found.filter(({ triangles }) => name === 'Renk' && triangles.length === 120),
-      moved = found.filter((piece) => stays(piece) && !lamps.includes(piece)),
-      trees = found.filter((piece) => !moved.includes(piece) && !lamps.includes(piece))
-    assert.deepEqual([trees.length, moved.length, lamps.length], counts, name + ' arka bahçe parçaları')
-    move(parts[name], trianglesOf(moved), back)
-    remove(parts[name], trianglesOf(trees))
+    const old = pieces(parts[name], ...behind).filter((piece) => middle(piece, 1) < near)
+    assert.equal(old.length, count, name + ' arka bahçe parçaları')
+    remove(parts[name], trianglesOf(old))
   }
+  // The ten old stones of the path wander. Each one moves to the middle line.
+  const stones = [512, 475.5, 457.5, 467.5, 500.5, 539.5, 564.5, 563.5, 536.5, 496.5],
+    stoneAt = (k) => {
+      const from = -223 - k * 45
+      return [
+        [388, from - 41, -50],
+        [634, from + 2, -40],
+      ]
+    }
+  for (const [k, x] of stones.entries())
+    move(parts['Avlu yolu'], inside(parts['Avlu yolu'], ...stoneAt(k)), (p) => [
+      p[0] + WALK - x,
+      p[1],
+      p[2],
+    ])
   const cleared = {}
   for (const [name, part] of Object.entries(garden)) {
     const found = pieces(part, ...behind),
@@ -276,15 +283,26 @@ export function build(input) {
         (piece) =>
           piece.low[0] > -370 && piece.high[0] < 20 && piece.low[1] > -595 && piece.high[1] < -240,
       ),
-      bench = found.filter(({ low, high }) => low[0] > 390 && high[0] < 610 && low[1] < -620)
-    if (hut.length || tub.length || bench.length) cleared[name] = [hut.length, tub.length, bench.length]
+      bench = found.filter(({ low, high }) => low[0] > 390 && high[0] < 610 && low[1] < -620),
+      // Paving, stones, flames, chairs and cushions of the old fire place.
+      hearth = found.filter(({ low, high }) => low[0] > 1120 && low[1] < -340 && high[1] < -330),
+      groups = [hut, tub, bench, hearth].map((group) => group.length)
+    if (groups.some(Boolean)) cleared[name] = groups
     move(part, trianglesOf(bench), back)
-    remove(part, trianglesOf([...hut, ...tub]))
+    remove(part, trianglesOf([...hut, ...tub, ...hearth]))
   }
   assert.deepEqual(
     cleared,
-    { Renk: [36, 5, 0], Meşe: [30, 73, 3], 'Avlu yolu': [0, 1, 0], Karo: [1, 0, 0], Alev: [0, 1, 0] },
-    'eski sauna, havuz ve bank',
+    {
+      Renk: [36, 5, 0, 11],
+      Meşe: [30, 73, 3, 60],
+      'Avlu yolu': [0, 1, 0, 1],
+      Karo: [1, 0, 0, 0],
+      Alev: [0, 1, 0, 0],
+      Keten: [0, 0, 0, 8],
+      'Kaba taş': [0, 0, 0, 17],
+    },
+    'eski sauna, havuz, bank ve ateş yeri',
   )
   for (const { position } of [
     ...['Renk', 'Meşe', 'Avlu yolu', 'Kiremit'].map((name) => parts[name]),
@@ -325,6 +343,11 @@ export function build(input) {
     [-155, -369, 197],
     [-825, -162, 197],
     [-490, -162, 186],
+    // The shade below the old path and the old fire place.
+    [515, -575, 197],
+    [515, -369, 195],
+    [1185, -575, 197],
+    [1185, -369, 195],
   ]) {
     const at = turf(x, y),
       old = lawnColour.get(at)
@@ -360,7 +383,8 @@ export function build(input) {
         colour.get(i).map((v, n) => (n < 3 ? Math.min(255, Math.round(v * k)) : v)),
       )
   }
-  const copy = (name, low, high, shift) => {
+  // `shift` moves along y or is a function. `slide` moves the picture on a moved stone.
+  const copy = (name, low, high, shift, slide = Number.isFinite(shift) ? shift : 0) => {
     const part = parts[name],
       out = s.part(name),
       uv = open(part.p.attributes.TEXCOORD_0),
@@ -375,7 +399,7 @@ export function build(input) {
           const [x, y, z] = part.at[i],
             [u, v] = uv.get(i)
           out.p.push(...(shift instanceof Function ? shift([x, y, z]) : [x, y + shift, z]))
-          out.t.push(u, v + (name === 'Avlu yolu' && Number.isFinite(shift) ? shift * SCALE[name] : 0))
+          out.t.push(u, v + (name === 'Avlu yolu' ? slide * SCALE[name] : 0))
           out.c.push(...colour.get(i))
         }
         out.i.push(map.get(i))
@@ -384,25 +408,26 @@ export function build(input) {
   copy('Avlu yolu', [500, 1068, -50], [635, 1334, -40], 270)
   copy('Avlu yolu', [500, 1068, -50], [635, 1244, -40], 540)
   copy('Renk', [466, 1075, -50], [672, 1222, 14], 270)
-  // Behind the house the stones wander on to the bench. The last old one lay in its shade.
+  // Behind the house the stones run straight on to the bench. The last old one lay in its shade.
   brighten('Avlu yolu', [428, -668, -50], [566, -624, -40], 1.8)
-  for (const shift of [-450, -900]) {
-    copy('Avlu yolu', [388, -668, -50], [634, -221, -40], shift)
-    // Only the lamps on both sides, no leaf of the old hedge between them.
-    copy('Renk', [360, -646, -50], [480, -360, 14], shift)
-    copy('Renk', [505, -646, -50], [670, -360, 14], shift)
+  for (let k = 10; k < 32; k++) {
+    const n = k % 10,
+      shift = -450 * Math.floor(k / 10)
+    copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [x + WALK - stones[n], y + shift, z], shift)
   }
-  copy('Avlu yolu', [388, -308, -50], [634, -221, -40], -1350)
-  // A side path leads to the sauna.
-  const stones = [512, 475.5, 457.5, 467.5, 500.5, 539.5, 564.5, 563.5, 536.5, 496.5]
-  for (let k = 0; k < 25; k++) {
-    const from = -223 - (k % 10) * 45
-    copy('Avlu yolu', [388, from - 41, -50], [634, from + 2, -40], ([x, y, z]) => [
-      384 - k * 47.9 + (y - from),
-      -1074 + (x - stones[k % 10]) * 0.8,
-      z,
-    ])
-  }
+  // Side paths leave it on one line: to the sauna on the left and to the fire on the right.
+  for (const [first, count, from, way, pitch] of [
+    [-1, 26, 384, -1, 47.9],
+    [0, 12, 588, 1, 50.2],
+  ])
+    for (let k = first; k < first + count; k++) {
+      const n = (k + 10) % 10
+      copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
+        from + way * (k * pitch - (y + 223 + n * 45)),
+        PIT[1] + (x - stones[n]) * 0.8,
+        z,
+      ])
+    }
   s.box('Avlu yolu', DRIVE, [1457.5, 1880], [-49, -46], [175, 170, 170], { fade: 1 })
 
   // 6. Grass beyond the old edge, in the colours of that edge.
@@ -429,7 +454,7 @@ export function build(input) {
       ([x]) => edge.get(x),
     )
 
-  // The same behind the house. The hedge keeps its soft shade below.
+  // The same behind the house.
   const rear = new Map()
   lawn.at.forEach(([x, y, z], i) => {
     const key = Math.round(x),
@@ -439,9 +464,8 @@ export function build(input) {
   })
   const rows = [-1400, -1570, BACK + 32, BACK - 218, BACK - 658],
     turfAt = ([x, y]) => {
-      const hedge = y === rows[2] && x > -900 && x < 1600 ? 0.7 + 0.12 * Math.sin(x) : 1,
-        tone = y === rows[0] ? 1 : 0.985 + 0.015 * Math.sin(x + y)
-      return rear.get(x).map((v) => Math.round(v * hedge * tone))
+      const tone = y === rows[0] ? 1 : 0.985 + 0.015 * Math.sin(x + y)
+      return rear.get(x).map((v) => Math.round(v * tone))
     }
   for (let j = 1; j < rows.length; j++)
     for (let i = 1; i < xs.length; i++) {
@@ -459,8 +483,8 @@ export function build(input) {
         meadow.push(t.map((k) => [corners[k], turfAt(corners[k])]))
     }
 
-  // 7. The wall: right of the garden gate, between the gates, then left past the garage and
-  // back along both sides to the rear fence.
+  // 7. The wall: right of the garden gate, between the gates, then left past the garage, back
+  // along both sides and across behind the garden.
   const small = 20,
     large = 24
   // Every second stretch has a lamp in both faces of its stone, except inside behind the wood
@@ -472,6 +496,7 @@ export function build(input) {
     ['x', LEFT + 17, DRIVE[0] - 2 * large, FRONT, -1, 1],
     ['y', BACK + 17, FRONT - 17, LEFT, 1, 0],
     ['y', BACK + 17, FRONT - 17, RIGHT, -1, 0],
+    ['x', LEFT + 17, RIGHT - 17, BACK, 1, 0],
   ])
     wall(s, axis, from, to, line).forEach((at, i) => {
       const hidden =
@@ -490,16 +515,6 @@ export function build(input) {
     pillar(s, x, y, half, top)
     lantern(lamps, [x, y], top + 7, size)
   }
-  // The rear fence keeps its own look and reaches both corner pillars.
-  for (const [a, b, posts] of [
-    [LEFT + 17, -740, [-1386, -1208, -1030, -852]],
-    [1480, RIGHT - 17, [1480, 1655]],
-  ]) {
-    for (const z of [-26, 7, 40])
-      s.box('Meşe', [a, b], [BACK - 6, BACK + 1], [z, z + 7], RAIL, { grain: 'x' })
-    for (const x of posts) s.box('Meşe', [x, x + 11], [BACK - 6, BACK + 7], [-49, 57], OAK)
-  }
-
   // 8. Garden things. Flowers are small copies of a bush from under the trees.
   const bush = pieces(parts.Renk, ...near).filter(
     ({ low, high }) => low[2] < 40 && high[1] < 1180 && low[1] > 1040 && low[0] > 1400,
@@ -633,6 +648,11 @@ export function build(input) {
   node('Sıcak havuz', tub)
   node('Sıcak havuz eşyaları', extras)
   node('Odun kırma yeri', chopping(lawnAt))
+  // The fire place with its lounge.
+  const hearth = firePlace(lawnAt)
+  node('Ateş çukuru', hearth.place)
+  node('Ateş çukuru eşyaları', hearth.goods)
+  node('Ateş çukuru çevresi', hearth.lawn)
   for (const [name, part, origin] of doors) node(name, part, origin)
   // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
   // The oak picture is 139 cm long. Its edge hides under the bottom or the middle rail.

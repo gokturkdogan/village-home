@@ -97,7 +97,7 @@ const T = (1 + Math.sqrt(5)) / 2,
     }
     return { points, faces }
   })()
-function pebble(kit, [x, y, z], r, rand, tint, heat = 0) {
+export function pebble(kit, [x, y, z], r, rand, tint, heat = 0) {
   const part = kit.part('Renk'),
     a = rand() * TURN,
     [cos, sin] = [Math.cos(a), Math.sin(a)],

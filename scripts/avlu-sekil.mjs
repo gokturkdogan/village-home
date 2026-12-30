@@ -10,7 +10,6 @@ export const SCALE = {
   Sıva: 0.004,
 }
 export const OAK = [152, 88, 38],
-  RAIL = [44, 15, 5],
   STONE = [142, 130, 120],
   CAP = [112, 102, 92],
   STEEL = [9, 9, 10]
