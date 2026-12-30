@@ -65,10 +65,9 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Askı ve ayakkabı tepsisi', x: [-82, -44], y: [820, 880] },
   { name: 'Yeni merdiven boşluğunun korkuluğu', x: [460, 565], y: [612, 619], z: 306 },
   { name: 'Yeni merdivenin yanındaki duvar', x: [660, 703], y: [614, 935], z: 306 },
-  { name: 'WC lavabosu', x: [1036, 1084], y: [744, 866] },
+  { name: 'WC tezgâhı', x: [1036, 1084], y: [719, 917] },
   { name: 'Klozet', x: [940, 979], y: [863, 917] },
   { name: 'Rezervuar duvarı', x: [899, 1084], y: [915, 935] },
-  { name: 'WC çöp kovası', at: [1059, 893], r: 15 },
   { name: 'Havluluk', x: [899, 910], y: [845, 895] },
   { name: 'Çamaşır dolabı', x: [-87, 0], y: [396, 598], z: 306 },
 ]

@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 54.354.612 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir ve giriş katı yeniden döşenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 54.444.152 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir ve giriş katı yeniden döşenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-5b40e6bd0840d80a4ac488d68e4fa4e36405c601fa01f630c444d1b8aef0beb9
+f0980bc880cb6757678a0c4cc33070bc8264c0d12d2a73aa8cd1c938f36850e3
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -62,7 +62,7 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Soba | `scripts/ev-soba.mjs`. X 972–1084, Y −86…126 |
 | Vestiyer | `scripts/ev-giris.mjs`. X −81…445, Y 628…935. Gardırop ve açık askı X 388–445, ayakkabılık −X ucundan X 191'e kadar iç duvarda, boy aynası X 156 ön duvarda. Ana kapı, garaj kapısı ve salona açılan cam kapı buradadır |
 | Hol | `scripts/ev-giris.mjs`. X 674…885. Ayna (780, 929), önü boş, altında 32 cm derin alçak konsol. WC kapısı buradadır |
-| Misafir WC | `scripts/ev-wc.mjs`. X 899…1084, Y 719…935. Lavabo ve ayna X 1036–1084, Y 745–865, kapının karşısında. Klozet (959,5, 917) pencerenin altında, rezervuar duvarı Y 917–935 ve Z 112. Havluluk −X duvarında. Duş yok |
+| Misafir WC | `scripts/ev-wc.mjs`. X 899…1084, Y 719…935. Yüzen taş tezgâh X 1037–1084, Y 720–917, üstü Z 86, içine oyulmuş lavabo (1057, 791), kapının karşısında. Işıklı ayna Y 737–845, Z 118–196. Klozet (959,5, 917) pencerenin altında, rezervuar duvarı Y 917–935 ve Z 112, içinde rulo nişi. Havluluk −X duvarında. Alçak tavan Z 274, +X duvarında X 1075'ten sonrası ışık aralığı. Eski duvarlar levhaların arkasındadır, ışıkları yeniden hesaplanmaz. Duş yok |
 | Merdiven camı | `scripts/ev-merdiven-cam.mjs`, düğümü `Merdiven penceresi`. Ön cephede X 506–611, Z 165–566 tek açıklık, çıtasız füme çift cam. Eski iki pencerenin yerindedir |
 | Merdiven, sundurma, ön cephe | `scripts/ev-merdiven.mjs`. Eski yerden kayma `src/genis.ts` içinde: merdiven `STAIR` = 215, ana kapı ve sundurma `ENTRY` = −300 |
 | Kapı kanatları | `scripts/ev-kapi.mjs`, ölçüleri `src/doors.ts` |

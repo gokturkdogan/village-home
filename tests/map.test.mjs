@@ -22,7 +22,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '5b40e6bd0840d80a4ac488d68e4fa4e36405c601fa01f630c444d1b8aef0beb9')
+  assert.equal(lock.model.sha256, 'f0980bc880cb6757678a0c4cc33070bc8264c0d12d2a73aa8cd1c938f36850e3')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -165,7 +165,7 @@ test('Merdivenin camı sahanlıktan tavana kadar tek parçadır, önünden çıt
 })
 test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
   const { nodes } = open(input)
-  // Mirror and wash stand once stood in front of the window. The blind ends above this box.
+  // The mirror once hung in front of the window. The blind ends above this box.
   assert.deepEqual(
     reaching(nodes, [
       [914, 1011],
@@ -174,12 +174,12 @@ test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
     ]).filter(([name]) => name !== 'Zemin | Yapı ve merdiven'),
     [],
   )
-  // Between door, wash stand and toilet the floor is free and nothing hangs above it.
+  // Between door, counter and toilet the floor is free. The lowered ceiling lies on 274.
   assert.deepEqual(
     reaching(nodes, [
       [925, 1015],
       [740, 860],
-      [4, 280],
+      [4, 270],
     ]),
     [],
   )
@@ -221,8 +221,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 212)
-  assert.equal(triangles, 1762594)
+  assert.equal(primitives, 214)
+  assert.equal(triangles, 1786240)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
