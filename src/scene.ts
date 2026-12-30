@@ -133,7 +133,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 829662) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== 970026) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
   scene.add(house.scene)

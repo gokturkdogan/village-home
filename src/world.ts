@@ -37,6 +37,10 @@ export const stops: Stop[] = [
 // The opening view in the living room. Also the safe place to return to.
 export const home = [475, 462, 0, 7, -9] as const
 export const DEG = Math.PI / 180
+// The walk grid in memory: 4 cm cells from X -1500 and Y -800. walk.bin is smaller,
+// src/nav-patches.ts adds the ground toward the road and beyond the old left wall.
+export const WEST = -1500,
+  COLUMNS = 845
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const exp = (k: number, dt: number) => 1 - Math.exp(-k * dt)
 export function room(x: number, y: number, z: number): [number, string] {
@@ -61,6 +65,8 @@ export function room(x: number, y: number, z: number): [number, string] {
     return [2, 'Üst kat holü']
   }
   if (x < 0 && x >= -615 && y > 49 && y < 856) return [1, 'Garaj ve atölye']
+  if (x < -990 && y > -70 && y < 200) return [0, 'Ardiye']
+  if (x < -615 && y > 0 && y < 900) return [0, 'Sebze bahçesi']
   if (x >= 0 && x < 1000 && y >= 0 && y <= 854) {
     if (x > 785 && y > 608) return [1, 'Misafir WC']
     if (y >= 506) return [1, 'Giriş holü']
@@ -124,18 +130,17 @@ export class Walk {
   travel = 0
   constructor(heights: Int16Array) {
     this.grid = heights
-    // Three layers of 720 columns. src/nav-patches.ts adds rows toward the road.
-    this.rows = heights.length / 2160
+    this.rows = heights.length / 3 / COLUMNS
     if (!Number.isInteger(this.rows) || this.rows < 600) throw new Error('Yürüyüş verisi okunamadı.')
     this.spawn(...home)
   }
   ground(x: number, y: number, z: number) {
-    let i = Math.round((x + 1000) / 4),
+    let i = Math.round((x - WEST) / 4),
       j = Math.round((y + 800) / 4)
-    if (i < 0 || j < 0 || i >= 720 || j >= this.rows) return -2000
+    if (i < 0 || j < 0 || i >= COLUMNS || j >= this.rows) return -2000
     let a = -2000,
       m = 22.5
-    for (let k = i + j * 720; k < this.grid.length; k += 720 * this.rows) {
+    for (let k = i + j * COLUMNS; k < this.grid.length; k += COLUMNS * this.rows) {
       const h = this.grid[k],
         v = Math.abs(h - z)
       if (v < m) {

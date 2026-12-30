@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Walk } from '../src/world.ts'
+import { patch } from '../src/nav-patches.ts'
 
 // A minimal stand-in for the few browser APIs used by the controls.
 class Element extends EventTarget {
@@ -24,7 +25,7 @@ class Element extends EventTarget {
   }
 }
 const buf = readFileSync('assets/walk.bin')
-const grid = new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)
+const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
 const flush = () => new Promise((r) => setImmediate(r))
 async function setup(t, { reduced = false, deny = false } = {}) {
   const keep = ['window', 'document', 'matchMedia'].map((k) => [k, globalThis[k]])

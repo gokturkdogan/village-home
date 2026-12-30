@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { Shape, GROUND, SCALE, OAK, RAIL, STONE, CAP, STEEL } from './avlu-sekil.mjs'
 import { lantern, wallLamp } from './avlu-lamba.mjs'
+import { bostan } from './avlu-bostan.mjs'
+import { SERENDER, serender } from './avlu-serender.mjs'
 import { furnish } from './avlu-esya.mjs'
 
 export const SOURCE = 'assets/Dag-Evi.glb',
@@ -17,7 +19,7 @@ const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 // All sizes are design centimetres: x right, y toward the road, z up. See docs/HARITA.md.
 const FRONT = 1620,
   BACK = -742,
-  LEFT = -964,
+  LEFT = -1464,
   RIGHT = 1844,
   STORE = [1712, 804], // middle of the wood store
   TREES = 392 // how far the trees move toward the front wall
@@ -293,7 +295,7 @@ export function build(input) {
   const small = 20,
     large = 24
   // Every second stretch has a lamp in both faces of its stone, except inside behind the wood
-  // store. Every pillar carries a lantern.
+  // store and the serender. Every pillar carries a lantern.
   const lamps = new Shape()
   for (const [axis, from, to, line, way, first] of [
     ['x', PATH[1] + 2 * small, RIGHT - 17, FRONT, -1, 1],
@@ -303,7 +305,9 @@ export function build(input) {
     ['y', BACK + 17, FRONT - 17, RIGHT, -1, 0],
   ])
     wall(s, axis, from, to, line).forEach((at, i) => {
-      const hidden = line === RIGHT && at > STORE[1] - 300 && at < STORE[1] + 180
+      const hidden =
+        (line === RIGHT && at > STORE[1] - 300 && at < STORE[1] + 180) ||
+        (line === LEFT && Math.abs(at - SERENDER[1]) < 130)
       if (i % 2 !== first) return
       if (!hidden) wallLamp(lamps, axis, at, line, way)
       wallLamp(lamps, axis, at, line, -way)
@@ -318,7 +322,7 @@ export function build(input) {
   }
   // The rear fence keeps its own look and reaches both corner pillars.
   for (const [a, b, posts] of [
-    [LEFT + 17, -740, [-852]],
+    [LEFT + 17, -740, [-1386, -1208, -1030, -852]],
     [1480, RIGHT - 17, [1480, 1655]],
   ]) {
     for (const z of [-26, 7, 40]) s.box('Meşe', [a, b], [-748, -741], [z, z + 7], RAIL, { grain: 'x' })
@@ -382,6 +386,9 @@ export function build(input) {
   shade(STORE, [150, 205], 0.55, true)
   for (const x of [1007, 1175, 1482]) shade([x, 1097 + TREES], [95, 95], 0.4)
   const goods = furnish(bloom, shade)
+  // The kitchen garden and its store, left of the garage.
+  const { tall, low } = bostan(shade),
+    store = serender(shade)
   for (const [name, { p, t, c, i }] of goods.parts) {
     const out = things.part(name),
       from = out.p.length / 3
@@ -445,6 +452,9 @@ export function build(input) {
   node('Bahçe duvarı ve yollar', s)
   node('Bahçe eşyaları', things)
   node('Duvar lambaları', lamps)
+  node('Mısır ve fasulye', tall)
+  node('Salatalık, domates, biber', low)
+  node('Serender', store)
   // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
   // The oak picture is 139 cm long. Its edge hides under the bottom or the middle rail.
   const hinge = (name, way, x, length, top, middle, seam) => {

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Walk, Place, home, stops, room } from '../src/world.ts'
+import { COLUMNS, WEST, Walk, Place, home, stops, room } from '../src/world.ts'
 import { patch, ROWS } from '../src/nav-patches.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
@@ -68,12 +68,12 @@ run('Üst kat koridoru', [107, 436, 306], [[662, 436, 306]])
 test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const p = new Walk(grid)
   assert.equal(stops.length, 23)
-  const W = 720,
+  const W = COLUMNS,
     H = grid.length / 3 / W,
     L = W * H
   const visited = new Uint8Array(grid.length),
     queue = new Int32Array(grid.length)
-  const cell = (x, y) => Math.round((x + 1000) / 4) + W * Math.round((y + 800) / 4)
+  const cell = (x, y) => Math.round((x - WEST) / 4) + W * Math.round((y + 800) / 4)
   const root = cell(568, 850)
   assert.equal(grid[root], 0)
   let n = 1
@@ -177,8 +177,11 @@ test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez'
   let opened = 0
   // Every change inside the house. The garden has its own tests below.
   for (let k = 0; k < 3; k++)
-    for (let i = 0; i < 720 * 413; i++)
-      if (grid[k * 720 * ROWS + i] !== before[k * 432000 + i] && (i % 720) * 4 - 1000 < 1000) opened++
+    for (let j = 0; j < 413; j++)
+      for (let x = -616; x < 1000; x += 4) {
+        const now = grid[(k * ROWS + j) * COLUMNS + (x - WEST) / 4]
+        if (now !== before[(k * 600 + j) * 720 + (x + 1000) / 4]) opened++
+      }
   assert.equal(opened, 729)
   assert.deepEqual(patch(new Int16Array(grid)), grid, 'yama ikinci kez değişiklik yapmaz')
   const p = new Walk(grid)
@@ -248,7 +251,7 @@ test('Farklı kare hızlarında aynı yön ve yaklaşık aynı mesafe', () => {
   assert(Math.max(...distances) - Math.min(...distances) < 4)
 })
 test('30, 60 ve 120 Hz hızlanma, durma, çapraz ve analog hız', () => {
-  const open = new Int16Array(1296000).fill(-2000).fill(0, 0, 432000)
+  const open = new Int16Array(1800 * COLUMNS).fill(-2000).fill(0, 0, 600 * COLUMNS)
   const go = (fps, right, forward, fast, low) => {
     const p = new Walk(open)
     p.spawn(500, 900, 0, 0, 0)

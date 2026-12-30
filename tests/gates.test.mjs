@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Walk, room } from '../src/world.ts'
+import { COLUMNS, WEST, Walk, room } from '../src/world.ts'
 import { blocks, patch } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
 const raw = readFileSync('assets/walk.bin')
@@ -82,24 +82,24 @@ test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkıl�
     const { gates, garden, car } = setup(566, 1260, 0)
     if (open === 'garden') garden.swing = 1.5
     if (open === 'car') car.swing = 1.5
-    const W = 720,
+    const W = COLUMNS,
       L = grid.length / 3,
       seen = new Uint8Array(L),
       height = new Int16Array(L).fill(-2000)
     for (let k = 0; k < grid.length; k++) if (grid[k] > -60 && grid[k] < -20) height[k % L] = grid[k]
-    const queue = [Math.round(1566 / 4) + W * Math.round(2060 / 4)]
+    const queue = [Math.round((566 - WEST) / 4) + W * Math.round(2060 / 4)]
     let outside = 0,
       back = false
     seen[queue[0]] = 1
     while (queue.length) {
       const v = queue.pop(),
-        x = (v % W) * 4 - 1000,
+        x = (v % W) * 4 + WEST,
         y = Math.floor(v / W) * 4 - 800
       if (y > 1652) outside++
       if (y < -300) back = true
       for (const n of [v - 1, v + 1, v - W, v + W]) {
         if (n < 0 || n >= L || seen[n] || height[n] === -2000) continue
-        const nx = (n % W) * 4 - 1000,
+        const nx = (n % W) * 4 + WEST,
           ny = Math.floor(n / W) * 4 - 800
         if (Math.abs(ny - 1620) < 200 && gates.stops(nx, ny, { x, y })) continue
         seen[n] = 1
@@ -139,6 +139,30 @@ test('Odunluk sağ duvara yakındır, yüzü eve bakar, eski yeri yürünür', (
     [1482, 1097],
   ])
     assert.equal(s.p.ground(x, y, -49), -49, [x, y].join())
+})
+test('Araç yolundan sebze bahçesine, taş yoldan serenderin altına yürünür', () => {
+  const s = setup(-660, 980, 0)
+  const walk = (x, y) => {
+    for (let k = 0; k < 400 && Math.hypot(x - s.p.x, y - s.p.y) > 12; k++) {
+      s.p.yaw = Math.atan2(x - s.p.x, s.p.y - y)
+      go(s, 2)
+    }
+    assert(Math.hypot(x - s.p.x, y - s.p.y) <= 12, [x, y, s.p.x, s.p.y].map(Math.round).join())
+    return room(s.p.x, s.p.y, s.p.z)[1]
+  }
+  // Between the garage and the tomatoes, back, then over the stepping stones to the store.
+  assert.equal(walk(-690, 300), 'Sebze bahçesi')
+  walk(-680, 930)
+  walk(-1252, 930)
+  assert.equal(walk(-1252, 420), 'Sebze bahçesi')
+  assert.equal(walk(-1210, 90), 'Ardiye')
+  // The new ground runs on behind the store, up to the wall and no further.
+  walk(-1252, 330)
+  walk(-1048, 330)
+  walk(-1048, 800)
+  s.p.spawn(-1300, -300, -49, -90, 0)
+  go(s, 120)
+  assert(s.p.x > -1440 && s.p.x < -1420, 'sol duvar ' + s.p.x)
 })
 test('Bahçe eşyalarının ve ağaçların içine hiçbir yönden girilmez', () => {
   for (const area of blocks) {

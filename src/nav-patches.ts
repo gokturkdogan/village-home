@@ -1,6 +1,7 @@
 // Small, measured corrections to the supplied walk grid. walk.bin itself never changes.
 // Bounds are design centimetres and each area must have a real floor and headroom in
 // the GLB (checked in tests/map.test.mjs). Never use this to bridge a gap or a wall.
+import { COLUMNS, WEST } from './world.ts'
 export type Patch = { name: string; x: [number, number]; y: [number, number]; z: number }
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
@@ -15,6 +16,10 @@ export const patches: Patch[] = [
   { name: 'Araç kapısı önü', x: [-612, -180], y: [1652, 1852], z: -46 },
   { name: 'Ön bahçe', x: [-932, 1812], y: [1524, 1588], z: -49 },
   { name: 'Duvar dışı', x: [-932, 1812], y: [1652, 1852], z: -49 },
+  // The kitchen garden and the ground beside it, up to the left wall on X -1464.
+  { name: 'Ardiye', x: [-1320, -1108], y: [16, 184], z: -46 },
+  { name: 'Sebze bahçesi', x: [-1432, -932], y: [-688, 1588], z: -49 },
+  { name: 'Sol duvarın dışı', x: [-1432, -932], y: [1652, 1852], z: -49 },
   // Where the old fence, the wood store and the three trees stood.
   { name: 'Eski çit hattı', x: [-24, 1492], y: [1304, 1356], z: -49 },
   { name: 'Odunluğun eski yeri', x: [1308, 1596], y: [692, 916], z: -49 },
@@ -33,6 +38,17 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Çıra bölmesi', x: [1612, 1824], y: [492, 628] },
   { name: 'Köpek kulübesi', x: [1660, 1824], y: [1271, 1419] },
   { name: 'Mama kapları', x: [1622, 1678], y: [1241, 1329] },
+  // The kitchen garden. Narrow gaps between beds in one row are closed too.
+  { name: 'Mısırlar', x: [-1448, -1284], y: [288, 892] },
+  { name: 'Fasulyeler', x: [-1220, -1080], y: [408, 892] },
+  { name: 'Salatalıklar', x: [-1014, -920], y: [288, 892] },
+  { name: 'Domates, biber ve lahana', x: [-868, -712], y: [28, 908] },
+  { name: 'Serenderin alet duvarı', x: [-1378, -1060], y: [-70, 24] },
+  { name: 'Serenderin tohum rafları', x: [-1378, -1287], y: [-70, 206] },
+  { name: 'Serenderin alçak duvarı', x: [-1097, -1060], y: [-70, 206] },
+  { name: 'Süzgeçli kova', x: [-1133, -1060], y: [108, 206] },
+  { name: 'Serender merdiveni', x: [-1060, -950], y: [34, 106] },
+  { name: 'El arabası', x: [-1012, -922], y: [100, 288] },
   { name: 'Mavi lastik', at: [237, 1250], r: 82 },
   { name: 'Mercan lastik', at: [898, 1250], r: 82 },
   ...[1007, 1175, 1482].map((x): Disc => ({ name: 'Ağaç', at: [x, 1489], r: 116 })),
@@ -48,15 +64,17 @@ const bounds = (area: Box | Disc): Box =>
         y: [area.at[1] - area.r, area.at[1] + area.r],
       }
     : area
-const COLUMNS = 720,
-  OLD = COLUMNS * 600
+// walk.bin holds 600 rows of 720 columns from X -1000.
+const NARROW = 720,
+  OLD = NARROW * 600,
+  SIDE = (-1000 - WEST) / 4
 export const ROWS = 680
 const LAYER = COLUMNS * ROWS
 const cells = function* (area: Box | Disc) {
   const { x, y } = bounds(area)
   for (let j = Math.ceil((y[0] + 800) / 4); j * 4 - 800 <= y[1]; j++)
-    for (let i = Math.ceil((x[0] + 1000) / 4); i * 4 - 1000 <= x[1]; i++) {
-      if ('at' in area && Math.hypot(i * 4 - 1000 - area.at[0], j * 4 - 800 - area.at[1]) > area.r)
+    for (let i = Math.ceil((x[0] - WEST) / 4); i * 4 + WEST <= x[1]; i++) {
+      if ('at' in area && Math.hypot(i * 4 + WEST - area.at[0], j * 4 - 800 - area.at[1]) > area.r)
         continue
       const cell = i + j * COLUMNS
       yield [cell, cell + LAYER, cell + 2 * LAYER]
@@ -67,7 +85,11 @@ export function patch(source: Int16Array) {
   if (source.length !== 3 * LAYER) {
     if (source.length !== 3 * OLD) throw new Error('Yürüyüş verisi okunamadı.')
     grid = new Int16Array(3 * LAYER).fill(-2000)
-    for (let k = 0; k < 3; k++) grid.set(source.subarray(k * OLD, (k + 1) * OLD), k * LAYER)
+    for (let k = 0; k < 3; k++)
+      for (let j = 0; j < 600; j++) {
+        const row = k * OLD + j * NARROW
+        grid.set(source.subarray(row, row + NARROW), k * LAYER + j * COLUMNS + SIDE)
+      }
   }
   for (const area of patches)
     for (const layers of cells(area)) {
