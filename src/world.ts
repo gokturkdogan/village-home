@@ -14,8 +14,8 @@ export const stops: Stop[] = [
   ['Dağ manzarası', 0, 492, -1365, 0, 0, -4],
   ['Kamelya', 0, 1196, -263, 0, 117, -5],
   ['Ateş çukuru', 0, 1114, -395, 0, 56, -15],
-  ['Sıcak havuz', 0, 88, -528, 0, -117, -8],
-  ['Sauna', 0, -404, -1212, 0, -90, -4],
+  ['Sıcak havuz', 0, -328, -1148, 0, -44, -14],
+  ['Sauna', 0, -380, -1000, 0, -100, -5],
   ['Giriş holü', 1, 618, 646, 0, -17, -7],
   ['Salon', 1, 704, 461, 0, 18, -12],
   ['Mutfak', 1, 419, 327, 0, -65, -9],
@@ -76,10 +76,10 @@ export function room(x: number, y: number, z: number): [number, string] {
   if (x > 1220 && y > 500 && y < 1000) return [0, 'Odunluk']
   if (y > 851) return [0, 'Ön bahçe']
   if (y < 80) {
-    if (x > -1100 && x < -545 && y > -1590 && y < -830)
-      return [0, x < -687 && y > -1245 ? 'Sauna dinlenme odası' : 'Sauna']
-    if (x > -1100 && x < -640 && y >= -830 && y < -530) return [0, 'Sauna odunluğu']
-    if (x > -400 && x < 95 && y > -640 && y < -210) return [0, 'Sıcak havuz']
+    if (x > -1364 && x < -809 && y > -1590 && y < -830)
+      return [0, x < -951 && y > -1245 ? 'Sauna dinlenme odası' : 'Sauna']
+    if (x > -1364 && x < -904 && y >= -830 && y < -530) return [0, 'Sauna odunluğu']
+    if (x >= -809 && x < -300 && y > -1600 && y < -1130) return [0, 'Sıcak havuz']
     if (x > 984 && y > -760) return [0, y < -290 ? 'Ateş çukuru' : 'Kamelya']
     return [0, 'Arka bahçe']
   }

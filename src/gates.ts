@@ -123,10 +123,10 @@ export class Gates {
     ]),
     new Shutter(),
     new Gate('Sauna kapısı', 150, 5, [{ node: 'kapi-sauna', x: -1009, way: -1, length: 90 }], {
-      line: -687,
+      line: -951,
       turned: true,
     }),
-    new Gate('Sıcak oda kapısı', 130, 5, [{ node: 'kapi-sicak-oda', x: -712, way: -1, length: 86 }], {
+    new Gate('Sıcak oda kapısı', 130, 5, [{ node: 'kapi-sicak-oda', x: -976, way: -1, length: 86 }], {
       line: -1245,
     }),
   ]

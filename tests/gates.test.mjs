@@ -132,8 +132,8 @@ test('Kepenk altında duranın üstüne inmez, çekilince kapanır', () => {
 })
 // The front door stands in a wall along Y and is passed along X, the inner one along Y.
 const doors = [
-  ['sauna', 'x', -687, -1054, 90],
-  ['hot', 'y', -1245, -755, 0],
+  ['sauna', 'x', -951, -1054, 90],
+  ['hot', 'y', -1245, -1019, 0],
 ]
 const before = ([key, axis, line, middle, yaw], way, side = 0) => {
   const at = axis === 'x' ? [line - way * 80, middle + side] : [middle + side, line - way * 80],
@@ -190,29 +190,29 @@ test('Bahçeden saunanın her bölümüne yürünür, duvarından ve camından g
     return [s.p.z, room(s.p.x, s.p.y, s.p.z)[1]]
   }
   walk(512, -1064)
-  assert.deepEqual(walk(-480, -1064), [-49, 'Arka bahçe'])
-  assert.deepEqual(walk(-600, -1054), [-33, 'Sauna'])
+  assert.deepEqual(walk(-744, -1064), [-49, 'Arka bahçe'])
+  assert.deepEqual(walk(-864, -1054), [-33, 'Sauna'])
   s.p.yaw = -Math.PI / 2
   assert.equal(s.gates.near(s.p)?.name, 'Sauna kapısı')
   s.sauna.toggle(s.p)
   go(s, 60, 0)
-  assert.deepEqual(walk(-860, -1054), [-33, 'Sauna dinlenme odası'])
+  assert.deepEqual(walk(-1124, -1054), [-33, 'Sauna dinlenme odası'])
   // Under the shower and back out.
-  walk(-1005, -1070)
-  assert.deepEqual(walk(-1010, -1185), [-30, 'Sauna dinlenme odası'])
-  walk(-1005, -1070)
-  walk(-755, -1160)
+  walk(-1269, -1070)
+  assert.deepEqual(walk(-1274, -1185), [-30, 'Sauna dinlenme odası'])
+  walk(-1269, -1070)
+  walk(-1019, -1160)
   s.p.yaw = 0
   assert.equal(s.gates.near(s.p)?.name, 'Sıcak oda kapısı')
   s.hot.toggle(s.p)
   go(s, 60, 0)
-  assert.deepEqual(walk(-755, -1390), [-33, 'Sauna'])
-  assert.deepEqual(walk(-860, -1440), [-33, 'Sauna'])
+  assert.deepEqual(walk(-1019, -1390), [-33, 'Sauna'])
+  assert.deepEqual(walk(-1124, -1440), [-33, 'Sauna'])
   // The front glass from the terrace, the back wall from the grass, the log wall from its bay.
   for (const [x, y, yaw, axis, min, max] of [
-    [-600, -1400, -90, 'x', -664, -640],
-    [-1200, -1200, 90, 'x', -1142, -1116],
-    [-900, -700, 0, 'y', -774, -750],
+    [-864, -1400, -90, 'x', -928, -904],
+    [-1420, -1200, 90, 'x', -1406, -1380],
+    [-1164, -700, 0, 'y', -774, -750],
   ]) {
     s.p.spawn(x, y, -49, yaw, 0)
     go(s, 60)
@@ -328,16 +328,24 @@ test('Araç yolundan serenderin içine, oradan sebze bahçesinin sonuna yürün�
 })
 test('Garaj ve bahçe eşyalarının, ağaçların içine hiçbir yönden girilmez', () => {
   for (const area of blocks) {
-    const [cx, cy] = area.at ?? [(area.x[0] + area.x[1]) / 2, (area.y[0] + area.y[1]) / 2],
-      reach = area.at ? area.r : Math.hypot(area.x[1] - cx, area.y[1] - cy)
+    const [cx, cy] = area.at ?? [(area.x[0] + area.x[1]) / 2, (area.y[0] + area.y[1]) / 2]
     let tried = 0
     for (let k = 0; k < 16; k++) {
+      // 24 cm outside, all around a disc and four times on each side of a box.
       const a = (k / 16) * 2 * Math.PI,
-        [x, y] = [cx + (reach + 24) * Math.cos(a), cy + (reach + 24) * Math.sin(a)]
+        way = k % 2 ? 24 : -24,
+        along = ([from, to]) => from + ((to - from) * ((k >> 2) + 0.5)) / 4,
+        across = ([from, to]) => (k % 2 ? to : from) + way
+      const [x, y] = area.at
+        ? [cx + (area.r + 24) * Math.cos(a), cy + (area.r + 24) * Math.sin(a)]
+        : k & 2
+          ? [across(area.x), along(area.y)]
+          : [along(area.x), across(area.y)]
+      const [tx, ty] = area.at ? [cx, cy] : k & 2 ? [cx, y] : [x, cy]
       const s = setup(566, 1260, 0)
       if (s.p.ground(x, y, -49) === -2000) continue
       tried++
-      s.p.spawn(x, y, -49, (Math.atan2(cx - x, y - cy) * 180) / Math.PI, 0)
+      s.p.spawn(x, y, -49, (Math.atan2(tx - x, y - ty) * 180) / Math.PI, 0)
       go(s, 60)
       const within = area.at
         ? Math.hypot(s.p.x - cx, s.p.y - cy) < area.r - 4

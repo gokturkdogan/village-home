@@ -270,13 +270,22 @@ export function build(input) {
   for (const [name, part] of Object.entries(garden)) {
     const found = pieces(part, ...behind),
       // The black post at the corner of the old sauna stands a little apart.
-      old = found.filter(({ low, high }) => high[1] > -310 && high[0] < -300),
+      hut = found.filter(({ low, high }) => high[1] > -310 && high[0] < -300),
+      // The first hot tub goes too, with its steps, its paving and its fire.
+      tub = found.filter(
+        (piece) =>
+          piece.low[0] > -370 && piece.high[0] < 20 && piece.low[1] > -595 && piece.high[1] < -240,
+      ),
       bench = found.filter(({ low, high }) => low[0] > 390 && high[0] < 610 && low[1] < -620)
-    if (old.length || bench.length) cleared[name] = [old.length, bench.length]
+    if (hut.length || tub.length || bench.length) cleared[name] = [hut.length, tub.length, bench.length]
     move(part, trianglesOf(bench), back)
-    remove(part, trianglesOf(old))
+    remove(part, trianglesOf([...hut, ...tub]))
   }
-  assert.deepEqual(cleared, { Renk: [36, 0], Meşe: [30, 3], Karo: [1, 0] }, 'eski sauna ve bank')
+  assert.deepEqual(
+    cleared,
+    { Renk: [36, 5, 0], Meşe: [30, 73, 3], 'Avlu yolu': [0, 1, 0], Karo: [1, 0, 0], Alev: [0, 1, 0] },
+    'eski sauna, havuz ve bank',
+  )
   for (const { position } of [
     ...['Renk', 'Meşe', 'Avlu yolu', 'Kiremit'].map((name) => parts[name]),
     garden.Meşe,
@@ -312,6 +321,8 @@ export function build(input) {
     ...[-490, -155, 1520, 1855].flatMap((x) => [-987, -1194].map((y) => [x, y, 203])),
     ...[-825, -490, 1520, 1855].map((x) => [x, -575, 199]),
     ...[-825, -490, 1520, 1855].map((x) => [x, -369, 197]),
+    [-155, -575, 199],
+    [-155, -369, 197],
     [-825, -162, 197],
     [-490, -162, 186],
   ]) {
@@ -384,10 +395,10 @@ export function build(input) {
   copy('Avlu yolu', [388, -308, -50], [634, -221, -40], -1350)
   // A side path leads to the sauna.
   const stones = [512, 475.5, 457.5, 467.5, 500.5, 539.5, 564.5, 563.5, 536.5, 496.5]
-  for (let k = 0; k < 20; k++) {
+  for (let k = 0; k < 25; k++) {
     const from = -223 - (k % 10) * 45
     copy('Avlu yolu', [388, from - 41, -50], [634, from + 2, -40], ([x, y, z]) => [
-      384 - k * 46.5 + (y - from),
+      384 - k * 47.9 + (y - from),
       -1074 + (x - stones[k % 10]) * 0.8,
       z,
     ])
@@ -615,10 +626,12 @@ export function build(input) {
   for (const [name, plants] of Object.entries(beds)) node(name, plants)
   node('Serender', store)
   // The new sauna, square to the house, with its wood and the grass around it.
-  const { house: cabin, goods: fittings, lawn: ground, doors } = sauna(lawnAt)
+  const { house: cabin, goods: fittings, lawn: ground, tub, extras, doors } = sauna(lawnAt)
   node('Sauna', cabin)
   node('Sauna eşyaları', fittings)
   node('Sauna çevresi', ground)
+  node('Sıcak havuz', tub)
+  node('Sıcak havuz eşyaları', extras)
   node('Odun kırma yeri', chopping(lawnAt))
   for (const [name, part, origin] of doors) node(name, part, origin)
   // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.

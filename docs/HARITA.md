@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 56.486.868 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları, sol yandaki sebze bahçesi, garaj ve arka bahçe farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 57.968.456 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları, sol yandaki sebze bahçesi, garaj ve arka bahçe farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-553c7da48456cbc381978c17aac96cc31d120f8025190b40592b6de7d2f5cf98
+6967204e1c99cf04b244a8ae9b6c8ce13518d1cc59a63df6bdb71b89d8bc269a
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -72,19 +72,21 @@ Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-ar
 
 ## Arka bahçe ve sauna
 
-Bahçe dağ yönünde 10 m uzadı: çit, önündeki çalılar ve bank Y −742 çevresinden Y −1742 çevresine taşındı. Ağaçların hepsi, dipleriyle birlikte kaldırıldı. Taş yol ve lambaları banka kadar sürer, Y −1074'te saunaya bir kol ayrılır.
+Bahçe dağ yönünde 10 m uzadı: çit, önündeki çalılar ve bank Y −742 çevresinden Y −1742 çevresine taşındı. Ağaçların hepsi, dipleriyle birlikte kaldırıldı. Taş yol ve lambaları banka kadar sürer, Y −1074'te saunaya bir kol ayrılır. Saunanın arkasıyla sol duvar arasında yalnız bir kişinin geçeceği 86 cm vardır.
 
 | Parça | Yer (cm) |
 | --- | --- |
-| Sauna | X −1100…−680, Y −1590…−830, uzun yüzü +X yönünde, cepheye dik. Terası X −545'e kadar |
-| Giriş kapısı | `kapi-sauna`, X −687, menteşe Y −1009, Y −1099'a kadar |
-| Dinlenme odası | Y −1245'e kadar. Bornozlar ve oturma yeri −X duvarında, duş (−1022, −1178), soba (−740, −922) |
+| Sauna | X −1364…−944, Y −1590…−830, uzun yüzü +X yönünde, cepheye dik. Terası X −809'a kadar |
+| Giriş kapısı | `kapi-sauna`, X −951, menteşe Y −1009, Y −1099'a kadar |
+| Dinlenme odası | Y −1245'e kadar. Bornozlar ve oturma yeri −X duvarında, duş (−1286, −1178), soba (−1004, −922) |
 | Soba | Ön duvarın içinde. Odun içeriden atılır, ateşi terastan da camın arkasında görünür |
-| Sıcak oda | Y −1245…−1590, kapısı `kapi-sicak-oda`, menteşe X −712. Üç basamak −X duvarında, su teknesi (−855, −1560), sıcak taşlar (−735, −1535) |
+| Sıcak oda | Y −1245…−1590, kapısı `kapi-sicak-oda`, menteşe X −976. Üç basamak −X duvarında, su teknesi (−1119, −1560), sıcak taşlar (−999, −1535) |
 | Odunluk | Saunanın eve bakan ucunda, Y −830…−682, çatı altında, zemini −45 |
-| Odun kırma yeri | Kütük (−742, −612), sehpa (−908, −614) |
+| Odun kırma yeri | Kütük (−1006, −612), sehpa (−1172, −614) |
+| Sıcak havuz | Ortası (−570, −1418), yarıçapı 112, sıcak odanın önünde. Taş zemini X −809…−334, Y −1576…−1164. Üç yuvarlak basamağı eve bakar, çıkılır; kenardan suya geçilmez |
+| Havuz sobası | (−412, −1418), kapağı +X yönünde. Yanında odunluğu (−414, −1503) |
 
-Gövde `scripts/avlu-sauna.mjs`, içi `scripts/avlu-sauna-ic.mjs`, odunlar `scripts/avlu-sauna-odun.mjs`, ışığı `scripts/avlu-sauna-isik.mjs` içindedir. Sauna kendi planında çizilir ve `AWAY` kadar dağ yönüne kaydırılır. Yeri değişirse `src/nav-patches.ts`, `src/gates.ts` ve `src/world.ts` kayıtlarını da değiştir. Yeni düğümler: `Sauna`, `Sauna eşyaları`, `Sauna çevresi`, `Odun kırma yeri`, `kapi-sauna`, `kapi-sicak-oda`.
+Gövde `scripts/avlu-sauna.mjs`, içi `scripts/avlu-sauna-ic.mjs`, odunlar `scripts/avlu-sauna-odun.mjs`, ışığı `scripts/avlu-sauna-isik.mjs`, sıcak havuz `scripts/avlu-havuz.mjs` içindedir. Sauna kendi planında çizilir, `AWAY` kadar dağ yönüne, `ASIDE` kadar sol duvara kaydırılır. Havuzun yeri `TUB` kaydıdır, basamakları `src/nav-patches.ts` içindeki `stairs` ile yürünür. Yeri değişirse `src/nav-patches.ts`, `src/gates.ts` ve `src/world.ts` kayıtlarını da değiştir. Yeni düğümler: `Sauna`, `Sauna eşyaları`, `Sauna çevresi`, `Odun kırma yeri`, `Sıcak havuz`, `Sıcak havuz eşyaları`, `kapi-sauna`, `kapi-sicak-oda`.
 
 ## Garaj
 
@@ -109,7 +111,7 @@ Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçin
 - Eşik geçişleri ön kapıda X 538–611, Y 844–864. Arka kapıda X 451–576, Y −12–4. Garajda X −12–5, Y 624–687. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
 - Merdiven ilk kolu X ≈ 288 ve Y 515→786. Sahanlıkta X ≈ 396'ya dön. Y 786→455 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven var. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
 - Ham yüzey katmanları statik geometri üzerinde düşey ve yatay ışınlarla çıkarıldı. Eşik, korkuluk, geçiş payı ve erişilebilirlik kontrolleri uygulanan sonuç bu pakete eklendi. Ağın yeniden üretilmesi gerekmez. Oturum sırasında kullanıcıyı katman indeksine sabitleme. Sahanlıklarda yükseklik sürekliliğini koru.
-- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `patches` yeni yürünür alanları (merdiven altı, uzayan ön ve arka bahçe, eski çit, odunluk ve ağaç yerleri, sauna; `over` eski zeminin üstüne yeni döşeme yazar), `blocks` yeni engelleri tutar. Duvarın altı hiç açılmaz.
+- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `patches` yeni yürünür alanları (merdiven altı, uzayan ön ve arka bahçe, eski çit, odunluk ve ağaç yerleri, sauna; `over` eski zeminin üstüne yeni döşeme yazar), `blocks` yeni engelleri, `stairs` sıcak havuzun basamaklarını tutar. Duvarın altı hiç açılmaz.
 - Genişliği ve engelleri ancak küçük testlerle değiştir. Görsel kayıtla hareket kısıtı farklı şeylerdir. Modeli veya ufku düzeltme amacıyla sahne dışına taşıma.
 
 ## Dosya akışı

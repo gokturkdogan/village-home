@@ -34,19 +34,21 @@ export const patches: Patch[] = [
   { name: 'Ağaçların eski yeri', x: [864, 1620], y: [1032, 1256], z: -49 },
   { name: 'Ağaçların eski yeri, ev yanı', x: [1088, 1620], y: [992, 1032], z: -49 },
   // The deeper back garden, and what stood there: the fence and its hedge, the first sauna and
-  // the trees. The hot tub and the chairs around the fire keep their own closed ground.
+  // the trees. The chairs around the fire keep their own closed ground.
   { name: 'Uzayan arka bahçe', x: [-1432, 1812], y: [-1608, -692], z: -49 },
   { name: 'Sol arka köşe', x: [-1432, -932], y: [-1712, -1608], z: -49 },
   { name: 'Sağ arka köşe', x: [1692, 1812], y: [-1712, -1608], z: -49 },
   { name: 'Eski arka çit', x: [-1432, 1152], y: [-692, -600], z: -49 },
   { name: 'İlk saunanın yeri', x: [-932, -340], y: [-600, 20], z: -49 },
+  { name: 'İlk sıcak havuzun yeri', x: [-380, 32], y: [-600, -240], z: -49, over: true },
   { name: 'Ateş çukurunun arkası', x: [1504, 1812], y: [-692, -372], z: -49 },
   { name: 'Ateş çukurunun sağı', x: [1468, 1504], y: [-692, -372], z: -47 },
   { name: 'Ateş çukurunda koltuk arası', x: [1436, 1492], y: [-560, -516], z: -45, over: true },
-  { name: 'Sauna terası', x: [-684, -548], y: [-1588, -844], z: -33, over: true },
-  { name: 'Sauna içi', x: [-1084, -684], y: [-1572, -848], z: -33, over: true },
-  { name: 'Sauna odunluğunun taşı', x: [-1096, -684], y: [-828, -684], z: -45, over: true },
-  { name: 'Duş ızgarası', x: [-1060, -984], y: [-1216, -1140], z: -30, over: true },
+  { name: 'Sıcak havuz taşı', x: [-808, -336], y: [-1576, -1164], z: -47, over: true },
+  { name: 'Sauna terası', x: [-948, -812], y: [-1588, -844], z: -33, over: true },
+  { name: 'Sauna içi', x: [-1348, -948], y: [-1572, -848], z: -33, over: true },
+  { name: 'Sauna odunluğunun taşı', x: [-1360, -948], y: [-828, -684], z: -45, over: true },
+  { name: 'Duş ızgarası', x: [-1324, -1248], y: [-1216, -1140], z: -30, over: true },
 ]
 // Ground taken by what scripts/avlu.mjs adds or moves, with room for the visitor. Split logs,
 // the bone and the ball lie flat and can be stepped over.
@@ -78,27 +80,31 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Mavi lastik', at: [237, 1250], r: 82 },
   { name: 'Mercan lastik', at: [898, 1250], r: 82 },
   // The sauna. Its two doors are in src/gates.ts.
-  { name: 'Sauna arka duvarı', x: [-1118, -1068], y: [-1608, -812] },
-  { name: 'Sauna pencere duvarı', x: [-1118, -662], y: [-1608, -1558] },
-  { name: 'Sauna odunluk duvarı', x: [-1118, -662], y: [-862, -772] },
-  { name: 'Sauna ön camı', x: [-712, -662], y: [-1608, -1088] },
-  { name: 'Sauna soba duvarı', x: [-712, -662], y: [-1024, -812] },
-  { name: 'Sıcak oda duvarı', x: [-1118, -784], y: [-1268, -1222] },
-  { name: 'Sıcak oda köşesi', x: [-726, -662], y: [-1268, -1222] },
-  { name: 'Sauna basamakları', x: [-1118, -920], y: [-1608, -1222] },
-  { name: 'Su teknesi', x: [-920, -790], y: [-1608, -1518] },
-  { name: 'Sıcak taşlar', x: [-808, -662], y: [-1608, -1462] },
-  { name: 'Duş camı', x: [-976, -944], y: [-1268, -1100] },
-  { name: 'Duş yan camı', x: [-1118, -1034], y: [-1132, -1100] },
-  { name: 'Duş bataryası', x: [-1118, -1052], y: [-1268, -1100] },
-  { name: 'Bornozlar ve oturma yeri', x: [-1118, -1026], y: [-1120, -812] },
-  { name: 'Havlu rafları ve odunlar', x: [-1118, -780], y: [-892, -812] },
-  { name: 'Soba', x: [-800, -662], y: [-980, -812] },
-  { name: 'Odunluk rüzgârlığı', x: [-1118, -1080], y: [-812, -668] },
-  { name: 'Odunluk direği', at: [-683, -687], r: 22 },
-  { name: 'Odun kırma kütüğü', at: [-742, -612], r: 40 },
-  { name: 'Baltanın sapı', at: [-772, -576], r: 24 },
-  { name: 'Odun sehpası', x: [-988, -828], y: [-658, -570] },
+  { name: 'Sauna arka duvarı', x: [-1382, -1332], y: [-1608, -812] },
+  { name: 'Sauna pencere duvarı', x: [-1382, -926], y: [-1608, -1558] },
+  { name: 'Sauna odunluk duvarı', x: [-1382, -926], y: [-862, -772] },
+  { name: 'Sauna ön camı', x: [-976, -926], y: [-1608, -1088] },
+  { name: 'Sauna soba duvarı', x: [-976, -926], y: [-1024, -812] },
+  { name: 'Sıcak oda duvarı', x: [-1382, -1048], y: [-1268, -1222] },
+  { name: 'Sıcak oda köşesi', x: [-990, -926], y: [-1268, -1222] },
+  { name: 'Sauna basamakları', x: [-1382, -1184], y: [-1608, -1222] },
+  { name: 'Su teknesi', x: [-1184, -1054], y: [-1608, -1518] },
+  { name: 'Sıcak taşlar', x: [-1072, -926], y: [-1608, -1462] },
+  { name: 'Duş camı', x: [-1240, -1208], y: [-1268, -1100] },
+  { name: 'Duş yan camı', x: [-1382, -1298], y: [-1132, -1100] },
+  { name: 'Duş bataryası', x: [-1382, -1316], y: [-1268, -1100] },
+  { name: 'Bornozlar ve oturma yeri', x: [-1382, -1290], y: [-1120, -812] },
+  { name: 'Havlu rafları ve odunlar', x: [-1382, -1044], y: [-892, -812] },
+  { name: 'Soba', x: [-1064, -926], y: [-980, -812] },
+  { name: 'Odunluk rüzgârlığı', x: [-1382, -1344], y: [-812, -668] },
+  { name: 'Odunluk direği', at: [-947, -687], r: 22 },
+  { name: 'Odun kırma kütüğü', at: [-1006, -612], r: 40 },
+  { name: 'Baltanın sapı', at: [-1036, -576], r: 24 },
+  { name: 'Odun sehpası', x: [-1252, -1092], y: [-658, -570] },
+  // The hot tub in front of it. Its steps are laid below.
+  { name: 'Sıcak havuz', at: [-570, -1418], r: 132 },
+  { name: 'Sıcak havuz sobası', x: [-458, -362], y: [-1466, -1370] },
+  { name: 'Sıcak havuz odunları', x: [-450, -378], y: [-1554, -1466] },
   // The garage. The car stands where the old one did.
   { name: 'Süpürgeler', x: [-580, -566], y: [190, 252] },
   { name: 'Yıkama rafı', x: [-580, -562], y: [252, 404] },
@@ -129,6 +135,14 @@ export const blocks: (Box | Disc)[] = [
     ].map(([x, y]): Disc => ({ name: 'Bahçe yolu lambası', at: [x, y + shift], r: 18 })),
   ),
 ]
+// Round steps up to the rim of the hot tub, open toward the road and closed on both sides by
+// a rail: the radii between the treads from the top down, and the height of each tread.
+export const stairs = {
+  at: [-570, -1418],
+  half: Math.PI / 6,
+  r: [132, 146, 178, 210],
+  z: [18, -3, -25],
+}
 const bounds = (area: Box | Disc): Box =>
   'at' in area
     ? {
@@ -178,5 +192,17 @@ export function patch(source: Int16Array) {
     }
   for (const area of blocks)
     for (const layers of cells(area)) for (const k of layers) if (grid[k] < 0) grid[k] = -2000
+  const { at, half, r, z } = stairs
+  for (const layers of cells({ name: '', at: [at[0], at[1]], r: r[3] + 16 })) {
+    const cell = layers[0],
+      dx = (cell % COLUMNS) * 4 + WEST - at[0],
+      dy = Math.floor(cell / COLUMNS) * 4 + NORTH - at[1],
+      // How far the cell lies outside the nearer rail.
+      side = Math.abs(dx) * Math.cos(half) - dy * Math.sin(half)
+    const step = r.findIndex((v) => Math.hypot(dx, dy) <= v)
+    if (dy < 0 || side > 21 || (step < 0 && side < -14)) continue
+    for (const k of layers) grid[k] = -2000
+    if (step > 0 && side < -14) grid[cell] = z[step - 1]
+  }
   return grid
 }

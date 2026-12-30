@@ -260,13 +260,13 @@ export function logBay(s, small) {
 
 // The chopping place stands in the open, on bark. It is drawn in plain daylight like the one in
 // the front garden.
-export const CHOP = { block: [-742, -612], horse: [-908, -614] }
+export const CHOP = { block: [-1006, -612], horse: [-1172, -614] }
 export function chopping(lawnAt) {
   const s = new Shape(),
     [bx, by] = CHOP.block,
     [hx, hy] = CHOP.horse
   // Bark and chips that thin out into the lawn.
-  const middle = [-818, by],
+  const middle = [bx - 76, by],
     size = [186, 78],
     chips = s.part('Çim'),
     rings = 7,
@@ -319,14 +319,14 @@ export function chopping(lawnAt) {
     )
   }
   for (const [x, y, yaw, roll, tone] of [
-    [-790, -644, 0.4, 0.2, 1],
-    [-783, -576, -0.7, 2.6, 0.9],
-    [-806, -604, 1.9, 1.1, 1.05],
-    [-700, -566, 2.5, 0.3, 0.94],
-    [-690, -654, -0.3, 2.2, 1],
-    [-817, -568, 0.9, 0.5, 0.86],
+    [-48, -644, 0.4, 0.2, 1],
+    [-41, -576, -0.7, 2.6, 0.9],
+    [-64, -604, 1.9, 1.1, 1.05],
+    [42, -566, 2.5, 0.3, 0.94],
+    [52, -654, -0.3, 2.2, 1],
+    [-75, -568, 0.9, 0.5, 0.86],
   ])
-    billet(s, [x, y], GROUND + 0.9, { yaw, roll, tone })
+    billet(s, [bx + x, y], GROUND + 0.9, { yaw, roll, tone })
   // A sawhorse with a birch trunk, half cut through.
   const leg = (from, to) =>
     s.tube('Meşe', [from, to], 3, [150, 90, 44], { around: 4, uv: (a, b) => [a * 90, b * 4] })

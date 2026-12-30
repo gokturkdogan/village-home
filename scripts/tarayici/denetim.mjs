@@ -50,17 +50,17 @@ async function saunaWalk({ ok }) {
   await p.click('#start')
   await doorway(
     3,
-    [-590, -1054],
+    [-854, -1054],
     -90,
     'Sauna kapısını',
-    (x) => x < -660,
-    (x) => x < -760,
+    (x) => x < -924,
+    (x) => x < -1024,
     'kapi-3-kapali',
   )
   ok((await p.state()).place === 'Bahçe · Sauna dinlenme odası', 'ad: ' + (await p.state()).place)
   await doorway(
     4,
-    [-755, -1160],
+    [-1019, -1160],
     0,
     'Sıcak oda kapısını',
     (x, y) => y < -1220,
@@ -71,8 +71,8 @@ async function saunaWalk({ ok }) {
   if (photo) await p.photo('sauna-sicak-oda')
   // Back out through both open doors.
   for (const [x, y, yaw, axis, edge] of [
-    [-755, -1360, 180, 1, -1130],
-    [-860, -1054, 90, 0, -600],
+    [-1019, -1360, 180, 1, -1130],
+    [-1124, -1054, 90, 0, -864],
   ]) {
     await p.eval((x, y, yaw) => window.ev.walker.spawn(x, y, -33, yaw, -4), x, y, yaw)
     await p.key('down', 'KeyW')
@@ -682,22 +682,28 @@ const routes = {
     ],
     'Bahçe · Arka bahçe',
   ],
-  // The left half, behind the hot tub and the sauna and around to its terrace.
+  // The left half, behind the hot tub, up its steps, through the passage behind the sauna and
+  // around to its terrace.
   'tur-sauna': [
     {},
     [512, -300, -49],
     [
       [120, -1580],
-      [-480, -1580],
-      [-480, -480],
-      [-1380, -480],
-      [-1380, -1690],
+      [-760, -1580],
+      [-760, -1190],
+      [-570, -1190],
+      [-570, -1278],
+      [-570, -1130],
+      [-240, -1000],
+      [-240, -480],
+      [-1408, -480],
+      [-1408, -1690],
       [-1140, -1690],
-      [-1380, -1640],
-      [-1380, -480],
-      [-480, -480],
-      [-480, -1000],
-      [-600, -1054],
+      [-1408, -1640],
+      [-1408, -480],
+      [-744, -480],
+      [-744, -1000],
+      [-864, -1054],
     ],
     'Bahçe · Sauna',
   ],

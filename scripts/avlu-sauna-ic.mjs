@@ -392,7 +392,11 @@ export function stove(s, small) {
     if (k === 2) small.kit.rod('Renk', add(low, [0, 0, -8]), low, 2.8, [30, 20, 12], { around: 10 })
   })
 }
-function coal(kit, at, r, rand) {
+const GLOWING = [
+  [92, 12, 3],
+  [255, 128, 28],
+]
+export function coal(kit, at, r, rand, tones = GLOWING) {
   const part = new Kit()
   pebble(part, at, r, rand, [0, 0, 0])
   const from = part.part('Renk'),
@@ -403,7 +407,7 @@ function coal(kit, at, r, rand) {
     to.p.push(...from.p.slice(k * 3, k * 3 + 3))
     to.n.push(...from.n.slice(k * 3, k * 3 + 3))
     to.t.push(0, 0)
-    to.c.push(...lerp([92, 12, 3], [255, 128, 28], lit * (0.6 + rand() * 0.4)))
+    to.c.push(...lerp(...tones, lit * (0.6 + rand() * 0.4)))
     to.g.push(-1)
   })
   for (const k of from.i) to.i.push(k + first)

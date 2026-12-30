@@ -3,15 +3,19 @@
 // log bay, the changing room with stove and shower, the hot room. Its furniture is in
 // avlu-sauna-ic.mjs, the wood in avlu-sauna-odun.mjs, the light in avlu-sauna-isik.mjs.
 // Sizes are design centimetres: x right, y toward the road, z up. The building is drawn on a
-// plan of its own and then set AWAY centimetres further from the house, near the rear fence.
+// plan of its own and then set ASIDE centimetres toward the left wall, so that one person can
+// pass behind it, and AWAY centimetres from the house, near the rear fence. The hot tub in
+// avlu-havuz.mjs shares its lamps, its shadows and the grass around both.
 import { GROUND, SCALE, STEEL, add, paint, random } from './avlu-sekil.mjs'
 import { Kit, smooth, write } from './avlu-kati.mjs'
 import { AMBER, CANDLE, Glow, bake } from './avlu-sauna-isik.mjs'
 import { changing, hot, shower, stove } from './avlu-sauna-ic.mjs'
 import { logBay } from './avlu-sauna-odun.mjs'
+import { hottub } from './avlu-havuz.mjs'
 
-export const AWAY = 400
-const SET = [0, AWAY, 0]
+export const AWAY = 400,
+  ASIDE = 264
+const SET = [ASIDE, AWAY, 0]
 export const FLOOR = -33,
   CEILING = 199
 export const BODY = { x: [-1100, -680], y: [-1190, -430] },
@@ -489,7 +493,7 @@ function leaf(kind) {
 // The grass around the building in its new light. It fades out into the lawn as it was.
 function grass(light, lawnAt) {
   const kit = new Kit(),
-    x = [-1330, -390],
+    x = [-1330, 118],
     y = [-1390, -130],
     step = 21,
     [nx, ny] = [x, y].map(([a, b]) => Math.round((b - a) / step)),
@@ -504,7 +508,7 @@ function grass(light, lawnAt) {
   const up = [0, 0, 1],
     tints = rows.map((row) =>
       row.map((at) => {
-        const old = lawnAt(at[0], at[1] - AWAY)
+        const old = lawnAt(at[0] - ASIDE, at[1] - AWAY)
         if (built(at)) return old.map((v) => v * 0.2)
         const edge = Math.min(at[0] - x[0], x[1] - at[0], at[1] - y[0], y[1] - at[1]),
           keep = 1 - smooth(0, 110, edge),
@@ -517,7 +521,7 @@ function grass(light, lawnAt) {
   kit.skin('Çim', rows, (a, b) => tints[a][b], {
     out: () => up,
     gloss: -1,
-    uv: (p) => [p[0] * SCALE.Çim, (p[1] - AWAY) * SCALE.Çim],
+    uv: (p) => [(p[0] - ASIDE) * SCALE.Çim, (p[1] - AWAY) * SCALE.Çim],
   })
   return kit
 }
@@ -548,6 +552,13 @@ export function sauna(lawnAt) {
   changing(s, small)
   hot(s, small)
   logBay(s, small)
+  const tub = new Site(37),
+    extras = new Site(41)
+  for (const part of [tub, extras]) {
+    part.spots = s.spots
+    part.kit.solids = s.kit.solids
+  }
+  hottub(tub, extras)
   const light = new Glow({
     solids: s.kit.solids,
     spots: s.spots,
@@ -559,12 +570,14 @@ export function sauna(lawnAt) {
   const doors = Object.entries(DOORS).map(([kind, { node, at }]) => [
     node,
     bake(leaf(kind).kit, light, { origin: at }),
-    [at[0], at[1] - AWAY, at[2]],
+    [at[0] - ASIDE, at[1] - AWAY, at[2]],
   ])
   return {
     house: bake(s.kit, light, { origin: SET }),
     goods: bake(small.kit, light, { small: true, origin: SET }),
     lawn: bake(grass(light, lawnAt), light, { origin: SET }),
+    tub: bake(tub.kit, light, { origin: SET }),
+    extras: bake(extras.kit, light, { small: true, origin: SET }),
     doors,
   }
 }

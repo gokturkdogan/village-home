@@ -81,15 +81,15 @@ run(
     [1752, -800, -49],
     [120, -800, -49],
     [120, -1580, -49],
-    [-480, -1580, -49],
-    [-480, -480, -49],
-    [-1380, -480, -49],
-    [-1380, -1700, -49],
+    [-240, -1580, -49],
+    [-240, -480, -49],
+    [-1408, -480, -49],
+    [-1408, -1700, -49],
     [-1140, -1700, -49],
-    [-1380, -1700, -49],
-    [-1380, -480, -49],
-    [-480, -480, -49],
-    [-480, -760, -49],
+    [-1408, -1700, -49],
+    [-1408, -480, -49],
+    [-240, -480, -49],
+    [-240, -760, -49],
     [512, -760, -49],
     [512, -100, 0],
   ],
@@ -164,7 +164,8 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['ebeveyn banyosu camı', 870, 700, 306, 180, 'y', 712, 732],
     ['salon penceresi', 640, 60, 0, 0, 'y', 25, 45],
     ['çatı korkuluğu', 480, 400, 612, 180, 'y', 483, 503],
-    ['sıcak havuz basamağı', 60, -440, -49, -90, 'x', 6, 24],
+    ['sıcak havuzun fıçısı', -790, -1418, -47, 90, 'x', -715, -695],
+    ['sıcak havuzun sobası', -250, -1418, -49, -90, 'x', -368, -350],
     ['bahçe çiti', 492, -1365, -49, 0, 'y', -1627, -1607],
   ]) {
     const p = new Walk(grid)
@@ -174,6 +175,39 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     assert(p[axis] >= min && p[axis] <= max, name + ' ' + [p.x, p.y, p.z])
     assert(Math.abs(p.z - level) <= 5, name + ' yüksekliği ' + p.z)
   }
+})
+test('Sıcak havuzun basamakları çıkılır ve inilir, kenardan suya ve yandan korkuluğa geçilmez', () => {
+  const p = new Walk(grid)
+  for (const x of [-600, -570, -540]) {
+    p.spawn(x, -1140, -49, 0, 0)
+    const seen = []
+    for (let i = 0; i < 400; i++) {
+      hold(p, 1, false)
+      if (seen.at(-1) !== p.z) seen.push(p.z)
+    }
+    assert.deepEqual(seen, [-49, -47, -25, -3, 18], 'çıkış ' + x)
+    // The rim is 31 cm above the last tread and starts 119 cm from the middle.
+    assert(Math.hypot(p.x + 570, p.y + 1418) > 130, [p.x, p.y].join())
+    p.yaw = Math.PI
+    hold(p, 200, false)
+    assert(p.z === -49 && p.y > -1160, 'iniş ' + [p.x, p.y, p.z])
+  }
+  for (const way of [1, -1])
+    for (const y of [-1290, -1260, -1235]) {
+      p.spawn(-570 - way * 190, y, -47, way * 90, 0)
+      hold(p, 120)
+      assert(p.z === -47 && (p.x + 570) * way < -90, 'yandan ' + [way, y, p.x, p.y, p.z])
+    }
+})
+test('Saunanın arkasındaki geçitten bir kişi iki yönde yürür', () => {
+  const p = new Walk(grid)
+  for (const way of [1, -1])
+    for (const drift of [-0.3, 0, 0.3]) {
+      p.spawn(-1408, way > 0 ? -620 : -1680, -49)
+      p.yaw = (way > 0 ? 0 : Math.PI) + drift
+      hold(p, 260, false)
+      assert(way > 0 ? p.y < -1610 : p.y > -680, [way, drift, p.x, p.y].join())
+    }
 })
 test('11 kapıdan pervazlara çapraz yürüyerek iki yönde geçilir', () => {
   for (const [name, x, y, z, axis] of [

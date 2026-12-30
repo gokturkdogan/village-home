@@ -83,7 +83,8 @@ export class Glow {
 }
 
 // Final colours of a kit as the plain parts scripts/avlu.mjs writes. A negative gloss keeps the
-// colour as it is, for lamps, flames and glass. `origin` moves a turning part to its hinge.
+// colour as it is, for lamps, flames and glass. On glass -1 is the full strength of the sheet
+// and -0.2 a fifth of it. `origin` moves a turning part to its hinge.
 export function bake(kit, light, { small = false, origin = [0, 0, 0] } = {}) {
   const parts = new Map()
   for (const [material, { p, n, t, c, g, i }] of kit.parts) {
@@ -98,7 +99,7 @@ export function bake(kit, light, { small = false, origin = [0, 0, 0] } = {}) {
         colour = colour.map((v, q) => (v + 70 * g[k]) * reach[q])
       }
       for (let q = 0; q < 3; q++) colours[k * 4 + q] = clamp(Math.round(colour[q]), 0, 255)
-      colours[k * 4 + 3] = 255
+      colours[k * 4 + 3] = material === 'Cam' && g[k] < 0 ? Math.round(Math.min(1, -g[k]) * 255) : 255
     }
     parts.set(material, { p: p.map((v, k) => v - origin[k % 3]), t, c: colours, i })
   }

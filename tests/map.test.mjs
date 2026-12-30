@@ -6,7 +6,7 @@ import jpeg from 'jpeg-js'
 import { Box3, Raycaster, Vector3, PerspectiveCamera } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Walk, stops } from '../src/world.ts'
-import { patch, patches } from '../src/nav-patches.ts'
+import { patch, patches, stairs } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
 import { SOURCE, build } from '../scripts/avlu.mjs'
 const input = readFileSync('assets/Dag-Evi-2.glb')
@@ -17,13 +17,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '553c7da48456cbc381978c17aac96cc31d120f8025190b40592b6de7d2f5cf98')
+  assert.equal(lock.model.sha256, '6967204e1c99cf04b244a8ae9b6c8ce13518d1cc59a63df6bdb71b89d8bc269a')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 36)
-  assert.equal(json.nodes.length, 37)
+  assert.equal(json.meshes.length, 38)
+  assert.equal(json.nodes.length, 39)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -126,8 +126,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 166)
-  assert.equal(triangles, 1236601)
+  assert.equal(primitives, 174)
+  assert.equal(triangles, 1287172)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -224,6 +224,9 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Sauna', 1.3, -0.28],
     ['Sauna eşyaları', 1.3, -0.28],
     ['Odun kırma yeri'],
+    // Its steps are meant to be walked on and are measured below.
+    ['Sıcak havuz', 1.5],
+    ['Sıcak havuz eşyaları', 1.5],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0
@@ -235,10 +238,30 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
         if (solid.y < low || solid.y > high) continue
         points++
         const [x, y] = [solid.x * 100 + 470, solid.z * 100 + 425]
+        if (y > stairs.at[1] && Math.hypot(x - stairs.at[0], y - stairs.at[1]) < 214) continue
         assert.equal(w.ground(x, y, -49), -2000, name + ' yürünen yerde ' + [x, y, solid.y * 100])
       }
     })
     assert(points > 500, name)
+  }
+  // The steps of the hot tub: the treads of the model and those of the walk grid, up to its rim.
+  stairs.z.forEach((z, k) => {
+    for (const a of [-0.38, 0, 0.38])
+      for (const r of [stairs.r[k] + 5, stairs.r[k + 1] - 5]) {
+        const [x, y] = [stairs.at[0] + r * Math.sin(a), stairs.at[1] + r * Math.cos(a)]
+        ray.set(new Vector3((x - 470) / 100, 1.5, (y - 425) / 100), new Vector3(0, -1, 0))
+        const tread = 150 - ray.intersectObject(gltf.scene, true)[0].distance * 100
+        assert(Math.abs(tread - z) < 1.5, 'basamak ' + [k, a, r, tread])
+        assert.equal(w.ground(x, y, z), z, 'basamak zemini ' + [k, a, r])
+      }
+  })
+  // Between the sauna and the garden wall behind it there is room for one person.
+  for (const y of [-1560, -1400, -1200, -1000, -860]) {
+    const gap = [-1, 1].reduce((sum, way) => {
+      ray.set(new Vector3((-1407 - 470) / 100, 0, (y - 425) / 100), new Vector3(way, 0, 0))
+      return sum + ray.intersectObject(gltf.scene, true)[0].distance * 100
+    }, 0)
+    assert(gap > 75 && gap < 95, 'sauna arkası ' + [y, gap])
   }
   // Every opened area needs a real floor at its height and standing headroom.
   for (const { name, x, y, z } of patches)
