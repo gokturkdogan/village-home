@@ -1,13 +1,16 @@
 // Browser regression checks on the production build. One line per group, details only on failure.
 import { spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { openBrowser, wait } from './surucu.mjs'
 
 const args = process.argv.slice(2),
   photo = args.includes('--foto'),
+  remote = args.find((a) => a.startsWith('--adres='))?.slice(8),
   chosen = args.filter((a) => !a.startsWith('--')),
   port = Number(process.env.PORT) || 4197,
-  url = `http://127.0.0.1:${port}/`
+  url = remote ? new URL('/', remote).href : `http://127.0.0.1:${port}/`
 const phone = { size: [390, 844], phone: true, safe: [47, 0, 34, 0] },
   wide = { size: [844, 390], phone: true, safe: [0, 47, 21, 47] }
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -562,6 +565,83 @@ for (const [name, [device, from, path, end]] of Object.entries(routes))
     return p
   }
 
+// A deployed address against the local build of the same source: --adres=https://...
+if (remote)
+  groups.yayin = async ({ ok, note }) => {
+    const types = {
+      html: 'text/html',
+      js: 'javascript',
+      css: 'text/css',
+      woff2: 'font/woff2',
+      svg: 'image/svg+xml',
+      jpg: 'image/jpeg',
+      bin: 'application/octet-stream',
+      txt: 'text/plain',
+    }
+    const get = async (path) => {
+      const r = await fetch(url + path, { redirect: 'manual' })
+      return { r, body: Buffer.from(await r.arrayBuffer()), type: r.headers.get('content-type') ?? '' }
+    }
+    ok(/^https:|^http:\/\/127\.0\.0\.1/.test(url), 'HTTPS değil')
+    const home = await get('')
+    if (home.r.status !== 200)
+      return ok(false, `ana sayfa HTTP ${home.r.status}. 401 veya 30x ise önizleme oturum istiyor`)
+    for (const [name, want] of [
+      ['x-content-type-options', 'nosniff'],
+      ['referrer-policy', 'same-origin'],
+      ['x-robots-tag', 'noindex, nofollow'],
+    ])
+      ok(home.r.headers.get(name) === want, `${name}: ${home.r.headers.get(name)}`)
+    const lock = Object.values(JSON.parse(readFileSync('world.lock.json', 'utf8')))
+    const files = readdirSync('dist', { recursive: true })
+      .map((f) => f.replaceAll('\\', '/'))
+      .filter((f) => statSync('dist/' + f).isFile() && f !== 'index.html')
+    await Promise.all(
+      files.map(async (f) => {
+        const { r, body, type } = await get(f),
+          asset = lock.find((a) => f === 'world/' + a.packed)
+        ok(
+          r.status === 200 && type.includes(types[f.split('.').pop()]),
+          `${f}: HTTP ${r.status} ${type}`,
+        )
+        if (!asset) return ok(body.equals(readFileSync('dist/' + f)), f + ' yerel derlemeden farklı')
+        // Another processor may pack the same bytes differently, so compare them unpacked.
+        const raw = body[0] === 31 ? gunzipSync(body) : body
+        ok(
+          raw.length === asset.bytes && createHash('sha256').update(raw).digest('hex') === asset.sha256,
+          asset.source + ' kaynakla aynı değil',
+        )
+        ok(Number(r.headers.get('content-length')) === body.length, f + ' boyutu bildirilmiyor')
+        ok(/immutable/.test(r.headers.get('cache-control')), f + ' uzun süre saklanmıyor')
+      }),
+    )
+    for (const path of ['world/ev-yok.bin', 'assets/Dag-Evi.glb', 'package.json', '.env'])
+      ok((await get(path)).r.status === 404, path + ' 404 vermiyor')
+    const p = await browser.page({ disk: true }),
+      loads = () =>
+        p.eval(() =>
+          performance
+            .getEntriesByType('resource')
+            .filter((e) => e.name.includes('/world/'))
+            .map((e) => e.transferSize),
+        ),
+      first = await loads()
+    ok(first.length === 3 && first.every(Boolean), 'ilk yükleme ' + first)
+    // Vercel adds its own toolbar to previews.
+    const outside = p.requests.filter((r) => !r.startsWith(url) && !/^(data|blob):/.test(r)),
+      other = outside.filter((r) => !r.startsWith('https://vercel.live/'))
+    ok(!other.length, 'dış istek ' + other)
+    if (outside.length > other.length) note('Vercel araç çubuğu var')
+    await p.cdp('Page.navigate', { url: 'about:blank' })
+    await p.open()
+    ok(await p.menu(), 'ikinci yükleme açılmadı')
+    const second = await loads()
+    ok(second.length === 3 && !second.some(Boolean), 'ikinci yükleme ağdan indi ' + second)
+    note(files.length + 1 + ' dosya')
+    return p
+  }
+
+if (remote && !chosen.length) chosen.push('yayin', 'tur')
 const names = Object.keys(groups).filter((g) => !chosen.length || chosen.some((c) => g.startsWith(c)))
 if (!names.length) throw new Error('Grup yok. Seçenekler: ' + Object.keys(groups).join(' '))
 const newest = (dir) => Math.max(...readdirSync(dir).map((f) => statSync(dir + '/' + f).mtimeMs))
@@ -571,14 +651,16 @@ if (
 )
   throw new Error('dist eksik veya kaynaktan eski. Önce npm run ozet çalıştır.')
 
-const server = spawn(
-  process.execPath,
-  ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort'],
-  { stdio: 'ignore' },
-)
+const server =
+  !remote &&
+  spawn(
+    process.execPath,
+    ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort'],
+    { stdio: 'ignore' },
+  )
 let failures = 0
 try {
-  for (let i = 0; !(await fetch(url).catch(() => null)); i++) {
+  for (let i = 0; server && !(await fetch(url).catch(() => null)); i++) {
     if (i > 60 || server.exitCode !== null) throw new Error('Önizleme sunucusu açılmadı, port ' + port)
     await wait(100)
   }
@@ -608,7 +690,7 @@ try {
   await Promise.all(names.filter((n) => n.startsWith('tur')).map(run))
 } finally {
   await browser?.close()
-  server.kill()
+  if (server) server.kill()
 }
 console.log(
   failures ? failures + ' sorun' : 'hepsi geçti' + (photo ? ' · görüntüler artifacts/foto' : ''),

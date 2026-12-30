@@ -20,7 +20,7 @@
 1. Temiz kopyada `npm ci` ve `npm run check` çalıştır. `npm run preview` yalnız yerel testtir.
 2. Kullanıcı Vercel'e yükleme istediğinde doğru hesap / takımı belirle. Git entegrasyonunda depo kökünü seç. Aktivasyonun varsayılan üretim dalını otomatik yayımlayabileceğini hesaba kat. Sadece önizleme isteniyorsa canlıya geçmeyecek bir iş akışı kullan.
 3. Alternatif CLI yolunda, kullanıcı oturumunda `vercel link` ile doğru projeyi seç. `vercel deploy` ile önizleme oluştur. Proje bağlantısı, önizleme ve üretim işlemlerini birbirine karıştırma. Proje ayarlarını önce oku. Kimlik bilgilerini kod veya rapor içine koyma.
-4. `dist/world` içeriğiyle gerçek yanıtları karşılaştır. `.bin` ham uygulama verisidir. Sunucunun manuel Content-Encoding başlığı eklemesi gerekmez. `.jpg` ufuk dokusudur. Temiz sayfa, ikinci yükleme, yenileme, giriş, sahanlık ve iki çatı odasını test et.
+4. `dist/world` içeriğiyle gerçek yanıtları karşılaştır. `.bin` ham uygulama verisidir. Sunucunun manuel Content-Encoding başlığı eklemesi gerekmez. `.jpg` ufuk dokusudur. `npm run tarayici -- --adres=https://…` bu karşılaştırmayı ve beş rotayı yapar. Temiz sayfa, ikinci yükleme, yenileme, giriş, sahanlık ve iki çatı odasını test et.
 5. Kullanıcı açıkça canlı yayın istediğinde doğrulanan dağıtımı yükselt veya eşdeğer onaylı dağıtım yolunu seç. CLI ile `vercel deploy --prod` doğrudan canlıya çıkar. Önceki kararlı sürümün kimliğini sakla. Bir hata olursa projenin Deployments ekranından geri alınacak sürümü belirle. Dönüşten sonra modeli ve rotayı tekrar doğrula.
 
 ## Görünürlük

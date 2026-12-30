@@ -66,7 +66,8 @@ export async function openBrowser(url, flags = []) {
 
   // size: [width, height]. phone: touch and mobile viewport. safe: [top, right, bottom, left].
   // routes: [[part of the address, 'fail' | status | Buffer]] simulates broken downloads.
-  // go: false leaves the page unopened.
+  // go: false leaves the page unopened. disk: true uses the profile's disk cache. The usual
+  // separate session caches in memory only, where Chrome does not keep a file as big as the model.
   async function page({
     size = [1366, 768],
     phone = false,
@@ -75,8 +76,9 @@ export async function openBrowser(url, flags = []) {
     init,
     slow,
     go = true,
+    disk = false,
   } = {}) {
-    const { browserContextId } = await send('Target.createBrowserContext')
+    const { browserContextId } = disk ? {} : await send('Target.createBrowserContext')
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
     const cdp = (method, params) => send(method, params, sessionId)
@@ -163,7 +165,9 @@ export async function openBrowser(url, flags = []) {
         if (await p.eval(fn, ...args)) return true
       return false
     }
-    p.menu = () => p.until(() => document.body?.dataset.state === 'menu')
+    // A deployed copy downloads the model over the real network.
+    const patience = url.startsWith('http://127.0.0.1') ? 9000 : 60000
+    p.menu = () => p.until(() => document.body?.dataset.state === 'menu', [], patience)
     p.open = () => cdp('Page.navigate', { url })
     p.center = (sel) =>
       p.eval((s) => {
@@ -260,7 +264,11 @@ export async function openBrowser(url, flags = []) {
     }
     p.close = async () => {
       pages.delete(sessionId)
-      await send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
+      await (
+        disk
+          ? send('Target.closeTarget', { targetId })
+          : send('Target.disposeBrowserContext', { browserContextId })
+      ).catch(() => {})
     }
     if (go) {
       await p.open()

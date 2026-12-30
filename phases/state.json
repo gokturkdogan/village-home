@@ -10,7 +10,7 @@
     {"id":"06","file":"06-fotograf.md","name":"İsteğe bağlı fotoğraf avı","status":"optional","optional":true},
     {"id":"07","file":"07-performans.md","name":"Performans ve yükleme","status":"partial","date":"2026-12-30","report":"reports/07.md","result":"35/35 test geçti. Paket inerken açılıyor, yavaş işlemcide kontrol 1,24 yerine 0,69 saniyede açılıyor. M4 Pro üzerinde yürüyüş 60 FPS. Gerçek telefonda FPS ölçülmedi."},
     {"id":"08","file":"08-kabul.md","name":"Kabul ve regresyon","status":"partial","date":"2026-12-30","report":"reports/08.md","result":"36/36 test geçti. Temiz kopyalar aynı çıktıyı verdi, Chrome ve Edge'de 12 grup geçti, WebKit'te temel gezinti doğru. Yayına yabancı dosya sızması kapatıldı. Gerçek telefon ve Safari uygulaması denenmedi."},
-    {"id":"09","file":"09-vercel-preview.md","name":"Vercel önizleme","status":"pending"},
+    {"id":"09","file":"09-vercel-preview.md","name":"Vercel önizleme","status":"partial","date":"2026-12-30","report":"reports/09.md","result":"Canlı adres Chrome, Edge ve WebKit ile açıldı, model kaynakla aynı, beş rota geçti. Yayında yükleme yüzdesi görünmüyor. Önizleme kullanıcı kararıyla atlandı, gerçek telefon denenmedi."},
     {"id":"10","file":"10-vercel-production.md","name":"Vercel canlı sürüm ve geri dönüş","status":"pending"}
   ]
 }

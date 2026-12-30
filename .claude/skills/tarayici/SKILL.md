@@ -15,6 +15,9 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `yukleme` | 8 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
 | `tur-*` | Beş yürüyüş rotası, dururken çizimin bitmesi |
+| `yayin` | Yalnız `--adres=https://…` ile. Yayındaki dosyalar, türler, başlıklar, 404, tek model isteği, ikinci yüklemede önbellek |
+
+`npm run tarayici -- --adres=https://…` yayındaki kopyada `yayin` ve `tur-*` gruplarını koşar. `dist` aynı kaynaktan derlenmiş olmalı.
 
 `--foto` görüntüleri `artifacts/foto/` altına küçük yazar. Yalnız değişen ekranın bir iki görüntüsüne bak.
 
