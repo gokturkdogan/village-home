@@ -15,31 +15,49 @@ export const patches: Patch[] = [
   { name: 'Araç kapısı önü', x: [-612, -180], y: [1652, 1852], z: -46 },
   { name: 'Ön bahçe', x: [-932, 1812], y: [1524, 1588], z: -49 },
   { name: 'Duvar dışı', x: [-932, 1812], y: [1652, 1852], z: -49 },
-  // Where the old fence and the unturned wood store stood.
+  // Where the old fence, the wood store and the three trees stood.
   { name: 'Eski çit hattı', x: [-24, 1492], y: [1304, 1356], z: -49 },
-  { name: 'Odunluğun solu', x: [1308, 1376], y: [692, 916], z: -49 },
-  { name: 'Odunluğun sağı', x: [1608, 1676], y: [692, 916], z: -49 },
+  { name: 'Odunluğun eski yeri', x: [1308, 1596], y: [692, 916], z: -49 },
+  { name: 'Ağaçların eski yeri', x: [864, 1620], y: [1032, 1256], z: -49 },
+  { name: 'Ağaçların eski yeri, ev yanı', x: [1088, 1620], y: [992, 1032], z: -49 },
 ]
-// Ground taken by what was added: the turned wood store and four path lamps.
-export const blocks: Omit<Patch, 'z'>[] = [
-  { name: 'Odunluk', x: [1380, 1604], y: [628, 980] },
+// Ground taken by what scripts/avlu.mjs adds or moves, with room for the visitor. Split logs,
+// the bone and the ball lie flat and can be stepped over.
+type Box = { name: string; x: [number, number]; y: [number, number] }
+type Disc = { name: string; at: [number, number]; r: number }
+export const blocks: (Box | Disc)[] = [
+  { name: 'Odunluk', x: [1600, 1824], y: [628, 980] },
+  { name: 'Kütük', at: [1478, 800], r: 40 },
+  { name: 'Balta sapı', at: [1448, 836], r: 24 },
+  { name: 'Odun sepeti', at: [1528, 918], r: 46 },
+  { name: 'Çıra bölmesi', x: [1612, 1824], y: [492, 628] },
+  { name: 'Köpek kulübesi', x: [1660, 1824], y: [1271, 1419] },
+  { name: 'Mama kapları', x: [1622, 1678], y: [1241, 1329] },
+  { name: 'Mavi lastik', at: [237, 1250], r: 82 },
+  { name: 'Mercan lastik', at: [898, 1250], r: 82 },
+  ...[1007, 1175, 1482].map((x): Disc => ({ name: 'Ağaç', at: [x, 1489], r: 116 })),
   ...[472, 666].flatMap((x) =>
-    [1351, 1486].map(
-      (y): Omit<Patch, 'z'> => ({
-        name: 'Yol lambası',
-        x: [x - 16, x + 16],
-        y: [y - 16, y + 16],
-      }),
-    ),
+    [1351, 1486].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
   ),
 ]
+const bounds = (area: Box | Disc): Box =>
+  'at' in area
+    ? {
+        name: area.name,
+        x: [area.at[0] - area.r, area.at[0] + area.r],
+        y: [area.at[1] - area.r, area.at[1] + area.r],
+      }
+    : area
 const COLUMNS = 720,
   OLD = COLUMNS * 600
 export const ROWS = 680
 const LAYER = COLUMNS * ROWS
-const cells = function* ({ x, y }: Omit<Patch, 'z'>) {
+const cells = function* (area: Box | Disc) {
+  const { x, y } = bounds(area)
   for (let j = Math.ceil((y[0] + 800) / 4); j * 4 - 800 <= y[1]; j++)
     for (let i = Math.ceil((x[0] + 1000) / 4); i * 4 - 1000 <= x[1]; i++) {
+      if ('at' in area && Math.hypot(i * 4 - 1000 - area.at[0], j * 4 - 800 - area.at[1]) > area.r)
+        continue
       const cell = i + j * COLUMNS
       yield [cell, cell + LAYER, cell + 2 * LAYER]
     }

@@ -1,113 +1,31 @@
 // Builds assets/Dag-Evi-2.glb from the original model: the longer front garden, its wall,
-// both gates and the turned wood store. The original file is only read. Everything that is
+// both gates, the turned wood store, the moved trees and the garden things. The original
+// file is only read. Everything that is
 // not named here keeps its bytes. Run: npm run model. Then update world.lock.json by hand.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
+import { Shape, GROUND, SCALE, OAK, RAIL, STONE, CAP, STEEL } from './avlu-sekil.mjs'
+import { lantern, wallLamp } from './avlu-lamba.mjs'
+import { furnish } from './avlu-esya.mjs'
 
 export const SOURCE = 'assets/Dag-Evi.glb',
   TARGET = 'assets/Dag-Evi-2.glb'
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 // All sizes are design centimetres: x right, y toward the road, z up. See docs/HARITA.md.
-const GROUND = -49,
-  FRONT = 1620,
+const FRONT = 1620,
   BACK = -742,
   LEFT = -964,
-  RIGHT = 1844
+  RIGHT = 1844,
+  STORE = [1712, 804], // middle of the wood store
+  TREES = 392 // how far the trees move toward the front wall
 const PATH = [500, 635], // opening between the garden gate pillars
   DRIVE = [-615, -177] // opening between the car gate pillars
 
-// Texture repeats per centimetre, as measured on the original surfaces.
-const SCALE = { Meşe: 0.00719, 'Kaba taş': 0.00532, 'Avlu yolu': 0.003056, Çim: 1 / 298, Sıva: 0.004 }
-const OAK = [152, 88, 38],
-  RAIL = [44, 15, 5],
-  STONE = [142, 130, 120],
-  CAP = [112, 102, 92],
-  STEEL = [9, 9, 10]
-// Baked daylight by face direction, taken from the original fence posts.
-const LIGHT = { '+x': 0.73, '-x': 0.8, '+y': 0.84, '-y': 0.74, '+z': 1, '-z': 0.14 }
-
-class Shape {
-  parts = new Map()
-  part(material) {
-    if (!this.parts.has(material)) this.parts.set(material, { p: [], t: [], c: [], i: [] })
-    return this.parts.get(material)
-  }
-  // Corners run around the face. Rows split it so the shade near the ground can fade.
-  face(material, corners, uv, colour) {
-    const { p, t, c, i } = this.part(material),
-      n = p.length / 3
-    corners.forEach((v, k) => {
-      p.push(...v)
-      t.push(...uv(v))
-      c.push(...colour(v), 255)
-      if (k > 1) i.push(n, n + k, n + k - 1)
-    })
-  }
-  box(
-    material,
-    [x0, x1],
-    [y0, y1],
-    [z0, z1],
-    tint,
-    { grain = 'z', fade = 70, origin = [0, 0, 0] } = {},
-  ) {
-    const s = SCALE[material] ?? 0.005,
-      at = (v) => v.map((n, k) => n + origin[k])
-    const shade = (dir) => (v) => {
-      const h = Math.min(1, Math.max(0, (v[2] + origin[2] - GROUND) / fade))
-      const k = LIGHT[dir] * (dir === '+z' ? 1 : 0.52 + 0.48 * h ** 0.7)
-      return tint.map((n) => Math.round(n * k))
-    }
-    // The grain of the oak texture runs along u. Stone starts at the foot of the wall, so the
-    // edge of its picture stays out of sight.
-    const uv = (dir) => (v) => {
-      const [x, y, height] = at(v),
-        z = material === 'Kaba taş' ? height + 54 : height
-      const flat = dir[1] === 'z' ? [x, y] : [dir[1] === 'x' ? y : x, -z]
-      if (material !== 'Meşe') return [flat[0] * s, flat[1] * s]
-      const long = { x, y, z: -z }[grain],
-        side = grain === 'z' ? (dir[1] === 'x' ? y : x) : dir[1] === 'z' ? (grain === 'x' ? y : x) : -z
-      return [long * s, side * s]
-    }
-    const rows = [z0]
-    for (const step of [8, 22, 45]) if (z0 < 0 && z0 + step < z1 - 4) rows.push(z0 + step)
-    rows.push(z1)
-    for (let r = 1; r < rows.length; r++) {
-      const a = rows[r - 1],
-        b = rows[r]
-      const side = (dir, p, q) =>
-        this.face(
-          material,
-          [
-            [...p, a],
-            [...q, a],
-            [...q, b],
-            [...p, b],
-          ],
-          uv(dir),
-          shade(dir),
-        )
-      side('+y', [x0, y1], [x1, y1])
-      side('+x', [x1, y1], [x1, y0])
-      side('-y', [x1, y0], [x0, y0])
-      side('-x', [x0, y0], [x0, y1])
-    }
-    const lid = (z, order) => order.map(([x, y]) => [x, y, z])
-    const ring = [
-      [x0, y1],
-      [x1, y1],
-      [x1, y0],
-      [x0, y0],
-    ]
-    this.face(material, lid(z1, ring), uv('+z'), shade('+z'))
-    this.face(material, lid(z0, ring.toReversed()), uv('-z'), shade('-z'))
-  }
-}
-
-// A low stone wall with the original fence on top: oak posts and two dark rails.
+// A low stone wall with the original fence on top: oak posts and two dark rails. Returns the
+// middle of each stretch between posts.
 function wall(s, axis, from, to, line) {
   const box = (material, along, across, z, tint, options) =>
     axis === 'x'
@@ -121,6 +39,7 @@ function wall(s, axis, from, to, line) {
     const c = from + ((to - from) * i) / count
     box('Meşe', [c - 5.5, c + 5.5], 6, [9, 72], OAK)
   }
+  return Array.from({ length: count }, (_, i) => from + ((to - from) * (i + 0.5)) / count)
 }
 function pillar(s, x, y, half, top) {
   s.box('Kaba taş', [x - half, x + half], [y - half, y + half], [-54, top], STONE)
@@ -220,24 +139,105 @@ export function build(input) {
     part.index.a.count = part.triangles.length * 3
   }
 
-  // 2. The wood store turns a quarter about its own centre. Its open side faces the house.
+  // Connected pieces near a place, as sets of points with their bounds.
+  const pieces = (part, low, high) => {
+    const found = inside(part, low, high),
+      root = new Map(),
+      find = (k) => {
+        while (root.get(k) !== k) k = root.get(k)
+        return k
+      },
+      key = (i) => part.at[i].map((v) => Math.round(v * 20)).join()
+    for (const t of found) {
+      const keys = t.map(key)
+      for (const k of keys) if (!root.has(k)) root.set(k, k)
+      for (const k of keys) root.set(find(k), find(keys[0]))
+    }
+    const out = new Map()
+    for (const t of found) {
+      const k = find(key(t[0]))
+      if (!out.has(k)) out.set(k, { triangles: [], low: [1e9, 1e9, 1e9], high: [-1e9, -1e9, -1e9] })
+      const piece = out.get(k)
+      piece.triangles.push(t)
+      for (const i of t)
+        part.at[i].forEach((v, n) => {
+          piece.low[n] = Math.min(piece.low[n], v)
+          piece.high[n] = Math.max(piece.high[n], v)
+        })
+    }
+    return [...out.values()]
+  }
+  const move = (part, triangles, to) => {
+    for (const i of new Set(triangles.flat())) part.position.set(i, world(to(part.at[i])))
+  }
+
+  // 2. The wood store turns a quarter, so its open side faces the house, and stands back
+  // against the right wall.
   let turned = 0
   for (const name of ['Meşe', 'Avlu yolu', 'Kiremit']) {
     const part = parts[name],
       found = inside(part, [1318, 703, -50], [1665, 905, 190])
     turned += found.length
-    for (const i of new Set(found.flat())) {
-      const [x, y, z] = part.at[i]
-      part.position.set(i, world([1491 - (y - 804), 804 + (x - 1491), z]))
-    }
-    const all = Array.from({ length: part.at.length }, (_, i) => part.position.get(i))
-    part.position.a.min = [0, 1, 2].map((k) => all.reduce((m, v) => Math.min(m, v[k]), Infinity))
-    part.position.a.max = [0, 1, 2].map((k) => all.reduce((m, v) => Math.max(m, v[k]), -Infinity))
+    move(part, found, ([x, y, z]) => [STORE[0] - (y - 804), STORE[1] + (x - 1491), z])
   }
   assert.equal(turned, 8092 + 820 + 2010, 'odunluk üçgenleri')
 
+  // 3. The three trees right of the entrance move to the front wall with the flowers at
+  // their feet. The bushes along the house reach between the branches and stay.
+  let grown = 0
+  const near = [
+    [820, 880, -50],
+    [1660, 1320, 320],
+  ]
+  for (const [name, belongs] of [
+    ['Meşe', ({ low }) => low[1] > 940],
+    ['Renk', ({ low, high }) => low[2] >= 40 || (low[1] + high[1]) / 2 > 1040],
+  ])
+    for (const piece of pieces(parts[name], ...near)) {
+      if (!belongs(piece) || (piece.low[1] + piece.high[1]) / 2 < 900) continue
+      grown++
+      move(parts[name], piece.triangles, ([x, y, z]) => [x, y + TREES, z])
+    }
+  assert.equal(grown, 45 + 2907, 'ağaç parçaları')
+  for (const name of ['Renk', 'Meşe', 'Avlu yolu', 'Kiremit']) {
+    const { position } = parts[name],
+      all = Array.from({ length: position.a.count }, (_, i) => position.get(i))
+    for (const [edge, f] of [
+      ['min', Math.min],
+      ['max', Math.max],
+    ])
+      position.a[edge] = [0, 1, 2].map((k) => all.reduce((m, v) => f(m, v[k]), all[0][k]))
+  }
+
+  // 4. The lawn keeps soft shade where trees and store stood. Swap it with their new places.
+  const lawn = parts['Çim'],
+    lawnColour = open(lawn.p.attributes.COLOR_0),
+    turf = (x, y) =>
+      lawn.at.findIndex((v) => Math.hypot(v[0] - x, v[1] - y) < 1 && Math.abs(v[2] - GROUND) < 0.01)
+  for (const x of [1185, 1520]) {
+    const [old, fresh] = [turf(x, 1075), turf(x, 1487.5)],
+      [a, b] = [lawnColour.get(old), lawnColour.get(fresh)]
+    lawnColour.set(old, b)
+    lawnColour.set(fresh, a)
+  }
+  for (const y of [662.5, 868.75]) lawnColour.set(turf(1520, y), lawnColour.get(turf(1185, y)))
+  const lawnAt = (x, y) => {
+    for (const t of lawn.triangles) {
+      const [a, b, c] = t.map((i) => lawn.at[i])
+      if (Math.abs(a[2] - GROUND) + Math.abs(b[2] - GROUND) + Math.abs(c[2] - GROUND) > 0.01) continue
+      const area = (p, q, w, v) => (q[0] - p[0]) * (v - p[1]) - (w - p[0]) * (q[1] - p[1]),
+        whole = area(a, b, c[0], c[1])
+      if (Math.abs(whole) < 1) continue
+      const k = [area(b, c, x, y), area(c, a, x, y), area(a, b, x, y)].map((v) => v / whole)
+      if (k.some((v) => v < -1e-6)) continue
+      const colours = t.map((i) => lawnColour.get(i))
+      return [0, 1, 2].map((n) => colours.reduce((sum, v, i) => sum + v[n] * k[i], 0))
+    }
+    throw new Error('Çim bulunamadı ' + [x, y])
+  }
+
   const s = new Shape()
-  // 3. The path, its lamps and the drive carry on to the new gates and just past them.
+  // 5. The path, its lamps and the drive carry on to the new gates and just past them.
   const copy = (name, low, high, shift) => {
     const part = parts[name],
       out = s.part(name),
@@ -264,9 +264,7 @@ export function build(input) {
   copy('Renk', [466, 1075, -50], [672, 1222, 14], 270)
   s.box('Avlu yolu', DRIVE, [1457.5, 1880], [-49, -46], [175, 170, 170], { fade: 1 })
 
-  // 4. Grass beyond the old edge, in the colours of that edge.
-  const lawn = parts['Çim'],
-    lawnColour = open(lawn.p.attributes.COLOR_0)
+  // 6. Grass beyond the old edge, in the colours of that edge.
   const edge = new Map()
   lawn.at.forEach(([x, y, z], i) => {
     // The rim shares these points with its darker side faces. Take the top face.
@@ -290,19 +288,34 @@ export function build(input) {
       ([x]) => edge.get(x),
     )
 
-  // 5. The wall: right of the garden gate, between the gates, then left past the garage and
+  // 7. The wall: right of the garden gate, between the gates, then left past the garage and
   // back along both sides to the rear fence.
   const small = 20,
     large = 24
-  wall(s, 'x', PATH[1] + 2 * small, RIGHT - 17, FRONT)
-  wall(s, 'x', DRIVE[1] + 2 * large, PATH[0] - 2 * small, FRONT)
-  wall(s, 'x', LEFT + 17, DRIVE[0] - 2 * large, FRONT)
-  for (const x of [LEFT, RIGHT]) {
-    wall(s, 'y', BACK + 17, FRONT - 17, x)
-    for (const y of [BACK, FRONT]) pillar(s, x, y, 17, 80)
+  // Every second stretch has a lamp in both faces of its stone, except inside behind the wood
+  // store. Every pillar carries a lantern.
+  const lamps = new Shape()
+  for (const [axis, from, to, line, way, first] of [
+    ['x', PATH[1] + 2 * small, RIGHT - 17, FRONT, -1, 1],
+    ['x', DRIVE[1] + 2 * large, PATH[0] - 2 * small, FRONT, -1, 1],
+    ['x', LEFT + 17, DRIVE[0] - 2 * large, FRONT, -1, 1],
+    ['y', BACK + 17, FRONT - 17, LEFT, 1, 0],
+    ['y', BACK + 17, FRONT - 17, RIGHT, -1, 0],
+  ])
+    wall(s, axis, from, to, line).forEach((at, i) => {
+      const hidden = line === RIGHT && at > STORE[1] - 300 && at < STORE[1] + 180
+      if (i % 2 !== first) return
+      if (!hidden) wallLamp(lamps, axis, at, line, way)
+      wallLamp(lamps, axis, at, line, -way)
+    })
+  for (const [x, y, half, top, size] of [
+    ...[LEFT, RIGHT].flatMap((x) => [BACK, FRONT].map((y) => [x, y, 17, 80, 0.95])),
+    ...[PATH[0] - small, PATH[1] + small].map((x) => [x, FRONT, small, 108, 1.1]),
+    ...[DRIVE[0] - large, DRIVE[1] + large].map((x) => [x, FRONT, large, 132, 1.3]),
+  ]) {
+    pillar(s, x, y, half, top)
+    lantern(lamps, [x, y], top + 7, size)
   }
-  for (const x of [PATH[0] - small, PATH[1] + small]) pillar(s, x, FRONT, small, 108)
-  for (const x of [DRIVE[0] - large, DRIVE[1] + large]) pillar(s, x, FRONT, large, 132)
   // The rear fence keeps its own look and reaches both corner pillars.
   for (const [a, b, posts] of [
     [LEFT + 17, -740, [-852]],
@@ -310,6 +323,72 @@ export function build(input) {
   ]) {
     for (const z of [-26, 7, 40]) s.box('Meşe', [a, b], [-748, -741], [z, z + 7], RAIL, { grain: 'x' })
     for (const x of posts) s.box('Meşe', [x, x + 11], [-748, -735], [-49, 57], OAK)
+  }
+
+  // 8. Garden things. Flowers are small copies of a bush from under the trees.
+  const bush = pieces(parts.Renk, ...near).filter(
+    ({ low, high }) => low[2] < 40 && high[1] < 1180 && low[1] > 1040 && low[0] > 1400,
+  )
+  assert(bush.length > 60)
+  const colourOf = open(parts.Renk.p.attributes.COLOR_0)
+  const bloom = ([x, y, z], wide, tall, petal, spin = 0) => {
+    const out = things.part('Renk'),
+      [cos, sin] = [Math.cos(spin) * wide, Math.sin(spin) * wide],
+      map = new Map()
+    for (const { triangles } of bush) {
+      // Blossoms are the only pale pieces. They take the new colour, leaves get a little sun.
+      const flower = triangles.flat().some((i) => colourOf.get(i)[2] > 30)
+      for (const t of triangles) {
+        for (const i of t) {
+          if (!map.has(i)) {
+            map.set(i, out.p.length / 3)
+            const v = parts.Renk.at[i],
+              c = colourOf.get(i)
+            const [dx, dy] = [v[0] - 1482, v[1] - 1108]
+            out.p.push(x + dx * cos - dy * sin, y + dx * sin + dy * cos, z + (v[2] + 44) * tall)
+            out.t.push(0, 0)
+            const tint = flower ? petal.map((v) => (v * c[1]) / 200) : c.map((v) => v * 1.7)
+            out.c.push(...[0, 1, 2].map((k) => Math.min(255, Math.round(tint[k]))), 255)
+          }
+          out.i.push(map.get(i))
+        }
+      }
+    }
+  }
+  // A patch of the same grass that fades from shade into the lawn around it.
+  const shade = ([x, y], [rx, ry], depth, square = false) => {
+    const out = things.part('Çim'),
+      first = out.p.length / 3,
+      rings = 5,
+      around = 28
+    for (let a = 0; a <= rings; a++)
+      for (let b = 0; b < around; b++) {
+        const t = a / rings,
+          angle = (b / around) * 2 * Math.PI,
+          [c, d] = [Math.cos(angle), Math.sin(angle)],
+          q = square ? t / (c ** 4 + d ** 4) ** 0.25 : t,
+          px = Math.min(RIGHT - 8, x + q * rx * c),
+          py = Math.min(FRONT - 8, y + q * ry * d),
+          soft = t * t * (3 - 2 * t)
+        out.p.push(px, py, GROUND + 0.35)
+        out.t.push(px * SCALE.Çim, py * SCALE.Çim)
+        out.c.push(...lawnAt(px, py).map((v) => Math.round(v * (1 - depth * (1 - soft)))), 255)
+        if (!a) continue
+        const [k, m] = [first + a * around + b, first + a * around + ((b + 1) % around)]
+        out.i.push(k, m, k - around, m, m - around, k - around)
+      }
+  }
+  const things = new Shape()
+  shade(STORE, [150, 205], 0.55, true)
+  for (const x of [1007, 1175, 1482]) shade([x, 1097 + TREES], [95, 95], 0.4)
+  const goods = furnish(bloom, shade)
+  for (const [name, { p, t, c, i }] of goods.parts) {
+    const out = things.part(name),
+      from = out.p.length / 3
+    for (const v of p) out.p.push(v)
+    for (const v of t) out.t.push(v)
+    for (const v of c) out.c.push(v)
+    for (const v of i) out.i.push(v + from)
   }
 
   const add = (data, target) => {
@@ -364,7 +443,9 @@ export function build(input) {
     json.scenes[0].nodes.push(json.nodes.length - 1)
   }
   node('Bahçe duvarı ve yollar', s)
-  // 6. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
+  node('Bahçe eşyaları', things)
+  node('Duvar lambaları', lamps)
+  // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
   // The oak picture is 139 cm long. Its edge hides under the bottom or the middle rail.
   const hinge = (name, way, x, length, top, middle, seam) => {
     const origin = [x, FRONT, 0]

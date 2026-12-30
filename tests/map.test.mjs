@@ -17,13 +17,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'c0221157161648580db89930e7b7554ff3dae7e12227541b2d995b78382d00da')
+  assert.equal(lock.model.sha256, '555bfa594e8a3a7690160a72f9345bb6a163045650ec31b2a71b4ed3bd34fd16')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 20)
-  assert.equal(json.nodes.length, 21)
+  assert.equal(json.meshes.length, 22)
+  assert.equal(json.nodes.length, 23)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -104,8 +104,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 116)
-  assert.equal(triangles, 783370)
+  assert.equal(primitives, 124)
+  assert.equal(triangles, 829662)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -138,10 +138,30 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     assert(Math.abs(far * 100 + 470 - leaf.x - leaf.way * leaf.length) < 0.5, leaf.node + ' boyu')
     mesh.removeFromParent()
   }
+  // Nothing taller than a split log may stand on walkable ground.
+  const solid = new Vector3()
+  for (const name of ['Bahçe eşyaları', 'Bahçe duvarı ve yollar', 'Duvar lambaları']) {
+    const root = gltf.scene.children.find((o) => o.userData.name === name)
+    let points = 0
+    root.traverse((m) => {
+      if (!m.isMesh) return
+      const at = m.geometry.attributes.position
+      for (let i = 0; i < at.count; i++) {
+        solid.fromBufferAttribute(at, i)
+        if (solid.y < -0.33) continue
+        points++
+        const [x, y] = [solid.x * 100 + 470, solid.z * 100 + 425]
+        assert.equal(w.ground(x, y, -49), -2000, name + ' yürünen yerde ' + [x, y, solid.y * 100])
+      }
+    })
+    assert(points > 500, name)
+  }
   // Every opened area needs a real floor at its height and standing headroom.
   for (const { name, x, y, z } of patches)
     for (const px of [x[0], (x[0] + x[1]) / 2, x[1]])
       for (const py of [y[0], (y[0] + y[1]) / 2, y[1]]) {
+        // Something added later may stand here. Then the ground is closed again.
+        if (w.ground(px, py, z) === -2000) continue
         const from = new Vector3((px - 470) / 100, (z + 100) / 100, (py - 425) / 100)
         ray.set(from, new Vector3(0, -1, 0))
         const floor = ray.intersectObject(gltf.scene, true)[0]

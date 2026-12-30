@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 37.505.212 bayt. Yalnız ön avlu, duvar, kapılar ve odunluk farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 39.222.464 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları ve duvar lambaları farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-c0221157161648580db89930e7b7554ff3dae7e12227541b2d995b78382d00da
+555bfa594e8a3a7690160a72f9345bb6a163045650ec31b2a71b4ed3bd34fd16
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -55,7 +55,15 @@ Arka bahçe, yan bahçe ve odunluk listede yoktur. Buralarda listede vurgu olmaz
 | Yan duvarlar | X −964 ve X 1844, ön duvardan arka çite (Y −742) kadar |
 | Bahçe kapısı | X 500–635, tek kanat, menteşe X 502 |
 | Araç kapısı | X −615…−177, çift kanat, menteşeler X −613 ve X −179 |
-| Odunluk | Merkez (1491, 804), açık yüzü −X yönünde eve bakar |
+| Odunluk | Merkez (1712, 804), açık yüzü −X yönünde eve bakar |
+| Çıra bölmesi | X 1640–1794, Y 507–661, odunluğun soluna bitişik, yarı boyda, ince yarılmış odunla dolu |
+| Kütük ve balta, odun sepeti | (1478, 800) ve (1528, 918) |
+| Köpek kulübesi, mama kapları | (1742, 1345) ve (1650, 1285), kapısı −X yönünde |
+| Ağaçlar | X 1007, 1175, 1482, Y 1489. Eski yerleri Y 1097'ydi |
+| Boyalı lastikler | Yolun iki yanında: mavi (237, 1250), mercan (898, 1250). Çapları 125 cm |
+| Duvar lambaları | Sekiz ayağın başlığında fener, taş duvarın iç ve dış yüzünde iki direk aralığında bir gömme lamba. Kendi düğümlerindedir: `Duvar lambaları`. Çevrelerine ışık vermezler |
+
+Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, çizim araçları `scripts/avlu-sekil.mjs` içindedir. Yeri değişen eşyanın `src/nav-patches.ts` içindeki `blocks` kaydını da değiştir, `tests/map.test.mjs` yürünen yerde duran eşyayı bulur.
 
 Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
 
@@ -66,7 +74,7 @@ Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-ar
 - Eşik geçişleri ön kapıda X 538–611, Y 844–864. Arka kapıda X 451–576, Y −12–4. Garajda X −12–5, Y 624–687. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
 - Merdiven ilk kolu X ≈ 288 ve Y 515→786. Sahanlıkta X ≈ 396'ya dön. Y 786→455 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven var. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
 - Ham yüzey katmanları statik geometri üzerinde düşey ve yatay ışınlarla çıkarıldı. Eşik, korkuluk, geçiş payı ve erişilebilirlik kontrolleri uygulanan sonuç bu pakete eklendi. Ağın yeniden üretilmesi gerekmez. Oturum sırasında kullanıcıyı katman indeksine sabitleme. Sahanlıklarda yükseklik sürekliliğini koru.
-- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `patches` yeni yürünür alanları (merdiven altı, uzayan ön bahçe, eski çit ve odunluk yeri), `blocks` yeni engelleri (dönen odunluk, dört yol lambası) tutar. Duvarın altı hiç açılmaz.
+- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `patches` yeni yürünür alanları (merdiven altı, uzayan ön bahçe, eski çit, odunluk ve ağaç yerleri), `blocks` yeni engelleri tutar. Duvarın altı hiç açılmaz.
 - Genişliği ve engelleri ancak küçük testlerle değiştir. Görsel kayıtla hareket kısıtı farklı şeylerdir. Modeli veya ufku düzeltme amacıyla sahne dışına taşıma.
 
 ## Dosya akışı

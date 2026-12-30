@@ -283,6 +283,8 @@ export async function openBrowser(url, flags = []) {
     const gone = new Promise((r) => proc.once('exit', r))
     proc.kill()
     await gone
+    // Chrome's updater can outlive it and hold these pipes, which kept this process open.
+    for (const pipe of proc.stdio) pipe?.destroy()
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
   }
   return { page, close }

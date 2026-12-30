@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Walk, room } from '../src/world.ts'
-import { patch } from '../src/nav-patches.ts'
+import { blocks, patch } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
 const raw = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2))
@@ -126,12 +126,41 @@ test('Kapı düğmesi yalnız yakında ve kapıya bakarken çıkar', () => {
     assert.equal(gates.near(p)?.name, want, at.join())
   }
 })
-test('Odunluğun yüzü eve bakar, çevresi yürünür, içine girilmez', () => {
-  const s = setup(1300, 804, 0, 90, 0)
+test('Odunluk sağ duvara yakındır, yüzü eve bakar, eski yeri yürünür', () => {
+  const s = setup(1560, 700, 0, 90, 0)
   go(s, 90)
-  assert(s.p.x > 1360 && s.p.x < 1381, 'ön yüz ' + s.p.x)
+  assert(s.p.x > 1580 && s.p.x < 1601, 'ön yüz ' + s.p.x)
   assert.deepEqual(room(s.p.x, s.p.y, s.p.z), [0, 'Odunluk'])
-  // The old footprint is grass again on both sides.
-  for (const x of [1330, 1650]) assert.equal(s.p.ground(x, 804, -49), -49)
-  assert.equal(s.p.ground(1491, 804, -49), -2000)
+  for (const [x, y] of [
+    [1400, 720],
+    [1560, 840],
+    [1007, 1097],
+    [1175, 1097],
+    [1482, 1097],
+  ])
+    assert.equal(s.p.ground(x, y, -49), -49, [x, y].join())
+})
+test('Bahçe eşyalarının ve ağaçların içine hiçbir yönden girilmez', () => {
+  for (const area of blocks) {
+    const [cx, cy] = area.at ?? [(area.x[0] + area.x[1]) / 2, (area.y[0] + area.y[1]) / 2],
+      reach = area.at ? area.r : Math.hypot(area.x[1] - cx, area.y[1] - cy)
+    let tried = 0
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * 2 * Math.PI,
+        [x, y] = [cx + (reach + 24) * Math.cos(a), cy + (reach + 24) * Math.sin(a)]
+      const s = setup(566, 1260, 0)
+      if (s.p.ground(x, y, -49) === -2000) continue
+      tried++
+      s.p.spawn(x, y, -49, (Math.atan2(cx - x, y - cy) * 180) / Math.PI, 0)
+      go(s, 60)
+      const within = area.at
+        ? Math.hypot(s.p.x - cx, s.p.y - cy) < area.r - 4
+        : s.p.x > area.x[0] + 4 &&
+          s.p.x < area.x[1] - 4 &&
+          s.p.y > area.y[0] + 4 &&
+          s.p.y < area.y[1] - 4
+      assert(!within, area.name + ' ' + [k, s.p.x, s.p.y])
+    }
+    assert(tried > 3, area.name + ' çevresine yaklaşılamıyor')
+  }
 })
