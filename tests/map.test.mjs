@@ -26,7 +26,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '1eacfa2876448226424ee8e235e0af2fe35c5da4e39354911bc59676fe346a15')
+  assert.equal(lock.model.sha256, 'eba6eddc355dd4e1d2bc57290a295c95b4502ee5caeb731a71bd678ee9e7135e')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -310,9 +310,9 @@ test('Çatı kırmadır, yalnız iki odanın yanında güvercinlik vardır, merd
   ])
     assert.deepEqual(reaching(nodes, box), [], 'sahanlık ' + box)
 })
-test('Çalışma odası: kod yazan üç ekran, dizüstü, ışıklı klavye ve kasa, dört hoparlör', () => {
-  const { nodes } = open(input),
-    { parts } = nodes.find(({ name }) => name === 'Çatı | Yazılım çalışma odası'),
+test('Çalışma odası: üç büyük ekran, büyük kasa, tuz lambası ve duvardan duvara bar var, kitaplık, plaklar ve gitar yok', () => {
+  const room = open(input).nodes.find(({ name }) => name === 'Çatı | Yazılım çalışma odası'),
+    { parts } = room,
     shine = pieces(parts.get('Renk')),
     count = ([x0, x1, y0, y1, z0, z1]) =>
       shine.filter(
@@ -320,16 +320,66 @@ test('Çalışma odası: kod yazan üç ekran, dizüstü, ışıklı klavye ve k
       ).length
   // Letters are pieces of their own: some hundred on every screen.
   for (const [name, box, least] of [
-    ['sol ekran', [76, 134, 172, 206, 86, 124], 300],
-    ['orta ekran', [135, 195, 174, 177, 86, 124], 900],
-    ['sağ ekran', [196, 254, 172, 206, 86, 124], 200],
-    ['dizüstü', [20, 68, 168, 200, 76, 100], 400],
-    ['klavye', [148, 184, 200, 220, 74, 78], 150],
-    ['kasa', [295, 328, 156, 208, 74, 126], 60],
+    ['sol ekran', [55, 124, 172, 208, 87, 129], 300],
+    ['orta ekran', [124, 196, 174, 177, 87, 129], 900],
+    ['sağ ekran', [196, 265, 172, 208, 87, 129], 200],
+    ['klavye', [144, 179, 200, 219, 74, 78], 150],
+    ['kasa', [293, 325, 155, 217, 74, 141], 300],
+    // Labels of the bottles, one row on each shelf.
+    ['alt raf', [18, 232, 680, 694, 111, 141], 120],
+    ['üst raf', [18, 232, 680, 694, 147, 178], 160],
   ])
     assert(count(box) > least, [name, count(box)].join(' '))
-  // Views of the mountains on the right screen and on the laptop.
-  assert.equal(pieces(parts.get('Ekran')).length, 2)
+  // The view of the mountains on the right screen. The laptop showed a second one.
+  const views = pieces(parts.get('Ekran'))
+  assert.equal(views.length, 1)
+  assert(views[0].high[2] - views[0].low[2] > 28, 'ekran büyümedi')
+  // Where the shelves stood the corner is empty from the wall to the chair, and so is the wall over
+  // the rack where the print hung.
+  for (const box of [
+    [
+      [270, 328],
+      [236, 426],
+      [616, 850],
+    ],
+    [
+      [262, 328],
+      [570, 599],
+      [742, 850],
+    ],
+    // The bar is a cupboard and two shelves: nothing stands before it or on it. Records, speakers
+    // and the guitar are gone.
+    [
+      [22, 230],
+      [560, 654],
+      [616, 700],
+    ],
+    [
+      [22, 230],
+      [664, 698],
+      [694, 700],
+    ],
+  ])
+    assert.deepEqual(reaching([room], box), [], 'boş kalacak yer ' + box)
+  // Cupboard and lower shelf reach from wall to wall.
+  const oak = pieces(parts.get('Meşe')).filter(({ low }) => low[1] > 655)
+  for (const [name, z] of [
+    ['dolap', 79],
+    ['alt raf', 111],
+  ])
+    assert(
+      oak.some(({ low, high }) => Math.abs(high[2] - 612 - z) < 0.6 && low[0] < 19 && high[0] > 231),
+      name + ' duvardan duvara değil',
+    )
+  // The lamp of salt stands where the laptop was, and nothing else as high near it.
+  const near = shine.filter(
+    ({ mid: [x, y], high, low }) =>
+      x > 26 && x < 54 && y > 196 && y < 224 && high[2] - 612 > 90 && low[2] - 612 > 70,
+  )
+  assert(near.length && near.every(({ high }) => high[2] - 612 < 104), 'tuz lambası')
+  // Glasses and bottles of clear glass.
+  const clear = pieces(parts.get('Cam')).filter(({ mid: [, y] }) => y > 655)
+  assert.equal(clear.length, 17 + 10, 'on yedi şişe, on bardak')
 })
 test('Evin iki merdiveninde her basamağın ön kenarının altında görünen bir LED çizgisi var', () => {
   const { nodes } = open(input)
@@ -578,7 +628,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
   })
   assert(mapCount > 20)
   assert.equal(primitives, 269)
-  assert.equal(triangles, 2214311)
+  assert.equal(triangles, 2238487)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

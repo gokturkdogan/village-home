@@ -1,5 +1,5 @@
-// What the screens of the study show: an editor with code, the terminal with its tests, the house in
-// a browser and a laptop at work. Each picture is drawn from its middle: x to the right, y up.
+// What the screens of the study show: an editor with code, the terminal with its tests and the house
+// in a browser. Each picture is drawn from its middle: x to the right, y up.
 import { paint, random } from './avlu-sekil.mjs'
 import { INKS, code, flat, type } from './ev-yazi.mjs'
 
@@ -278,54 +278,4 @@ export function browser(kit, [w, h], dot = 0.135) {
   ]
   flat(kit, [x1 + 0.4, x1 + 0.5], [-h, h - 3.8], LINE, 0.04)
   panel.forEach(([text, ink], k) => type(kit, text, [x1 + 1.4, y1 - 0.4 - k * dot * 10.4], dot, ink))
-}
-// The laptop: mountains behind a window with code, the menu above and the row of apps below.
-export function laptop(kit, [w, h]) {
-  const dot = 0.075
-  kit.face(
-    'Ekran',
-    [
-      [-w, -h, 0],
-      [w, -h, 0],
-      [w, h, 0],
-      [-w, h, 0],
-    ],
-    [0, 0, 1],
-    [255, 255, 255],
-    { gloss: -1, uv: ([x, y]) => [0.09 + (0.82 * (x + w)) / (2 * w), 0.5 - y / (2 * h)] },
-  )
-  flat(kit, [-w, w], [h - 0.7, h], paint(24, 26, 40), 0.01)
-  type(kit, 'Code  File  Edit  View  Go', [-w + 0.6, h - 0.05], dot * 0.86, INKS.plain, 0.03)
-  type(kit, '21:47', [w - 3, h - 0.05], dot * 0.86, INKS.plain, 0.03)
-  // The notch around the camera.
-  flat(kit, [-1.7, 1.7], [h - 0.66, h], [0.6, 0.6, 0.6], 0.04)
-  const [x0, x1, y0, y1] = [-w + 2.2, w - 5.4, -h + 3.2, h - 1.9]
-  flat(kit, [x0, x1], [y0, y1], BACK, 0.03)
-  flat(kit, [x0, x1], [y1 - 1.1, y1], SIDE, 0.04)
-  lights(kit, x0 + 0.5, y1 - 0.55, 0.2)
-  SOURCE.slice(4, 21).forEach((line, k) => {
-    const y = y1 - 1.5 - k * dot * 9.4
-    if (y - 0.7 > y0) code(kit, line, [x0 + 0.7, y], dot, 0.06)
-  })
-  const [a, b, c, d] = [w - 9.2, w - 1.2, -h + 4.6, h - 4.4]
-  flat(kit, [a, b], [c, d], BAR, 0.08)
-  flat(kit, [a, b], [d - 0.9, d], LINE, 0.09)
-  lights(kit, a + 0.4, d - 0.45, 0.17)
-  ;['$ git status', 'On branch main', 'nothing to commit', '$ npm run dev', 'ready in 412 ms'].forEach(
-    (text, k) =>
-      type(kit, text, [a + 0.5, d - 1.4 - k * 0.8], dot * 0.86, k % 3 ? INKS.note : GREEN, 0.11),
-  )
-  const apps = [CYAN, VIOLET, GREEN, AMBER, RED, PINK, INKS.plain, INKS.call, INKS.kind]
-  flat(kit, [-7.4, 7.4], [-h + 0.4, -h + 2.1], paint(58, 62, 88), 0.03)
-  apps.forEach((tint, k) => {
-    const x = -6.9 + k * 1.55
-    flat(kit, [x, x + 1.2], [-h + 0.65, -h + 1.85], tint, 0.05)
-    flat(
-      kit,
-      [x + 0.3, x + 0.9],
-      [-h + 0.95, -h + 1.55],
-      tint.map((v) => v * 0.35),
-      0.06,
-    )
-  })
 }

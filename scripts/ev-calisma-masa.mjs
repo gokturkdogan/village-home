@@ -1,12 +1,12 @@
-// What stands on the desk of the study: three screens, the computer, keyboard and mouse on their
-// lit pad, a laptop, speakers and small things. Each is drawn around its own middle: x to the
-// right, y toward the one who sits there, z up. Sizes are centimetres.
-import { paint } from './avlu-sekil.mjs'
+// What stands on the desk of the study: three screens, keyboard and mouse on their lit pad,
+// speakers, a lamp of salt and small things. The computer is in scripts/ev-calisma-kasa.mjs. Each is
+// drawn around its own middle: x to the right, y toward the one who sits there, z up. Sizes are
+// centimetres.
+import { paint, random } from './avlu-sekil.mjs'
 import { circle } from './avlu-kati.mjs'
 import { MATT, OUT, UP, plateOf } from './ev-ebeveyn-ortak.mjs'
 import { flat, type } from './ev-yazi.mjs'
 import { block } from './ev-wc.mjs'
-import { laptop } from './ev-calisma-ekran.mjs'
 
 export const COAL = [7, 7.4, 8.4],
   GREY = paint(74, 78, 86),
@@ -61,14 +61,20 @@ export function glowing(kit, points, wide, tint, up = [0, 0, 1], parts = 1) {
     }
 }
 
-// A screen of 27 inches with a slim frame, seen from the front. `draw` fills it.
-export const HALF = [29.9, 16.8]
+// A screen of 32 inches with a slim frame, seen from the front. `draw` fills it as if it had 27, so
+// everything on it grows with it.
+export const HALF = [35.6, 20]
+const PICTURE = [29.9, 16.8]
 export function monitor(kit, draw) {
   const [w, h] = HALF,
     body = { ...slim, cell: 20 }
   kit.box('Renk', [-w - 0.7, w + 0.7], [-1.2, 0], [-h - 1.3, h + 0.7], MATT, { ...body, soft: 0.3 })
   kit.box('Renk', [-w + 6, w - 6], [-4.2, -1.2], [-h + 4, h - 4], COAL, { ...body, soft: 1 })
-  kit.at([0, 0.02, 0], OUT, () => draw(kit, HALF))
+  kit.at(
+    [0, 0.02, 0],
+    OUT.map((v) => v.map((c) => (c * w) / PICTURE[0])),
+    () => draw(kit, PICTURE),
+  )
   block(kit, [-w, w], [-3, -0.2], [-h, h])
   // Its name and a small lamp in the lower edge.
   kit.box('Renk', [w - 3, w - 1.6], [0, 0.05], [-h - 0.85, -h - 0.55], CYAN, shine)
@@ -296,107 +302,6 @@ export function mouse(kit) {
     )
 }
 
-// A silver laptop, open at work. The screen leans back.
-export function macbook(kit, lamps) {
-  const [w, d] = [17.8, 12.4],
-    body = SILVER.map((v) => v * 0.82)
-  kit.prism('Renk', plateOf(w, d, 1.3, 5), [0.25, 1.4], body, { gloss: 0.08 })
-  kit.prism('Renk', plateOf(w - 0.5, d - 0.5, 1.2, 4), [0, 0.25], MATT)
-  // The dark bed with its keys: six rows, the last with the arrows.
-  kit.prism(
-    'Renk',
-    plateOf(14, 5.6, 0.5, 2).map(([x, y]) => [x, y - 4.2]),
-    [1.4, 1.42],
-    [3, 3, 3.4],
-    { backs: false },
-  )
-  const rows = [
-    [1.5, ...Array(12).fill(1), 1],
-    [...Array(13).fill(1), 1.5],
-    [1.5, ...Array(13).fill(1)],
-    [1.8, ...Array(11).fill(1), 1.8],
-    [2.35, ...Array(10).fill(1), 2.35],
-    [1, 1, 1, 1.25, 5, 1.25, 1, 1, 1, 1],
-  ]
-  rows.forEach((row, r) => {
-    const all = row.reduce((a, b) => a + b, 0),
-      unit = 27.2 / all,
-      y = -9.4 + (r ? 1 : 0.86) + r * 1.86
-    let x = -13.6
-    row.forEach((units) => {
-      kit.box(
-        'Renk',
-        [x + 0.12, x + units * unit - 0.12],
-        [y - (r ? 0.8 : 0.5), y + (r ? 0.8 : 0.5)],
-        [1.42, 1.56],
-        [10, 10, 11],
-        { shade: false, skip: '-z', gloss: 0.02 },
-      )
-      const mid = x + (units * unit) / 2
-      flat3(kit, [mid - 0.16, mid + 0.16], [y - 0.2, y + 0.2], 1.57, [110, 116, 126])
-      x += units * unit
-    })
-  })
-  // Speaker holes beside the keys, the large touch pad and the notch to open it.
-  for (const s of [-1, 1])
-    for (let a = 0; a < 3; a++)
-      for (let b = 0; b < 16; b++)
-        flat3(
-          kit,
-          [s * (15 + a * 0.65) - 0.13, s * (15 + a * 0.65) + 0.13],
-          [-9.2 + b * 0.65, -8.94 + b * 0.65],
-          1.41,
-          [14, 14, 16],
-        )
-  kit.prism(
-    'Renk',
-    plateOf(8, 4.6, 0.7, 4).map(([x, y]) => [x, y + 6.9]),
-    [1.4, 1.43],
-    body.map((v) => v * 0.9),
-    { backs: false, gloss: 0.14 },
-  )
-  kit.box('Renk', [-2.6, 2.6], [d - 0.5, d + 0.02], [1.1, 1.41], [22, 23, 26], { shade: false })
-  // Ports on the left.
-  for (const y of [-9, -6.4, -3.4])
-    kit.box('Renk', [-w - 0.02, -w + 0.2], [y - 0.55, y + 0.55], [0.7, 1], [3, 3, 3], { shade: false })
-  block(kit, [-w, w], [-d, d], [0, 1.2])
-  // The lid.
-  const a = (18 * Math.PI) / 180,
-    [cos, sin] = [Math.cos(a), Math.sin(a)]
-  kit.rod('Renk', [-14, -d + 0.5, 1.4], [14, -d + 0.5, 1.4], 0.55, MATT, { around: 10 })
-  kit.at(
-    [0, -d + 0.4, 1.5],
-    [
-      [1, 0, 0],
-      [0, -sin, cos],
-      [0, cos, sin],
-    ],
-    () => {
-      const plate = plateOf(w, 11.8, 1.3, 5).map(([x, y]) => [x, y + 11.9])
-      kit.prism('Renk', plate, [-0.55, 0], body, { gloss: 0.08 })
-      kit.prism(
-        'Renk',
-        plateOf(w - 0.2, 11.6, 1.2, 5).map(([x, y]) => [x, y + 11.9]),
-        [0, 0.03],
-        [2, 2, 2.4],
-        {
-          backs: false,
-          gloss: 0.04,
-        },
-      )
-      kit.at([0, 12.2, 0.05], UP, () => laptop(kit, [17.1, 10.8]))
-      kit.prism('Renk', circle(1.7, 22, [0, 12]), [-0.6, -0.55], [170, 176, 186], { gloss: 0.2 })
-      lamps.push({
-        at: kit.place([0, 12, 12]),
-        tone: [0.6, 0.72, 1],
-        power: 0.05,
-        dir: kit.aim([0, 0, 1]),
-        beam: 0.6,
-      })
-    },
-  )
-}
-
 // One fan with a ring of every colour, seen from the front.
 export function fan(kit, r, from = 0) {
   kit.prism('Renk', circle(r + 1, 32), [0, 0.3], [4, 4, 5], { backs: false })
@@ -422,156 +327,6 @@ export function fan(kit, r, from = 0) {
   }
   kit.prism('Renk', circle(1.8, 20), [0.5, 0.85], [12, 12, 14], { backs: false, gloss: 0.08 })
 }
-// The computer: a black case with glass at the side (x = 0) and at the front.
-export const TOWER = [24, 47, 50]
-export function tower(kit, lamps) {
-  const [w, d, h] = TOWER,
-    wall = { shade: false, cell: 16, soft: 0.25, gloss: 0.06 },
-    inside = { shade: false, gloss: -1 }
-  for (const y of [5, d - 8])
-    for (const x of [1.5, w - 5])
-      kit.box('Renk', [x, x + 3.5], [y, y + 3.5], [0, 1.6], MATT, { shade: false })
-  kit.box('Renk', [0, w], [0, d], [1.6, 3], COAL, wall)
-  kit.box('Renk', [0, w], [0, d], [h - 1.4, h], COAL, wall)
-  kit.box('Renk', [w - 1, w], [0, d], [3, h - 1.4], COAL, wall)
-  kit.box('Renk', [0, w - 1], [0, 1], [3, h - 1.4], COAL, wall)
-  for (const [x, y] of [
-    [0, 0],
-    [0, d - 1.2],
-    [w - 1.2, d - 1.2],
-  ])
-    kit.box('Renk', [x, x + 1.2], [y, y + 1.2], [3, h - 1.4], COAL, wall)
-  // Slots in the lid, the switch and two ports.
-  for (let k = 0; k < 13; k++)
-    kit.box('Renk', [3, w - 3], [6 + k * 2.2, 7 + k * 2.2], [h, h + 0.06], [2, 2, 2], {
-      shade: false,
-      skip: '-z',
-    })
-  kit.rod('Renk', [w - 4, d - 4, h], [w - 4, d - 4, h + 0.4], 0.9, CYAN, { around: 16, gloss: -1 })
-  for (const x of [8, 11])
-    kit.box('Renk', [x, x + 1.6], [d - 4.6, d - 3.6], [h, h + 0.07], [1, 1, 1], {
-      shade: false,
-      skip: '-z',
-    })
-  // Back wall of the chamber, the board and the cover of the power supply.
-  kit.box('Renk', [w - 1.4, w - 1], [1, d - 1.2], [3, h - 1.4], [9, 10, 13], inside)
-  kit.box('Renk', [0.8, w - 1], [1, d - 1.2], [3, 12.6], [10, 11, 14], inside)
-  kit.box('Renk', [w - 2.2, w - 1.4], [4, 31], [15, 45], [15, 18, 24], inside)
-  for (const [y0, y1, z0, z1] of [
-    [5, 9, 32, 44],
-    [10, 20, 41.4, 44],
-    [8, 26, 16, 18],
-    [24, 30, 17, 24],
-  ])
-    kit.box('Renk', [w - 3.4, w - 2.2], [y0, y1], [z0, z1], [30, 33, 41], inside)
-  // The graphics card: long, dark, with a line of colours, three fans below and a bracket.
-  kit.box('Renk', [5, w - 2.2], [3, 35], [20, 26], [17, 18, 23], inside)
-  kit.box('Renk', [4.9, 5], [3, 35], [25, 25.6], [60, 64, 74], inside)
-  const side = [
-    [0, 1, 0],
-    [0, 0, 1],
-    [-1, 0, 0],
-  ]
-  kit.at([4.86, 0, 0], side, () => {
-    glowing(
-      kit,
-      [
-        [5, 21, 0],
-        [33, 21, 0],
-      ],
-      0.7,
-      (k) => hue(k * 0.85),
-      [0, 0, 1],
-      20,
-    )
-    type(kit, 'DAG EVI', [10, 24.3], 0.32, WHITE, 0.02)
-  })
-  for (let k = 0; k < 4; k++) {
-    const y = 23.4 + k * 1.7
-    kit.box('Renk', [w - 7, w - 2.2], [y, y + 0.8], [30, 41], [24, 26, 32], inside)
-    for (let n = 0; n < 6; n++)
-      kit.box(
-        'Renk',
-        [w - 7.6, w - 7],
-        [y, y + 0.8],
-        [30 + n * 1.84, 31.84 + n * 1.84],
-        hue(k * 0.07 + n * 0.11),
-        inside,
-      )
-  }
-  // The pump with its ring, and two hoses up to the radiator under the lid.
-  kit.at([w - 6, 16, 35], side, () => {
-    fan(kit, 4.6, 0.4)
-    type(kit, '41', [-1.6, 1.4], 0.32, WHITE, 0.9)
-  })
-  kit.rod('Renk', [w - 6, 16, 35], [w - 2.2, 16, 35], 4.4, [13, 14, 17], { around: 24, gloss: -1 })
-  kit.box('Renk', [3, w - 3], [4, 43], [h - 5, h - 1.6], [12, 13, 16], inside)
-  for (const y of [0, 2.6])
-    kit.tube(
-      'Renk',
-      [
-        [w - 6.4, 20 + y * 0.3, 34 - y],
-        [w - 10, 26 + y, 34 - y],
-        [w - 11, 34 + y, 38],
-        [w - 11, 38 + y, h - 5],
-      ],
-      0.85,
-      [6, 6, 7],
-      { around: 8 },
-    )
-  // Cables with sleeves.
-  for (let n = 0; n < 5; n++)
-    kit.tube(
-      'Renk',
-      [
-        [w - 2, 33 + n * 0.8, 30],
-        [w - 6, 35 + n * 0.8, 27],
-        [w - 6, 36 + n * 0.8, 18],
-        [w - 5, 36 + n * 0.8, 12.6],
-      ],
-      0.32,
-      n % 2 ? [60, 62, 70] : blend(0.7).map((v) => v * 0.5),
-      { around: 5, gloss: -1 },
-    )
-  // Fans: three in front behind the glass, one at the back.
-  for (const [k, z] of [11, 25.8, 40.4].entries())
-    kit.at([w / 2 - 0.4, d - 2.6, z], OUT, () => fan(kit, 6.5, k * 0.3))
-  kit.at([w - 4, 6.4, 38], side, () => fan(kit, 4.6, 0.6))
-  const glass = { gloss: -0.35 }
-  kit.face(
-    'Cam',
-    [
-      [0.1, 1, 3],
-      [0.1, d - 1, 3],
-      [0.1, d - 1, h - 1.4],
-      [0.1, 1, h - 1.4],
-    ],
-    [-1, 0, 0],
-    [10, 12, 16],
-    glass,
-  )
-  kit.face(
-    'Cam',
-    [
-      [1, d - 0.1, 3],
-      [w - 1, d - 0.1, 3],
-      [w - 1, d - 0.1, h - 1.4],
-      [1, d - 0.1, h - 1.4],
-    ],
-    [0, 1, 0],
-    [10, 12, 16],
-    glass,
-  )
-  block(kit, [1, w - 1], [1, d - 1], [2, h - 1])
-  for (const [y, z, k] of [
-    [12, 30, 0.55],
-    [32, 22, 0.72],
-    [38, 40, 0.86],
-  ])
-    lamps.push({ at: kit.place([-5, y, z]), tone: tone(hue(k)), power: 0.03 })
-  lamps.push({ at: kit.place([w / 2, d + 5, 26]), tone: tone(hue(0.72)), power: 0.045 })
-}
-
 // A studio speaker: a cone of kevlar, a dome above it and a slot for the bass below.
 export function speaker(kit, s = 1) {
   const [w, d, h] = [9 * s, 11 * s, 28 * s]
@@ -652,44 +407,6 @@ export function soundBar(kit, half = 29) {
     24,
   )
 }
-// A microphone on a low arm that is clamped to the desk.
-export function microphone(kit) {
-  kit.rod('Renk', [0, 0, 0], [0, 0, 9], 1.5, COAL, { around: 14, gloss: 0.08 })
-  kit.box('Renk', [-2.6, 2.6], [-2.6, 2.6], [-4, 1], COAL, { ...slim, soft: 0.4 })
-  const path = [
-    [0, 0, 9],
-    [4, 6, 24],
-    [22, 15, 26],
-  ]
-  for (let k = 1; k < 3; k++) {
-    kit.rod('Renk', path[k - 1], path[k], 0.95, COAL, { around: 10, gloss: 0.08 })
-    kit.at(path[k], OUT, () =>
-      kit.rod('Renk', [0, 0, -1.4], [0, 0, 1.4], 1.5, GREY, { around: 14, gloss: 0.1 }),
-    )
-  }
-  kit.turn([22, 15, 26], 38, () => {
-    kit.rod('Renk', [-2, 0, -2.6], [8, 0, -2.6], 2.5, COAL, { around: 20, gloss: 0.07 })
-    kit.rod('Renk', [8, 0, -2.6], [13.6, 0, -2.6], 2.8, [20, 21, 24], { around: 20, end: 2.6 })
-    kit.at(
-      [7.6, 0, -2.6],
-      [
-        [0, 1, 0],
-        [0, 0, 1],
-        [1, 0, 0],
-      ],
-      () =>
-        kit.lathe(
-          'Renk',
-          [
-            [2.86, 0],
-            [2.86, 0.5],
-          ],
-          PINK,
-          { around: 22, gloss: -1 },
-        ),
-    )
-  })
-}
 // Fifteen small keys with lit pictures on a slanted foot.
 export function deck(kit) {
   const signs = '>#+*%@$&=?!^~:<',
@@ -722,6 +439,94 @@ export function deck(kit) {
         type(kit, signs[k], [x - 0.4, y + 0.62], 0.16, WHITE, 1.84)
       }
     },
+  )
+}
+// A lump of salt from the mountains on a foot of wood. The bulb inside makes it glow.
+export function saltLamp(kit, lamps) {
+  kit.lathe(
+    'Meşe',
+    [
+      [0, 0],
+      [9.4, 0],
+      [9.8, 0.8],
+      [9.4, 2.6],
+      [8.2, 3.2],
+      [0, 3.2],
+    ],
+    [74, 42, 22],
+    { around: 28, gloss: 0.03 },
+  )
+  const r = random(43),
+    [rows, around] = [11, 15],
+    // Broken faces: each corner of the net stands a little in or out.
+    rough = Array.from({ length: rows + 1 }, () => Array.from({ length: around }, () => r())),
+    at = (a, b) => {
+      const v = a / rows,
+        q = ((b + (a % 2) * 0.5) / around) * 2 * Math.PI,
+        wide =
+          8.8 * Math.sin(Math.PI * (0.2 + 0.8 * v) ** 0.82) ** 0.62 * (0.8 + 0.3 * rough[a][b % around])
+      return [
+        a === rows ? 0.6 : wide * Math.cos(q) + v * 0.9,
+        a === rows ? 0.3 : wide * 0.88 * Math.sin(q),
+        3 + 24 * v + (a && a < rows ? 1.5 * (rough[a][(b + 4) % around] - 0.5) : 0),
+      ]
+    },
+    glow = (p, n, k) => {
+      // Brightest low in the middle where the bulb sits, pale veins further out.
+      const heat = Math.exp(-(((p[2] - 11) / 11) ** 2)),
+        face = 0.72 + 0.28 * Math.max(0, n[1] * 0.7 + n[2] * 0.5 + n[0] * 0.2),
+        v = Math.min(1, (0.62 + 0.38 * heat) * (0.62 + 0.38 * face) * (0.92 + 0.16 * k))
+      return paint(255 * v, (104 + 78 * heat + 18 * k) * v, (52 + 48 * heat + 22 * k) * v)
+    }
+  for (let a = 0; a < rows; a++)
+    for (let b = 0; b < around; b++)
+      for (const [i, j, k] of a % 2
+        ? [
+            [at(a, b), at(a, b + 1), at(a + 1, b + 1)],
+            [at(a, b), at(a + 1, b + 1), at(a + 1, b)],
+          ]
+        : [
+            [at(a, b), at(a, b + 1), at(a + 1, b)],
+            [at(a, b + 1), at(a + 1, b + 1), at(a + 1, b)],
+          ]) {
+        const [u, w] = [j, k].map((p) => p.map((c, n) => c - i[n])),
+          n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]],
+          l = Math.hypot(...n)
+        if (l < 1e-6) continue
+        kit.face(
+          'Renk',
+          [i, j, k],
+          n.map((c) => c / l),
+          glow(
+            [0, 1, 2].map((c) => (i[c] + j[c] + k[c]) / 3),
+            n.map((c) => c / l),
+            rough[a][b],
+          ),
+          {
+            gloss: -1,
+          },
+        )
+      }
+  block(kit, [-5, 5], [-5, 5], [3, 14])
+  for (const [x, y, power] of [
+    [0, 13, 0.1],
+    [-13, 0, 0.05],
+    [13, 0, 0.05],
+  ])
+    lamps.push({ at: kit.place([x, y, 15]), tone: [1, 0.5, 0.2], power })
+  lamps.push({ at: kit.place([0, 0, 34]), tone: [1, 0.5, 0.2], power: 0.06 })
+  // The cable with its dial.
+  kit.tube(
+    'Renk',
+    [
+      [0, -9, 0.6],
+      [3, -13, 0.5],
+      [2, -20, 0.5],
+      [6, -30, 0.5],
+    ],
+    0.3,
+    MATT,
+    { around: 6 },
   )
 }
 export function mug(kit, tint) {

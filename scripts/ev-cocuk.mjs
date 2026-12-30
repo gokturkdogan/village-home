@@ -1118,7 +1118,14 @@ function play(kit, lamps) {
   })
 }
 // A chair on wheels with a high back. The local x is its front.
-export function gamer(kit, cloth, at, turn, { main = SAGE, side = GRAPHITE, pad = CREAM } = {}) {
+// `frame` and `back` draw more on the chair and on its leaning back.
+export function gamer(
+  kit,
+  cloth,
+  at,
+  turn,
+  { main = SAGE, side = GRAPHITE, pad = CREAM, frame, back } = {},
+) {
   kit.turn([...at, 0], turn, () => {
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * 2 * Math.PI + 0.3,
@@ -1159,7 +1166,14 @@ export function gamer(kit, cloth, at, turn, { main = SAGE, side = GRAPHITE, pad 
       )
     }
     kit.box('Renk', [-28, -14], [-4, 4], [38, 41], SMOKE, slim)
+    frame?.()
   })
+  if (back)
+    kit.turn([...at, 0], turn, () =>
+      cloth.turn([...at, 0], turn, () =>
+        kit.at([-25, 0, 50], lean(13), () => cloth.at([-25, 0, 50], lean(13), back)),
+      ),
+    )
   cloth.turn([...at, 0], turn, () => {
     const firm = { r: 4, fold: 0.15, cell: 6, scale: 0.035 }
     cushion(

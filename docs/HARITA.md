@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 65.922.120 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 66.462.792 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-1eacfa2876448226424ee8e235e0af2fe35c5da4e39354911bc59676fe346a15
+eba6eddc355dd4e1d2bc57290a295c95b4502ee5caeb731a71bd678ee9e7135e
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -91,7 +91,8 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Güvercinlikler | Yalnız iki odanın yanında, mahyası Z 852. Çalışma odası −X ve sinema +X yanında, ikisi de Y 425'te. Ön ve arka cephenin çatısı düz eğimdir, güvercinlik yoktur |
 | İç kabuk | `scripts/ev-cati-kabuk.mjs`. Duvarlar, lambirili eğimli tavan, güvercinliklerin içi, tavan ışıkları. Odaları `scripts/ev-cati-ic.mjs` sırayla kurar ve aydınlatır |
 | Sahanlık | `scripts/ev-cati-sahanlik.mjs`. X 344–600, Y 51–615. Arka duvarda eğimin altında duvardan duvara sedir, Y 51–123. Solunda yalnız asılı raf X 344–371 ve Y 216–392, sağında tablo. Penceresi yoktur. Merdivenin başında çıkıntı yoktur |
-| Çalışma odası | `scripts/ev-calisma.mjs`. X 18–332, Y 150–603, plak köşesi Y 760'a kadar. Masa X 24–328 ve Y 150–231, koltuk (226, 282), raflar X 297–332, sunucu dolabı X 268–326. Masanın üstü `ev-calisma-masa.mjs`, ekranların içi `ev-calisma-ekran.mjs`, yazı tipi `ev-yazi.mjs` |
+| Çalışma odası | `scripts/ev-calisma.mjs`. X 18–332, Y 150–603, bar köşesi Y 760'a kadar. Işıklı masa X 24–328 ve Y 150–231, sunucu dolabı X 268–326. Masa ile kapı arasındaki duvar boştur. Masanın üstü ve tuz lambası `ev-calisma-masa.mjs`, ekranların içi `ev-calisma-ekran.mjs`, yazı tipi `ev-yazi.mjs`, oyuncu kasası `ev-calisma-kasa.mjs` (X 294–324), ışıklı koltuk (222, 284) `ev-calisma-koltuk.mjs` |
+| Bar | `scripts/ev-calisma-bar.mjs`. Köşeyi duvardan duvara kaplar, X 18–232. Ön duvarda tavan 137 cm olduğu için arkasındaki tahta kaplama Y 702'dedir. Altı kapaklı yer dolabı Y 659–702 ve üstü Z 79, iki rafın üstü Z 111 ve 147, raflar eğimde biter. Raflarda yalnız viski şişeleri ve bardaklar durur, bütün LED'ler amberdir |
 | Sinema odası | `scripts/ev-sinema.mjs`. X 612–982, Y 170–720. Perde, yansıtıcı, armut koltuklar ve afişler özgündür |
 
 Çatıdaki odaların ortak eşyaları `scripts/ev-cati-esya.mjs`, düzlem kesme `scripts/ev-cati-duzlem.mjs` içindedir. Özgün modeldeki `Monitör` ve `Yardımcı ekran` resimleri dosyada durur ama kullanılmaz, yeni ekranlardaki yazılar geometridir.
