@@ -1,5 +1,5 @@
 // The roof from outside: a hip roof with rolled tiles, round tiles over its edges, a wooden soffit,
-// black gutters with their pipes, a dormer on each side and a chimney of stone. The rooms below it
+// black gutters with their pipes, a dormer beside each of the two rooms and a chimney of stone. The rooms below it
 // are in scripts/ev-cati-ic.mjs, all measures in scripts/ev-cati-olcu.mjs.
 import { Kit, sub } from './avlu-kati.mjs'
 import { cross, random, unit } from './avlu-sekil.mjs'

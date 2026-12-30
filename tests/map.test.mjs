@@ -12,6 +12,7 @@ import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
 import { widen } from '../scripts/ev-genis.mjs'
+import { tiles } from '../scripts/ev-cati-olcu.mjs'
 import { GLASS } from '../scripts/ev-ebeveyn.mjs'
 import { PANE, TOP } from '../scripts/ev-merdiven-cam.mjs'
 import { STAIRS, lines } from '../scripts/ev-merdiven-led.mjs'
@@ -25,7 +26,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'c7bf1a9a52e924815c4b9e18f56be59b34803a4bc37c8e81c67ff3ed54eef64a')
+  assert.equal(lock.model.sha256, '1eacfa2876448226424ee8e235e0af2fe35c5da4e39354911bc59676fe346a15')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -251,7 +252,7 @@ test('Çatı merdiveninin camı alttakiyle aynı ende ve aynı latalar arasında
   for (const { high } of slats.filter(({ mid }) => mid[0] > TOP.x[0] && mid[0] < TOP.x[1]))
     assert(Math.abs(high[2] - TOP.z[0]) < 0.1)
 })
-test('Çatı kırmadır, dört yanında birer güvercinlik vardır, merdivenin başı çıkıntısızdır', () => {
+test('Çatı kırmadır, yalnız iki odanın yanında güvercinlik vardır, merdivenin başı çıkıntısızdır', () => {
   const { nodes } = open(input),
     roof = nodes.find(({ name }) => name === 'Çatı | Kiremit ve güvercinlikler').parts,
     reach = (k, from) => {
@@ -278,13 +279,22 @@ test('Çatı kırmadır, dört yanında birer güvercinlik vardır, merdivenin b
       assert(Math.abs(now[0] - low - inward) < 25, 'eğim ' + [k, z, now])
       assert(Math.abs(high - inward - now[1]) < 25, 'eğim ' + [k, z, now])
     }
-  // One window in each slope, in the middle of its room or of the stairs.
+  // A window over the study and one over the cinema. Front and rear are plain slopes: nothing but
+  // the tiles and their caps lies on them.
   const windows = new Set(
     pieces(roof.get('Cam')).map(({ mid }) =>
       [mid[0], mid[1]].map((v) => Math.round(v / 20) * 20).join(),
     ),
   )
-  assert.equal(windows.size, 4, [...windows].join(' '))
+  assert.deepEqual([...windows].sort(), ['-40,420', '1040,420'])
+  for (const name of ['Kiremit', 'Meşe', 'Cam']) {
+    const { p } = roof.get(name)
+    for (let v = 0; v < p.length; v += 3) {
+      const [x, y, z] = p.slice(v, v + 3)
+      if (y > 280 && y < 570) continue
+      assert(z < tiles(x, y) + 20, name + ' çatının üstünde ' + [x, y, z].map(Math.round))
+    }
+  }
   // On the way from the last step to both doors nothing stands out of the walls.
   for (const box of [
     [
@@ -568,7 +578,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
   })
   assert(mapCount > 20)
   assert.equal(primitives, 269)
-  assert.equal(triangles, 2217300)
+  assert.equal(triangles, 2214311)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

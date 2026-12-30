@@ -119,6 +119,7 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Ebeveyn havluluğu', x: [673, 684], y: [734, 786], z: 306 },
   { name: 'Bornozlar', x: [855, 936], y: [645, 668], z: 306 },
   { name: 'Çamaşır sepeti', at: [965, 669], r: 21, z: 306 },
+  { name: 'Çatı sahanlığının sediri', x: [344, 600], y: [51, 123], z: 612 },
   { name: 'Çatı sahanlığının rafı', x: [344, 371], y: [216, 392], z: 612 },
   { name: 'Çatı sahanlığının tablosu', x: [592, 600], y: [196, 376], z: 612 },
   { name: 'Çatı sahanlığının bitkisi', at: [566, 580], r: 24, z: 612 },
@@ -176,7 +177,6 @@ export const patches: Patch[] = [
   // The attic. Under the slopes the floor ends where a tall visitor would have to bend, in the
   // dormers it runs on up to the seats.
   { name: 'Çatı sahanlığı', x: [366, 578], y: [152, 592], z: 612 },
-  { name: 'Çatı sahanlığının penceresi', x: [416, 528], y: [68, 152], z: 612 },
   { name: 'Çatı merdiveninin başı', x: [374, 424], y: [592, 616], z: 612 },
   { name: 'Çalışma odasının kapısı', x: [308, 368], y: [453, 507], z: 612 },
   { name: 'Çalışma odası', x: [98, 310], y: [172, 581], z: 612 },

@@ -149,18 +149,15 @@ function roof(kit, room, { wood, plaster, wide = 13, seed = 1 }, dormers = []) {
     if (!cut || Math.abs(area(cut)) < 1) continue
     const holes = dormers
       .filter((one) => one.side === side)
-      .map((one) => {
-        const { mid, half, stairs, inner, ends } = one,
-          // In the rooms the dormer opens the low wall too.
-          low = stairs ? inner : 0
-        return [
-          [-half, low],
-          [half, low],
+      .map(({ mid, half, ends }) =>
+        [
+          [-half, 0],
+          [half, 0],
           [half, ends(half)],
           [0, ends(0)],
           [-half, ends(half)],
-        ].map(([o, d]) => plan(side, mid + o, d))
-      })
+        ].map(([o, d]) => plan(side, mid + o, d)),
+      )
     sheet(
       kit,
       side ? 'Meşe' : 'Sıva',
@@ -186,17 +183,15 @@ function roof(kit, room, { wood, plaster, wide = 13, seed = 1 }, dormers = []) {
 // Its cheeks, its own two slopes and the wall around its window. `deep` is where the low wall of
 // the room stands, measured from the outer face of the house.
 function dormer(kit, one, { wall: tint, wood, seed = 1 }, deep) {
-  const { half, inner, under, ends, cheek, k, glass, pitch, stairs } = one,
+  const { half, inner, under, ends, cheek, k, glass, pitch } = one,
     main = (d) => LINING + k * d
   onSide(kit, one.side, one.mid, () => {
     for (const way of [-1, 1]) {
-      const low = stairs
-        ? [[inner, main(inner)]]
-        : [
-            [deep, main(deep)],
-            [deep, FLOOR],
-            [inner, FLOOR],
-          ]
+      const low = [
+        [deep, main(deep)],
+        [deep, FLOOR],
+        [inner, FLOOR],
+      ]
       sheet(
         kit,
         'Sıva',
@@ -234,14 +229,13 @@ function dormer(kit, one, { wall: tint, wood, seed = 1 }, deep) {
         [w, z[1]],
         [0, peak],
         [-w, z[1]],
-      ],
-      foot = stairs ? main(inner) : FLOOR
+      ]
     sheet(
       kit,
       'Sıva',
       [
-        [-half, foot],
-        [half, foot],
+        [-half, FLOOR],
+        [half, FLOOR],
         [half, cheek],
         [0, under(0)],
         [-half, cheek],
@@ -329,22 +323,18 @@ const doorway = (kit, x) =>
   gap = ({ mid, half }) => [[mid - half, mid + half]]
 // The doors are drawn once, with the landing.
 export function landing(kit, look) {
-  const window = by('Çatı sahanlığı'),
-    stairs = by('Çatı merdiveni'),
-    { x, y } = LANDING
-  wall(kit, look.wall, 1, y[0], x, 1, { gaps: gap(window) })
+  const { x, y } = LANDING
+  wall(kit, look.wall, 1, y[0], x, 1)
   wall(kit, look.wall, 0, x[0], y, 1, { gaps: DOORS })
   wall(kit, look.wall, 0, x[1], y, -1, { gaps: DOORS })
   wall(kit, look.wall, 1, y[1], [WELL.x[1], x[1]], -1)
-  roof(kit, LANDING, look, [window])
-  dormer(kit, window, look, y[0] - HOUSE.y[0])
+  roof(kit, LANDING, look)
   // Around the stairs the walls stand on those of the storey below.
   wall(kit, look.wall, 0, WELL.x[0], WELL.y, 1, { from: FLOOR - 0.1 })
   wall(kit, look.wall, 0, WELL.x[1], WELL.y, -1, { from: FLOOR - 0.1 })
   wall(kit, look.wall, 1, WELL.y[0], [WELL.x[0], x[0]], 1, { from: FLOOR - 0.1 })
   wall(kit, look.wall, 1, WELL.y[1], WELL.x, -1, { from: 587 })
-  roof(kit, WELL, { ...look, seed: 5 }, [stairs])
-  dormer(kit, stairs, { ...look, seed: 9 }, 0)
+  roof(kit, WELL, { ...look, seed: 5 })
   doorway(kit, [STUDY.x[1], x[0]])
   doorway(kit, [x[1], CINEMA.x[0]])
 }

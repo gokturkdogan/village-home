@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 66.101.576 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 65.922.120 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-c7bf1a9a52e924815c4b9e18f56be59b34803a4bc37c8e81c67ff3ed54eef64a
+1eacfa2876448226424ee8e235e0af2fe35c5da4e39354911bc59676fe346a15
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -63,7 +63,7 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Vestiyer | `scripts/ev-giris.mjs`. X −81…445, Y 628…935. Gardırop ve açık askı X 388–445, ayakkabılık −X ucundan X 191'e kadar iç duvarda, boy aynası X 156 ön duvarda. Ana kapı, garaj kapısı ve salona açılan cam kapı buradadır |
 | Hol | `scripts/ev-giris.mjs`. X 674…885. Ayna (780, 929), önü boş, altında 32 cm derin alçak konsol. WC kapısı buradadır |
 | Misafir WC | `scripts/ev-wc.mjs`. X 899…1084, Y 719…935. Yüzen taş tezgâh X 1037–1084, Y 720–917, üstü Z 86, içine oyulmuş lavabo (1057, 791), kapının karşısında. Işıklı ayna Y 737–845, Z 118–196. Klozet (959,5, 917) pencerenin altında, rezervuar duvarı Y 917–935 ve Z 112, içinde rulo nişi. Havluluk −X duvarında. Alçak tavan Z 274, +X duvarında X 1075'ten sonrası ışık aralığı. Eski duvarlar levhaların arkasındadır, ışıkları yeniden hesaplanmaz. Duş yok |
-| Merdiven camları | `scripts/ev-merdiven-cam.mjs`. Ön cephede çıtasız füme çift cam, ikisi de sahanlığın 12 cm üstünden başlar, X 105 cm eninde. Alttaki `Merdiven penceresi` X 506–611, Z 165–566. Üstteki `Çatı merdiveni penceresi` X 291–396, Z 471–585, saçağın altında biter. Dış lataları X 261–426 arasında sundurma çatısından saçağa çıkar. Üstündeki ışık güvercinlikten gelir. Eski küçük pencerelerin yerindedirler |
+| Merdiven camları | `scripts/ev-merdiven-cam.mjs`. Ön cephede çıtasız füme çift cam, ikisi de sahanlığın 12 cm üstünden başlar, X 105 cm eninde. Alttaki `Merdiven penceresi` X 506–611, Z 165–566. Üstteki `Çatı merdiveni penceresi` X 291–396, Z 471–585, saçağın altında biter. Dış lataları X 261–426 arasında sundurma çatısından saçağa çıkar. Eski küçük pencerelerin yerindedirler |
 | Basamak LED'leri | `scripts/ev-merdiven-led.mjs`. İki merdivende 18'er çizgi, her basamağın ön kenarının altında. Basamağa ve duvara düşen ışık köşe renklerine işlenir, merdiven duvarlarının sıva ışığı da burada hesaplanır |
 | Merdiven, sundurma, ön cephe | `scripts/ev-merdiven.mjs`. Eski yerden kayma `src/genis.ts` içinde: merdiven `STAIR` = 215, ana kapı ve sundurma `ENTRY` = −300, bahçe kapısı ve giriş yolu `WAY` = −296,5 |
 | Kapı kanatları | `scripts/ev-kapi.mjs`, ölçüleri `src/doors.ts` |
@@ -88,9 +88,9 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Yer | Dosya ve yer (cm) |
 | --- | --- |
 | Çatı, dıştan | `scripts/ev-cati.mjs`. Kırma çatı: uzun yanlar 0,7, kısa yanlar 0,9 eğimli, kiremit duvarın dış yüzünde Z 640'ta başlar. Oluk, iniş boruları, saçak tahtası ve taş baca buradadır |
-| Güvercinlikler | Dört yanda birer tane, mahyası Z 852. Çalışma odası −X ve sinema +X yanında, ikisi de Y 425'te. Sahanlık arka yanda X 472'de, merdiven ön yanda X 345'te. Merdivendeki, eğimli tavanın üstünde başlar |
+| Güvercinlikler | Yalnız iki odanın yanında, mahyası Z 852. Çalışma odası −X ve sinema +X yanında, ikisi de Y 425'te. Ön ve arka cephenin çatısı düz eğimdir, güvercinlik yoktur |
 | İç kabuk | `scripts/ev-cati-kabuk.mjs`. Duvarlar, lambirili eğimli tavan, güvercinliklerin içi, tavan ışıkları. Odaları `scripts/ev-cati-ic.mjs` sırayla kurar ve aydınlatır |
-| Sahanlık | `scripts/ev-cati-sahanlik.mjs`. X 344–600, Y 51–615. Solunda yalnız asılı raf X 344–371 ve Y 216–392, sağında tablo, pencerede oturma yeri. Merdivenin başında çıkıntı yoktur |
+| Sahanlık | `scripts/ev-cati-sahanlik.mjs`. X 344–600, Y 51–615. Arka duvarda eğimin altında duvardan duvara sedir, Y 51–123. Solunda yalnız asılı raf X 344–371 ve Y 216–392, sağında tablo. Penceresi yoktur. Merdivenin başında çıkıntı yoktur |
 | Çalışma odası | `scripts/ev-calisma.mjs`. X 18–332, Y 150–603, plak köşesi Y 760'a kadar. Masa X 24–328 ve Y 150–231, koltuk (226, 282), raflar X 297–332, sunucu dolabı X 268–326. Masanın üstü `ev-calisma-masa.mjs`, ekranların içi `ev-calisma-ekran.mjs`, yazı tipi `ev-yazi.mjs` |
 | Sinema odası | `scripts/ev-sinema.mjs`. X 612–982, Y 170–720. Perde, yansıtıcı, armut koltuklar ve afişler özgündür |
 

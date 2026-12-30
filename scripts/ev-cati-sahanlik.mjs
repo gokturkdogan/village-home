@@ -1,6 +1,6 @@
-// The landing at the head of the attic stairs: a clear floor between the two doors, a seat in the
-// dormer with the mountains behind it, a slim shelf on the wall. Picture and plants come from the
-// old one. Sizes are plan centimetres, z counts from the floor.
+// The landing at the head of the attic stairs: a clear floor between the two doors, a seat from
+// wall to wall below the slope, a slim shelf on the wall. Picture and plants come from the old one.
+// Sizes are plan centimetres, z counts from the floor.
 import { FLOOR, LANDING } from './ev-cati-olcu.mjs'
 import { rug, seat, wash, wood } from './ev-cati-esya.mjs'
 import { MATT, SHINE, UP, facingWall, print } from './ev-ebeveyn-ortak.mjs'
@@ -130,22 +130,29 @@ function shelf(kit, lamps) {
   })
 }
 export function furnish(kit, cloth, lamps, made, old) {
-  facingWall(cloth, 'rear', [377, -27], () =>
-    facingWall(kit, 'rear', [377, -27], () =>
+  const long = X1 - X0,
+    back = [X0, LANDING.y[0]]
+  facingWall(cloth, 'rear', back, () =>
+    facingWall(kit, 'rear', back, () => {
       seat(kit, cloth, lamps, {
+        long,
         deep: 72,
         front: OAK,
         body: [104, 62, 32],
         cover: [150, 136, 114],
         pillows: [
-          [30, [74, 88, 66], 14, 5],
-          [66, [168, 152, 128], 15, -6],
-          [158, [136, 70, 40], 16, -6],
+          [28, [74, 88, 66], 14, 5],
+          [64, [168, 152, 128], 15, -6],
+          [192, [150, 132, 106], 17, 6],
+          [227, [136, 70, 40], 16, -6],
         ],
         glow: warm,
-        book: [112, -14],
-      }),
-    ),
+        book: [130, -14],
+      })
+      // A line of light behind the pillows, right below the slope.
+      kit.box('Renk', [1, long - 1], [0.3, 1.6], [104.6, 106], SHINE, { shade: false, gloss: -1 })
+      wash(kit, lamps, [0, 9, 98], [long, 9, 98], 6, 0.07, warm)
+    }),
   )
   shelf(kit, lamps)
   // Opposite the shelf the old picture of the mountains, on slats with light at both ends.
@@ -176,5 +183,5 @@ export function furnish(kit, cloth, lamps, made, old) {
     ['east', 566],
   ])
     sconce(kit, lamps, side, [side === 'west' ? X0 : X1, side === 'west' ? y : y - 12])
-  rug(cloth, [412, 532], [108, 396], [146, 130, 106], [70, 82, 62], 5)
+  rug(cloth, [412, 532], [150, 410], [146, 130, 106], [70, 82, 62], 5)
 }

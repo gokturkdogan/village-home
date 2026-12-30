@@ -28,36 +28,38 @@ export const wash = (kit, lamps, from, to, count, power, tint = blend, more = {}
   }
 }
 
-// A seat in the dormer: drawers below, a thick cushion and pillows above.
+// A seat `long` from wall to wall: drawers below, a thick cushion and pillows above.
 export function seat(
   kit,
   cloth,
   lamps,
-  { deep, front, body, cover, pillows, glow = blend, book = [108, 20] },
+  { long = 190, deep, front, body, cover, pillows, glow = blend, book = [108, 20] },
 ) {
-  const d = deep
-  kit.box('Renk', [0, 190], [0, d - 7], [0, 6], MATT, { cell: 60, shade: false })
-  wood(kit, [0, 190], [0, d - 2], [6, 36], body, { cell: 30 })
-  block(kit, [0, 190], [0, d - 2], [0, 44])
-  for (let k = 0; k < 3; k++) {
-    wood(kit, [1 + k * 63, 63 + k * 63], [d - 2, d - 0.4], [7, 35], front, {
+  const d = deep,
+    count = Math.round(long / 63),
+    w = (long - 1) / count
+  kit.box('Renk', [0, long], [0, d - 7], [0, 6], MATT, { cell: 60, shade: false })
+  wood(kit, [0, long], [0, d - 2], [6, 36], body, { cell: 30 })
+  block(kit, [0, long], [0, d - 2], [0, 44])
+  for (let k = 0; k < count; k++) {
+    wood(kit, [1 + k * w, (k + 1) * w], [d - 2, d - 0.4], [7, 35], front, {
       offset: [k * 0.31, k * 0.2],
     })
-    kit.box('Renk', [24 + k * 63, 40 + k * 63], [d - 0.4, d + 0.2], [31, 31.8], MATT, slim)
+    kit.box('Renk', [24 + k * w, 40 + k * w], [d - 0.4, d + 0.2], [31, 31.8], MATT, slim)
   }
   glowing(
     kit,
     [
       [2, d - 6, 5.6],
-      [188, d - 6, 5.6],
+      [long - 2, d - 6, 5.6],
     ],
     1.4,
     glow,
     [0, 1, 0],
     24,
   )
-  wash(kit, lamps, [0, d + 3, 4], [190, d + 3, 4], 4, 0.05, glow)
-  cushion(cloth, 'Döşemelik', [1, 189], [1, d - 1], [36, 47], cover, {
+  wash(kit, lamps, [0, d + 3, 4], [long, d + 3, 4], 4, 0.05, glow)
+  cushion(cloth, 'Döşemelik', [1, long - 1], [1, d - 1], [36, 47], cover, {
     r: 3.4,
     puff: [0, 0, [0, 1.4]],
     seams: '+z',

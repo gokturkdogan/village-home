@@ -33,8 +33,7 @@ export function attic(nodes) {
   const { lamps, study: before, cinema: seats } = clear(nodes),
     rooms = [
       {
-        // Up to the windows of the dormers, where the floor runs on into the low walls.
-        floor: [LANDING, { x: [377, 567], y: [-28, 51] }],
+        floor: [LANDING],
         soft: 1,
         draw(kit, lamps) {
           shell.landing(kit, shell.LOOKS.landing)
@@ -56,6 +55,7 @@ export function attic(nodes) {
         name: 'Çatı | Sahanlık',
       },
       {
+        // Up to the window of the dormer, where the floor runs on into the low wall.
         floor: [STUDY, STUDY.corner, { x: [-41, 18], y: [330, 520] }],
         soft: 0.5,
         draw(kit, lamps) {

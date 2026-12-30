@@ -1,4 +1,4 @@
-// The shape of the roof and of the rooms below it: a hip roof with one dormer on each side. Outside
+// The shape of the roof and of the rooms below it: a hip roof with a dormer beside each of the two rooms. Outside
 // scripts/ev-cati.mjs draws it, inside scripts/ev-cati-ic.mjs. Sizes are plan centimetres.
 export const HOUSE = { x: [-100, 1100], y: [-100, 950] },
   FLOOR = 612,
@@ -35,16 +35,14 @@ export const onSide = (kit, side, s, draw) => {
   const { at, a, b } = SIDES[side]
   kit.at([at[0] + a[0] * s, at[1] + a[1] * s, 0], [a, b, [0, 0, 1]], draw)
 }
-// The dormers, seen from their middle. `half` is half the width inside. One stands over the stairs,
-// there it begins above the sloping ceiling. In the rooms it opens the low wall down to the floor.
+// The dormers, seen from their middle. `half` is half the width inside. Each opens the low wall of
+// its room down to the floor. Front and rear of the house have none, their slopes are plain.
 const PITCH = 0.8,
   CHEEK = 762,
   FOOT = 684
 export const DORMERS = [
   { name: 'Çalışma odası', side: 'west', mid: 425, half: 95 },
   { name: 'Sinema odası', side: 'east', mid: 425, half: 95 },
-  { name: 'Çatı sahanlığı', side: 'rear', mid: 472, half: 95 },
-  { name: 'Çatı merdiveni', side: 'front', mid: 345, half: 100, stairs: true },
 ].map((dormer) => {
   const { k } = SIDES[dormer.side],
     { half } = dormer,
