@@ -15,6 +15,7 @@ import {
   unit,
   cross,
 } from './avlu-sekil.mjs'
+import { lantern } from './avlu-lamba.mjs'
 import { KERNEL, along, leaf, pod, vary } from './avlu-bostan.mjs'
 
 const CHESTNUT = OAK.map((v, k) => v * [0.6, 0.56, 0.54][k]),
@@ -23,12 +24,15 @@ const CHESTNUT = OAK.map((v, k) => v * [0.6, 0.56, 0.54][k]),
   EDGE = paint(150, 154, 158),
   TURN = 2 * Math.PI
 
-export const SERENDER = [-1215, 70]
+// Its middle. It stands at the front wall and its open side faces the drive.
+export const SERENDER = [-1222, 1338]
+const SIZE = 1.2
 
 export function serender(shade) {
   const s = new Shape(),
     rand = random(41),
-    [cx, cy] = SERENDER
+    // Built around the origin with its open side toward +Y, then turned and moved into place.
+    [cx, cy] = [0, 0]
   const at = (u, v, z) => [cx + u, cy + v, z]
   const box = (material, [u0, u1], [v0, v1], z, tint, options) =>
     s.box(material, [cx + u0, cx + u1], [cy + v0, cy + v1], z, tint, options)
@@ -751,8 +755,62 @@ export function serender(shade) {
     }
   }
 
-  // The wheelbarrow waits in front with a load of soil.
-  const [bx, by, turn] = [-967, 190, -1.4]
+  // Little light reaches the back of the open ground floor or the boards above it.
+  const gloom = (u, v, z) => {
+    if (Math.abs(u) > 137 || v < -107 || v > 108 || z > deck + 1 || z < FLOOR - 0.5) return 1
+    const deep = Math.min(1, Math.max(0, (112 - v) / 190)),
+      far = Math.min(1, Math.max(0, (150 - u) / 260)),
+      high = Math.max(0, (z - 90) / 110)
+    return 1 - 0.34 * deep - 0.12 * far - 0.16 * high
+  }
+  // The floor gets a finer top, so its shade can fade.
+  for (let a = 0; a < 9; a++)
+    for (let b = 0; b < 7; b++) {
+      const [u0, u1, v0, v1] = [
+        -162 + a * 36,
+        -126 + a * 36,
+        -126 + (b * 254) / 7,
+        -126 + ((b + 1) * 254) / 7,
+      ]
+      s.face(
+        'Avlu yolu',
+        [
+          at(u0, v1, FLOOR + 0.2),
+          at(u1, v1, FLOOR + 0.2),
+          at(u1, v0, FLOOR + 0.2),
+          at(u0, v0, FLOOR + 0.2),
+        ],
+        ([x, y]) => [x * SCALE['Avlu yolu'], y * SCALE['Avlu yolu']],
+        () => [158, 152, 146],
+      )
+    }
+  for (const { p, c } of s.parts.values())
+    for (let n = 0; n < p.length / 3; n++) {
+      const k = gloom(p[n * 3] - cx, p[n * 3 + 1] - cy, p[n * 3 + 2])
+      if (k < 1) for (let q = 0; q < 3; q++) c[n * 4 + q] = Math.round(c[n * 4 + q] * k)
+    }
+
+  // Turn, enlarge and place it. The ground keeps its height.
+  for (const { p } of s.parts.values())
+    for (let n = 0; n < p.length; n += 3) {
+      const [u, v, z] = p.slice(n, n + 3)
+      p[n] = SERENDER[0] + SIZE * v
+      p[n + 1] = SERENDER[1] - SIZE * u
+      p[n + 2] = GROUND + SIZE * (z - GROUND)
+    }
+
+  // A lantern on a chain lights the ground floor.
+  const [lx, ly] = [SERENDER[0] + 24 * SIZE, SERENDER[1]],
+    hook = GROUND + SIZE * (joist - GROUND)
+  lantern(s, [lx, ly], hook - 74, 1)
+  // Every other link stands crosswise.
+  for (let z = hook - 37, n = 0; z < hook; z += 3.4, n++) {
+    const [a, b] = n % 2 ? [1.5, 0.5] : [0.5, 1.5]
+    s.box('Renk', [lx - a, lx + a], [ly - b, ly + b], [z, z + 4], IRON)
+  }
+
+  // The wheelbarrow waits by the beds with a load of soil.
+  const [bx, by, turn] = [-800, 1050, 0.45]
   const cart = (f, w, z) => [
     bx + f * Math.cos(turn) - w * Math.sin(turn),
     by + f * Math.sin(turn) + w * Math.cos(turn),
@@ -825,10 +883,13 @@ export function serender(shade) {
   wheel(18, 4, paint(38, 36, 36))
   wheel(11, 4.6, paint(176, 60, 42))
 
-  // Stepping stones lead here between the maize and the beans.
-  for (let k = 0; k < 12; k++) {
-    const [x, y] = [-1252 + (rand() - 0.5) * 9, 236 + k * 61],
-      rim = Array.from({ length: 9 }, (_, n) => {
+  // Stepping stones lead here from the drive and through the garden.
+  const steps = [
+    ...Array.from({ length: 22 }, (_, k) => [-1047, -30 + k * 61]),
+    ...Array.from({ length: 7 }, (_, k) => [-660 - k * 61, SERENDER[1]]),
+  ]
+  for (const [x, y] of steps.map((q) => q.map((v) => v + (rand() - 0.5) * 8))) {
+    const rim = Array.from({ length: 9 }, (_, n) => {
         const a = (n / 9) * TURN,
           r = 23 + rand() * 6
         return [x + r * 1.12 * Math.cos(a), y + r * Math.sin(a)]
@@ -858,42 +919,7 @@ export function serender(shade) {
     })
   }
 
-  // Little light reaches the back of the open ground floor or the boards above it.
-  const gloom = (u, v, z) => {
-    if (Math.abs(u) > 137 || v < -107 || v > 108 || z > deck + 1 || z < FLOOR - 0.5) return 1
-    const deep = Math.min(1, Math.max(0, (112 - v) / 190)),
-      far = Math.min(1, Math.max(0, (150 - u) / 260)),
-      high = Math.max(0, (z - 90) / 110)
-    return 1 - 0.34 * deep - 0.12 * far - 0.16 * high
-  }
-  // The floor gets a finer top, so its shade can fade.
-  for (let a = 0; a < 9; a++)
-    for (let b = 0; b < 7; b++) {
-      const [u0, u1, v0, v1] = [
-        -162 + a * 36,
-        -126 + a * 36,
-        -126 + (b * 254) / 7,
-        -126 + ((b + 1) * 254) / 7,
-      ]
-      s.face(
-        'Avlu yolu',
-        [
-          at(u0, v1, FLOOR + 0.2),
-          at(u1, v1, FLOOR + 0.2),
-          at(u1, v0, FLOOR + 0.2),
-          at(u0, v0, FLOOR + 0.2),
-        ],
-        ([x, y]) => [x * SCALE['Avlu yolu'], y * SCALE['Avlu yolu']],
-        () => [158, 152, 146],
-      )
-    }
-  for (const { p, c } of s.parts.values())
-    for (let n = 0; n < p.length / 3; n++) {
-      const k = gloom(p[n * 3] - cx, p[n * 3 + 1] - cy, p[n * 3 + 2])
-      if (k < 1) for (let q = 0; q < 3; q++) c[n * 4 + q] = Math.round(c[n * 4 + q] * k)
-    }
-
-  shade([cx, cy], [196, 168], 0.5, true)
-  shade([bx, by], [58, 88], 0.45)
+  shade(SERENDER, [200, 232], 0.5, true)
+  shade([bx, by], [86, 66], 0.45)
   return s
 }

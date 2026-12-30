@@ -509,37 +509,49 @@ function kale(s, [x, y], rand) {
   }
 }
 
-// Two shapes, so each stays small. `shade` darkens the grass around the beds.
+// Four shapes, so each stays small and what is out of view is not drawn. `shade` darkens the
+// grass around the beds.
 export function bostan(shade) {
-  const tall = new Shape(),
-    low = new Shape(),
+  const [tallFront, tallBack, lowFront, lowBack] = Array.from({ length: 4 }, () => new Shape()),
     rand = random(77)
   const lay = (s, [x0, x1], [y0, y1], rows, seed) => {
     bed(s, [x0, x1], [y0, y1], rows, seed)
     shade([(x0 + x1) / 2, (y0 + y1) / 2], [(x1 - x0) / 2 + 40, (y1 - y0) / 2 + 40], 0.4, true)
   }
+  // Every row has a front and a back bed with a cross path between them.
+  const front = [480, 880],
+    back = [-60, 390]
   // Maize by the wall and beans on poles beside it.
-  lay(tall, [-1442, -1296], [300, 880], [-1410, -1368, -1326], 3)
-  for (const x of [-1410, -1368, -1326])
-    for (let k = 0; k < 15; k++)
-      maize(tall, [x + (rand() - 0.5) * 5, 334 + k * 36.4 + (rand() - 0.5) * 8], rand)
-  lay(tall, [-1208, -1092], [420, 880], [-1182, -1118], 5)
-  for (let k = 0; k < 4; k++) beanPoles(tall, [-1150, 476 + k * 116], rand)
-
-  lay(low, [-1002, -932], [300, 880], [-967], 7)
-  cucumbers(low, -967, [318, 862], rand)
+  for (const [[y0, y1], count, poles, tall, low] of [
+    [front, 11, 3, tallFront, lowFront],
+    [back, 12, 4, tallBack, lowBack],
+  ]) {
+    lay(tall, [-1442, -1296], [y0, y1], [-1410, -1368, -1326], y1 + 3)
+    for (const x of [-1410, -1368, -1326])
+      for (let k = 0; k < count; k++)
+        maize(tall, [x + (rand() - 0.5) * 5, y0 + 30 + k * 34 + (rand() - 0.5) * 8], rand)
+    lay(tall, [-1208, -1092], [y0, y1], [-1182, -1118], y1 + 5)
+    for (let k = 0; k < poles; k++) beanPoles(tall, [-1150, y0 + ((y1 - y0) * (k + 0.5)) / poles], rand)
+    lay(low, [-1002, -932], [y0, y1], [-967], y1 + 7)
+    cucumbers(low, -967, [y0 + 18, y1 - 18], rand)
+  }
   // Tomatoes lie closest to the drive, then peppers, then black cabbage.
-  lay(low, [-844, -736], [500, 880], [-817, -763], 9)
-  straw(low, [-836, -744], [512, 868], 420, rand)
-  for (let k = 0; k < 7; k++) tomato(low, [k % 2 ? -765 : -815, 530 + k * 53], rand, [500, 880])
-  for (let k = 0; k < 3; k++) tomato(low, [k === 1 ? -815 : -765, 530 + k * 160], rand, [500, 880])
-  lay(low, [-844, -736], [200, 450], [-817, -763], 11)
+  lay(lowFront, [-844, -736], front, [-817, -763], 9)
+  straw(lowFront, [-836, -744], [492, 868], 440, rand)
+  for (let k = 0; k < 7; k++) tomato(lowFront, [k % 2 ? -765 : -815, 514 + k * 55], rand, front)
+  for (let k = 0; k < 3; k++) tomato(lowFront, [k === 1 ? -815 : -765, 514 + k * 165], rand, front)
+  lay(lowBack, [-844, -736], [140, 390], [-817, -763], 11)
   for (const [x, fruit] of [
     [-817, 'yeşil'],
     [-763, 'kırmızı'],
   ])
-    for (let k = 0; k < 6; k++) pepper(low, [x, 222 + k * 41], fruit, rand)
-  lay(low, [-844, -736], [40, 150], [-817, -763], 13)
-  for (const x of [-817, -763]) for (const y of [68, 122]) kale(low, [x, y], rand)
-  return { tall, low }
+    for (let k = 0; k < 6; k++) pepper(lowBack, [x, 162 + k * 41], fruit, rand)
+  lay(lowBack, [-844, -736], [-60, 90], [-817, -763], 13)
+  for (const x of [-817, -763]) for (const y of [-33, 15, 63]) kale(lowBack, [x, y], rand)
+  return {
+    'Mısır ve fasulye, ön': tallFront,
+    'Mısır ve fasulye, arka': tallBack,
+    'Salatalık ve domates': lowFront,
+    'Salatalık, biber ve lahana': lowBack,
+  }
 }

@@ -17,13 +17,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'c10312e0acabec1c57dd06e9276144d049c85d947797fb1b4d5b7f8cc504cb85')
+  assert.equal(lock.model.sha256, '852946cb9f2add751a1c242d2370f211aad937f41442abc401aa0b8c3802e451')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 25)
-  assert.equal(json.nodes.length, 26)
+  assert.equal(json.meshes.length, 27)
+  assert.equal(json.nodes.length, 28)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -104,8 +104,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 134)
-  assert.equal(triangles, 970026)
+  assert.equal(primitives, 140)
+  assert.equal(triangles, 1003058)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -146,8 +146,10 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Duvar lambaları'],
     // The store room is overhead and leaves may lean over the paths. Stems may not.
     ['Serender', 1.15],
-    ['Mısır ve fasulye', -0.2],
-    ['Salatalık, domates, biber', -0.2],
+    ['Mısır ve fasulye, ön', -0.2],
+    ['Mısır ve fasulye, arka', -0.2],
+    ['Salatalık ve domates', -0.2],
+    ['Salatalık, biber ve lahana', -0.2],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0

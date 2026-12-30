@@ -128,17 +128,21 @@ export function build(input) {
       }),
     )
 
+  const remove = (part, triangles) => {
+    const old = new Set(triangles)
+    part.triangles = part.triangles.filter((t) => !old.has(t))
+    part.triangles.flat().forEach((v, i) => part.index.set(i, [v]))
+    part.index.a.count = part.triangles.length * 3
+  }
+
   // 1. The old front fence stops over the path. Take out exactly its rails and posts.
   for (const [name, count] of [
     ['Renk', 252],
     ['Meşe', 84],
   ]) {
-    const part = parts[name],
-      old = new Set(inside(part, [-1, 1327, -50], [1481, 1342, 58]))
-    assert.equal(old.size, count, name + ' çit üçgenleri')
-    part.triangles = part.triangles.filter((t) => !old.has(t))
-    part.triangles.flat().forEach((v, i) => part.index.set(i, [v]))
-    part.index.a.count = part.triangles.length * 3
+    const old = inside(parts[name], [-1, 1327, -50], [1481, 1342, 58])
+    assert.equal(old.length, count, name + ' çit üçgenleri')
+    remove(parts[name], old)
   }
 
   // Connected pieces near a place, as sets of points with their bounds.
@@ -171,6 +175,19 @@ export function build(input) {
   }
   const move = (part, triangles, to) => {
     for (const i of new Set(triangles.flat())) part.position.set(i, world(to(part.at[i])))
+  }
+
+  // The tree left of the drive makes room for the kitchen garden.
+  for (const [name, count] of [
+    ['Renk', 969],
+    ['Meşe', 15],
+  ]) {
+    const tree = pieces(parts[name], [-1100, 930, -50], [-560, 1400, 340])
+    assert.equal(tree.length, count, name + ' ağaç parçaları')
+    remove(
+      parts[name],
+      tree.flatMap((piece) => piece.triangles),
+    )
   }
 
   // 2. The wood store turns a quarter, so its open side faces the house, and stands back
@@ -223,6 +240,7 @@ export function build(input) {
     lawnColour.set(fresh, a)
   }
   for (const y of [662.5, 868.75]) lawnColour.set(turf(1520, y), lawnColour.get(turf(1185, y)))
+  lawnColour.set(turf(-825, 1075), lawnColour.get(turf(-825, 1281)))
   const lawnAt = (x, y) => {
     for (const t of lawn.triangles) {
       const [a, b, c] = t.map((i) => lawn.at[i])
@@ -307,7 +325,8 @@ export function build(input) {
     wall(s, axis, from, to, line).forEach((at, i) => {
       const hidden =
         (line === RIGHT && at > STORE[1] - 300 && at < STORE[1] + 180) ||
-        (line === LEFT && Math.abs(at - SERENDER[1]) < 130)
+        (line === LEFT && Math.abs(at - SERENDER[1]) < 180) ||
+        (line === FRONT && Math.abs(at - SERENDER[0]) < 150)
       if (i % 2 !== first) return
       if (!hidden) wallLamp(lamps, axis, at, line, way)
       wallLamp(lamps, axis, at, line, -way)
@@ -387,7 +406,7 @@ export function build(input) {
   for (const x of [1007, 1175, 1482]) shade([x, 1097 + TREES], [95, 95], 0.4)
   const goods = furnish(bloom, shade)
   // The kitchen garden and its store, left of the garage.
-  const { tall, low } = bostan(shade),
+  const beds = bostan(shade),
     store = serender(shade)
   for (const [name, { p, t, c, i }] of goods.parts) {
     const out = things.part(name),
@@ -452,8 +471,7 @@ export function build(input) {
   node('Bahçe duvarı ve yollar', s)
   node('Bahçe eşyaları', things)
   node('Duvar lambaları', lamps)
-  node('Mısır ve fasulye', tall)
-  node('Salatalık, domates, biber', low)
+  for (const [name, plants] of Object.entries(beds)) node(name, plants)
   node('Serender', store)
   // 9. Gate leaves are nodes of their own, with the hinge as origin. src/gates.ts turns them.
   // The oak picture is 139 cm long. Its edge hides under the bottom or the middle rail.

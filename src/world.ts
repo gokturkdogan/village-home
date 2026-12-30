@@ -65,8 +65,8 @@ export function room(x: number, y: number, z: number): [number, string] {
     return [2, 'Üst kat holü']
   }
   if (x < 0 && x >= -615 && y > 49 && y < 856) return [1, 'Garaj ve atölye']
-  if (x < -990 && y > -70 && y < 200) return [0, 'Ardiye']
-  if (x < -615 && y > 0 && y < 900) return [0, 'Sebze bahçesi']
+  if (x < -1055 && x > -1395 && y > 1150 && y < 1530) return [0, 'Ardiye']
+  if (x < (y < 0 ? -720 : -615) && y > -90 && y < 930) return [0, 'Sebze bahçesi']
   if (x >= 0 && x < 1000 && y >= 0 && y <= 854) {
     if (x > 785 && y > 608) return [1, 'Misafir WC']
     if (y >= 506) return [1, 'Giriş holü']
@@ -75,6 +75,7 @@ export function room(x: number, y: number, z: number): [number, string] {
   if (x > 1220 && y > 500 && y < 1000) return [0, 'Odunluk']
   if (y > 851) return [0, 'Ön bahçe']
   if (y < 80) {
+    if (x < -932) return [0, 'Arka bahçe']
     if (x < -277) return [0, 'Sauna']
     if (x < 95 && y < -210) return [0, 'Sıcak havuz']
     if (x > 984) return [0, y < -290 ? 'Ateş çukuru' : 'Kamelya']

@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 43.445.648 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları ve sol yandaki sebze bahçesi farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 44.672.500 bayt. Yalnız ön avlu, duvar, kapılar, odunluk, girişin sağındaki üç ağaç, bahçe eşyaları, duvar lambaları ve sol yandaki sebze bahçesi farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-c10312e0acabec1c57dd06e9276144d049c85d947797fb1b4d5b7f8cc504cb85
+852946cb9f2add751a1c242d2370f211aad937f41442abc401aa0b8c3802e451
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -62,8 +62,9 @@ Arka bahçe, yan bahçe, odunluk, sebze bahçesi ve ardiye listede yoktur. Bural
 | Ağaçlar | X 1007, 1175, 1482, Y 1489. Eski yerleri Y 1097'ydi |
 | Boyalı lastikler | Yolun iki yanında: mavi (237, 1250), mercan (898, 1250). Çapları 125 cm |
 | Duvar lambaları | Sekiz ayağın başlığında fener, taş duvarın iç ve dış yüzünde iki direk aralığında bir gömme lamba. Kendi düğümlerindedir: `Duvar lambaları`. Çevrelerine ışık vermezler |
-| Sebze bahçesi | Garajın solu, X −1442…−736, Y 40–880. Duvardan garaja: mısır, sırık fasulye, ağda salatalık, sonra domates, biber ve karalahana |
-| Serender (ardiye) | Merkez (−1215, 70), açık yüzü +Y. Altı alet ve tohum yeri, içine girilir. Taş yol X −1252'de |
+| Sebze bahçesi | Garajın solu, X −1442…−736, Y −60…880, ortada Y 390–480 enine yol. Duvardan garaja: mısır, sırık fasulye, ağda salatalık, sonra domates, biber ve karalahana |
+| Serender (ardiye) | Merkez (−1222, 1338), açık yüzü +X yönünde araç yoluna bakar. Altı alet ve tohum yeri, içine girilir, ortada asılı fener. Taş yol araç yolundan gelir, X −1047'den bahçeye iner |
+| Kaldırılan ağaç | Garajın önünde, (−790, 1075) çevresindeydi |
 
 Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, sebzeler `scripts/avlu-bostan.mjs`, serender `scripts/avlu-serender.mjs`, çizim araçları `scripts/avlu-sekil.mjs` içindedir. Yeri değişen eşyanın `src/nav-patches.ts` içindeki `blocks` kaydını da değiştir, `tests/map.test.mjs` yürünen yerde duran eşyayı bulur.
 

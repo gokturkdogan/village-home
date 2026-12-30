@@ -140,8 +140,8 @@ test('Odunluk sağ duvara yakındır, yüzü eve bakar, eski yeri yürünür', (
   ])
     assert.equal(s.p.ground(x, y, -49), -49, [x, y].join())
 })
-test('Araç yolundan sebze bahçesine, taş yoldan serenderin altına yürünür', () => {
-  const s = setup(-660, 980, 0)
+test('Araç yolundan serenderin içine, oradan sebze bahçesinin sonuna yürünür', () => {
+  const s = setup(-640, 1338, 0)
   const walk = (x, y) => {
     for (let k = 0; k < 400 && Math.hypot(x - s.p.x, y - s.p.y) > 12; k++) {
       s.p.yaw = Math.atan2(x - s.p.x, s.p.y - y)
@@ -150,16 +150,22 @@ test('Araç yolundan sebze bahçesine, taş yoldan serenderin altına yürünür
     assert(Math.hypot(x - s.p.x, y - s.p.y) <= 12, [x, y, s.p.x, s.p.y].map(Math.round).join())
     return room(s.p.x, s.p.y, s.p.z)[1]
   }
-  // Between the garage and the tomatoes, back, then over the stepping stones to the store.
-  assert.equal(walk(-690, 300), 'Sebze bahçesi')
-  walk(-680, 930)
-  walk(-1252, 930)
-  assert.equal(walk(-1252, 420), 'Sebze bahçesi')
-  assert.equal(walk(-1210, 90), 'Ardiye')
-  // The new ground runs on behind the store, up to the wall and no further.
-  walk(-1252, 330)
-  walk(-1048, 330)
-  walk(-1048, 800)
+  // Straight in through the open side, which faces the drive.
+  assert.equal(walk(-1220, 1338), 'Ardiye')
+  assert.equal(walk(-1020, 1338), 'Ön bahçe')
+  // The stepping stones between the beans and the cucumbers, with the cross path half way.
+  assert.equal(walk(-1047, 900), 'Sebze bahçesi')
+  walk(-1047, 435)
+  walk(-1252, 435)
+  walk(-1252, 920)
+  walk(-1252, 435)
+  walk(-690, 435)
+  walk(-690, 100)
+  walk(-690, 435)
+  walk(-1047, 435)
+  assert.equal(walk(-1047, -200), 'Arka bahçe')
+  // The tree that stood left of the drive is gone.
+  assert.equal(s.p.ground(-790, 1130, -49), -49)
   s.p.spawn(-1300, -300, -49, -90, 0)
   go(s, 120)
   assert(s.p.x > -1440 && s.p.x < -1420, 'sol duvar ' + s.p.x)
