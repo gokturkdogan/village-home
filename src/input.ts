@@ -17,6 +17,7 @@ export function controls(
   menu: () => void,
   positions: () => void,
   redraw: () => void,
+  act: () => void,
 ) {
   const stick = document.getElementById('stick')!,
     thumb = document.getElementById('thumb')!
@@ -181,6 +182,10 @@ export function controls(
     }
     if (e.code === 'KeyM' && !e.repeat) {
       positions()
+      return
+    }
+    if (e.code === 'KeyE' && !e.repeat) {
+      act()
       return
     }
     if (

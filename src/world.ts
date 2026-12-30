@@ -66,8 +66,8 @@ export function room(x: number, y: number, z: number): [number, string] {
     if (y >= 506) return [1, 'Giriş holü']
     return [1, x < 310 ? 'Mutfak' : x < 455 && y < 261 ? 'Yemek alanı' : 'Salon']
   }
+  if (x > 1220 && y > 500 && y < 1000) return [0, 'Odunluk']
   if (y > 851) return [0, 'Ön bahçe']
-  if (x > 1220 && y > 500) return [0, 'Odunluk']
   if (y < 80) {
     if (x < -277) return [0, 'Sauna']
     if (x < 95 && y < -210) return [0, 'Sıcak havuz']
@@ -107,6 +107,9 @@ export class Place {
 }
 export class Walk {
   grid: Int16Array
+  rows: number
+  // Moving obstacles, such as the garden gates.
+  stops?: (x: number, y: number, from: { x: number; y: number }) => boolean
   x = 0
   y = 0
   z = 0
@@ -121,16 +124,18 @@ export class Walk {
   travel = 0
   constructor(heights: Int16Array) {
     this.grid = heights
-    if (heights.length !== 1296000) throw new Error('Yürüyüş verisi okunamadı.')
+    // Three layers of 720 columns. src/nav-patches.ts adds rows toward the road.
+    this.rows = heights.length / 2160
+    if (!Number.isInteger(this.rows) || this.rows < 600) throw new Error('Yürüyüş verisi okunamadı.')
     this.spawn(...home)
   }
   ground(x: number, y: number, z: number) {
     let i = Math.round((x + 1000) / 4),
       j = Math.round((y + 800) / 4)
-    if (i < 0 || j < 0 || i >= 720 || j >= 600) return -2000
+    if (i < 0 || j < 0 || i >= 720 || j >= this.rows) return -2000
     let a = -2000,
       m = 22.5
-    for (let k = i + j * 720; k < this.grid.length; k += 432000) {
+    for (let k = i + j * 720; k < this.grid.length; k += 720 * this.rows) {
       const h = this.grid[k],
         v = Math.abs(h - z)
       if (v < m) {
@@ -185,7 +190,7 @@ export class Walk {
   }
   tryMove(x: number, y: number) {
     const h = this.ground(x, y, this.z)
-    if (h === -2000) return false
+    if (h === -2000 || this.stops?.(x, y, this)) return false
     this.x = x
     this.y = y
     this.z = h

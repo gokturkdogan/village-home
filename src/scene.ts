@@ -16,6 +16,7 @@ import { Gunzip } from 'fflate'
 import lock from '../world.lock.json'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
+import { Gates } from './gates.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
@@ -121,7 +122,9 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
       .catch(failed(titles[lock.sky.source] + ' yüklenemedi. Bağlantını kontrol edip yeniden dene.')),
   ])
   progress(88)
-  const walker = new Walk(patch(new Int16Array(grid)))
+  const walker = new Walk(patch(new Int16Array(grid))),
+    gates = new Gates()
+  walker.stops = (x, y, from) => gates.stops(x, y, from)
   const house = await new GLTFLoader()
     .parseAsync(model, '')
     .catch(failed('Ev modeli açılamadı. Yeniden dene.'))
@@ -130,10 +133,17 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 777910) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== 783370) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
   scene.add(house.scene)
+  const leaves = gates.all.flatMap((gate) =>
+    gate.leaves.map(({ node, way }) => {
+      const mesh = house.scene.getObjectByName(node)
+      if (!mesh) throw new Error('Beklenen ev modeli doğrulanamadı.')
+      return () => (mesh.rotation.y = -way * gate.swing)
+    }),
+  )
   const horizon = new Mesh(
     new SphereGeometry(72, 48, 24),
     new ShaderMaterial({
@@ -167,6 +177,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     camera.updateProjectionMatrix()
   }
   function draw() {
+    for (const turn of leaves) turn()
     camera.position.set((walker.x - 470) / 100, walker.eye / 100, (walker.y - 425) / 100)
     camera.rotation.set(walker.pitch, -walker.yaw, 0, 'YXZ')
     horizon.position.copy(camera.position)
@@ -175,5 +186,5 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   resize()
   progress(95)
   draw()
-  return { walker, resize, draw, renderer, scene, camera }
+  return { walker, gates, resize, draw, renderer, scene, camera }
 }

@@ -18,6 +18,61 @@ const visible = (id) => document.getElementById(id).checkVisibility({ checkOpaci
 const pick = (name) =>
   [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
 let browser
+const gateState = (i) => {
+  const { swing, goal } = window.ev.gates.all[i],
+    act = document.getElementById('act')
+  const text = act.checkVisibility() ? act.innerText.replace(/\s+/g, ' ').trim() : ''
+  return { swing, goal, text }
+}
+// Desktop: a closed gate holds, E opens it, W walks through and E closes it behind.
+async function gateWalk({ ok }, i, x, name) {
+  const p = await browser.page()
+  const settled = () =>
+    p.until(
+      (n) => {
+        const g = window.ev.gates.all[n]
+        return g.swing === g.goal
+      },
+      [i],
+      4000,
+    )
+  await p.click('#start')
+  await p.eval((x) => window.ev.walker.spawn(x, 1540, 0, 180, -4), x)
+  await wait(120)
+  let g = await p.eval(gateState, i)
+  ok(g.text === 'E ' + name + ' aç' && !g.swing, 'yakında: ' + JSON.stringify(g))
+  if (photo) await p.photo('kapi-' + i + '-kapali')
+  await p.key('down', 'KeyW')
+  await wait(700)
+  ok((await p.state()).y < 1605, 'kapalıyken geçildi')
+  await p.press('KeyE')
+  ok(await p.until(() => window.ev.walker.y > 1680, [], 4000), 'açıkken geçilmedi')
+  await p.key('up', 'KeyW')
+  ok(await settled(), 'açılmadı')
+  g = await p.eval(gateState, i)
+  ok(g.swing > 1.4, 'açık: ' + JSON.stringify(g))
+  // Outside, clear of the swing, looking back at the house.
+  await p.eval((x) => {
+    window.ev.walker.spawn(x, 1795, 0, 0, 0)
+    window.dispatchEvent(new Event('resize')) // draws the new view for the photo
+  }, x)
+  await wait(120)
+  g = await p.eval(gateState, i)
+  ok(g.text === 'E ' + name + ' kapat', 'dışarıda: ' + JSON.stringify(g))
+  if (photo) await p.photo('kapi-' + i + '-acik')
+  await p.press('KeyE')
+  ok(await settled(), 'kapanmadı')
+  ok((await p.eval(gateState, i)).swing === 0, 'kapanışta aralık kaldı')
+  if (photo) await p.photo('kapi-' + i + '-disaridan')
+  await p.eval(() => window.ev.walker.spawn(566, 1260, 0, 180, 0))
+  await wait(300)
+  const count = () => p.eval(() => window.ev.renderer.info.render.frame),
+    before = await count()
+  await wait(250)
+  ok((await count()) === before, 'kapandıktan sonra çizim sürüyor')
+  ok((await p.eval(gateState, i)).text === '', 'uzakta düğme açık')
+  return p
+}
 
 // ok(condition, what was measured) and note(short fact for the summary line)
 const groups = {
@@ -219,6 +274,26 @@ const groups = {
     ok(x && y, 'joystick görünmüyor')
     return p
   },
+  'kapi-bahce': (t) => gateWalk(t, 0, 568, 'Bahçe kapısını'),
+  'kapi-arac': (t) => gateWalk(t, 1, -396, 'Araç kapısını'),
+  // A second finger opens the gate while the left thumb keeps walking.
+  async 'kapi-telefon'({ ok }) {
+    const p = await browser.page(phone)
+    await p.tap('#start')
+    await p.eval(() => window.ev.walker.spawn(568, 1470, 0, 180, -4))
+    await wait(150)
+    const g = await p.eval(gateState, 0)
+    ok(g.text === 'Bahçe kapısını aç', 'düğme: ' + g.text)
+    if (photo) await p.photo('kapi-telefon')
+    const [x, y] = await p.center('#stick')
+    await p.touch(1, x, y - 20)
+    await p.touch(1, x, y - 50)
+    await p.tap('#act', 2)
+    ok(await p.until(() => window.ev.walker.y > 1660, [], 5000), 'kapıdan geçilmedi')
+    ok((await p.state()).state === 'playing', 'oyun durdu')
+    await p.lift(1)
+    return p
+  },
   async hibrit({ ok }) {
     const own = await openBrowser(url, [
       '--blink-settings=primaryPointerType=4,availablePointerTypes=6',
@@ -317,12 +392,17 @@ const groups = {
         await see('konum')
         await p.eval(pick, 'Garaj ve atölye')
         await see('oyun')
+        await p.eval(() => window.ev.walker.spawn(-396, 1500, 0, 180, 0))
+        // The open gate has the longest label.
+        await p.until(() => document.getElementById('act').checkVisibility())
+        await p.eval(() => document.getElementById('act').click())
+        await see('kapı')
         ok(!p.errors.length, name + ' ' + p.errors.join(' | '))
         await p.close()
       }
     }
     await Promise.all([work(), work(), work()])
-    note('8 ekran × 4 durum')
+    note('8 ekran × 5 durum')
   },
   async yukleme({ ok, note }) {
     const model = 'dist/world/' + readdirSync('dist/world').find((f) => f.startsWith('ev-')),

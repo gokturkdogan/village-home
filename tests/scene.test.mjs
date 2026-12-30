@@ -103,7 +103,7 @@ test(
   },
 )
 test('Derinlik önceliği yalnız altlık malzemelerde, görünüm değişmeden uygulanır', () => {
-  const glb = readFileSync('assets/Dag-Evi.glb')
+  const glb = readFileSync('assets/' + lock.model.source)
   const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)))
   const root = new Group()
   for (const { name } of json.materials) {

@@ -50,7 +50,8 @@ async function init() {
     fail(new Error('Grafik bağlantısı kesildi. Sayfayı yeniden yükle.'))
   })
   const world = await createWorld(canvas, loading),
-    walker = world.walker
+    walker = world.walker,
+    gates = world.gates
   if (failed) return
   let dirty = true,
     last = performance.now(),
@@ -92,7 +93,23 @@ async function init() {
     if (!dialog.open) dialog.showModal()
     ;(current ?? list[0]).focus()
   }
-  const input = controls(canvas, walker, menu, positions, redraw)
+  // The gate within reach. Its button is also the touch control, E does the same.
+  const action = $<HTMLButtonElement>('act')
+  let offer = ''
+  function reach() {
+    const gate = gates.near(walker),
+      text = gate ? gate.name + (gate.goal ? 'nı kapat' : 'nı aç') : ''
+    if (text === offer) return
+    offer = text
+    action.hidden = !text
+    // Keep the last words while hidden, so screen readers never meet an empty button.
+    if (text) $('actText').textContent = text
+  }
+  function act() {
+    gates.near(walker)?.toggle(walker)
+    reach()
+  }
+  const input = controls(canvas, walker, menu, positions, redraw, act)
   release = input.stop
   // Play has no pinch, so a zoomed menu would leave the pause button off screen.
   function unzoom() {
@@ -144,6 +161,7 @@ async function init() {
   $('start').onclick = start
   tap($<HTMLButtonElement>('pause'), menu)
   tap(spot, positions)
+  tap(action, act)
   $('choose').onclick = positions
   $('close').onclick = () => dialog.close()
   $('home').onclick = (e) => jump(e, () => walker.spawn(...home))
@@ -176,8 +194,12 @@ async function init() {
     if (failed) return
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
-    const moved = playing && input.update(dt)
-    if (playing) here.update(dt)
+    let moved = playing && input.update(dt)
+    if (playing) {
+      moved = gates.update(dt, walker) || moved
+      here.update(dt)
+      reach()
+    }
     label()
     if (moved || dirty || (!stats.hidden && playing)) {
       world.draw()

@@ -269,6 +269,20 @@ kbd {
   max-width: 88vw;
   width: max-content;
 }
+#act {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--edge) + 64px);
+  transform: translateX(-50%);
+  min-height: 48px;
+  padding: 0 20px 0 14px;
+  font-size: 15px;
+  white-space: nowrap;
+  touch-action: none;
+}
+#act:active {
+  transform: translateX(-50%) scale(0.98);
+}
 #hint:empty {
   display: none;
 }
@@ -448,8 +462,29 @@ h3 {
   }
 }
 @media (pointer: coarse) {
-  .kbd {
+  .kbd,
+  #act kbd {
     display: none;
+  }
+  /* Within reach of the right thumb, above the run button. */
+  #act {
+    left: auto;
+    right: max(var(--pad), env(safe-area-inset-right));
+    bottom: calc(var(--edge) + 92px);
+    transform: none;
+    padding: 0 18px;
+  }
+  #act:active {
+    transform: scale(0.98);
+  }
+}
+/* No room beside the joystick on the narrowest phones. */
+@media (pointer: coarse) and (max-width: 359px) {
+  #act {
+    bottom: calc(var(--edge) + 154px);
+  }
+  #hint {
+    bottom: calc(var(--edge) + 212px);
   }
 }
 @media (max-width: 535px) {

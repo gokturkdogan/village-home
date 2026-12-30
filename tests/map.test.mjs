@@ -3,25 +3,27 @@ import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import jpeg from 'jpeg-js'
-import { Raycaster, Vector3, PerspectiveCamera } from 'three'
+import { Box3, Raycaster, Vector3, PerspectiveCamera } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Walk, stops } from '../src/world.ts'
-import { patches } from '../src/nav-patches.ts'
-const input = readFileSync('assets/Dag-Evi.glb')
+import { patch, patches } from '../src/nav-patches.ts'
+import { Gates } from '../src/gates.ts'
+import { SOURCE, build } from '../scripts/avlu.mjs'
+const input = readFileSync('assets/Dag-Evi-2.glb')
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
-test('Özgün GLB, yürüyüş ağı ve dağ dokusu değişmedi', () => {
+test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => {
   for (const rec of Object.values(lock)) {
     const data = readFileSync('assets/' + rec.source)
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c')
+  assert.equal(lock.model.sha256, 'c0221157161648580db89930e7b7554ff3dae7e12227541b2d995b78382d00da')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 16)
-  assert.equal(json.nodes.length, 17)
+  assert.equal(json.meshes.length, 20)
+  assert.equal(json.nodes.length, 21)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -29,6 +31,41 @@ test('Özgün GLB, yürüyüş ağı ve dağ dokusu değişmedi', () => {
   assert.equal(json.cameras.length, 1)
   assert.equal(json.animations.length, 1)
   assert(json.materials.every((m) => m.extensions.KHR_materials_unlit))
+})
+test('Model özgün GLB dosyasından üretilir, avlu dışındaki her şey aynı baytlardır', () => {
+  // build() also refuses an original whose own SHA-256 differs.
+  const source = readFileSync(SOURCE)
+  assert(build(source).equals(input), 'npm run model çıktısı kayıtlı modelden farklı')
+  const read = (glb) => {
+    const size = glb.readUInt32LE(12),
+      json = JSON.parse(glb.toString('utf8', 20, 20 + size))
+    return (index) => {
+      const a = json.accessors[index],
+        v = json.bufferViews[a.bufferView],
+        from = 28 + size + (v.byteOffset ?? 0)
+      return [json, a, glb.subarray(from, from + v.byteLength)]
+    }
+  }
+  const before = read(source),
+    after = read(input),
+    changed = new Set()
+  const [old] = before(0),
+    [now] = after(0)
+  for (const node of old.nodes) {
+    assert.deepEqual(
+      now.nodes.find((n) => n.name === node.name),
+      node,
+    )
+    if (node.mesh === undefined) continue
+    for (const p of old.meshes[node.mesh].primitives)
+      for (const i of [p.indices, ...Object.values(p.attributes)]) {
+        const [, a, x] = before(i),
+          [, b, y] = after(i)
+        if (!x.equals(y) || a.count !== b.count) changed.add(node.name)
+      }
+  }
+  assert.deepEqual([...changed], ['Cephe ve giriş avlusu'])
+  assert.deepEqual([now.materials, now.images, now.textures], [old.materials, old.images, old.textures])
 })
 test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
@@ -67,9 +104,9 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 104)
-  assert.equal(triangles, 777910)
-  const w = new Walk(new Int16Array(readFileSync('assets/walk.bin').buffer))
+  assert.equal(primitives, 116)
+  assert.equal(triangles, 783370)
+  const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
   for (const [i, stop] of stops.entries()) {
@@ -86,6 +123,20 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ray.set(cam.position, cam.getWorldDirection(new Vector3()))
     const hit = ray.intersectObject(gltf.scene, true)[0]
     assert(!hit || hit.distance > 0.26, stop[0] + ' bakışı bir nesnede ' + hit?.distance)
+  }
+  // The leaves turn with src/gates.ts and are measured on their own.
+  const leaves = new Gates().all.flatMap((g) => g.leaves)
+  for (const leaf of leaves) {
+    const mesh = gltf.scene.getObjectByName(leaf.node)
+    assert.deepEqual(
+      [mesh.position.x * 100 + 470, mesh.position.z * 100 + 425].map(Math.round),
+      [leaf.x, 1620],
+      leaf.node,
+    )
+    const box = new Box3().setFromObject(mesh),
+      far = leaf.way > 0 ? box.max.x : box.min.x
+    assert(Math.abs(far * 100 + 470 - leaf.x - leaf.way * leaf.length) < 0.5, leaf.node + ' boyu')
+    mesh.removeFromParent()
   }
   // Every opened area needs a real floor at its height and standing headroom.
   for (const { name, x, y, z } of patches)

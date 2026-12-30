@@ -1,0 +1,137 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { Walk, room } from '../src/world.ts'
+import { patch } from '../src/nav-patches.ts'
+import { Gates } from '../src/gates.ts'
+const raw = readFileSync('assets/walk.bin')
+const grid = patch(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2))
+const setup = (...at) => {
+  const p = new Walk(grid),
+    gates = new Gates()
+  p.stops = (x, y, from) => gates.stops(x, y, from)
+  p.spawn(...at)
+  return { p, gates, garden: gates.all[0], car: gates.all[1] }
+}
+// Uneven frames, including the 80 ms ceiling applied after a stall.
+const stalls = [1 / 60, 0.08, 1 / 60, 1 / 120, 0.08]
+const go = ({ p, gates }, frames, forward = 1, run = true) => {
+  for (let i = 0; i < frames; i++) {
+    p.update(stalls[i % 5], 0, forward, run, false, false)
+    gates.update(stalls[i % 5], p)
+  }
+}
+const cases = [
+  ['bahçe kapısı', 'garden', 568, 30],
+  ['araç kapısı', 'car', -396, 150],
+]
+test('Kapalı kapıdan iki yönde koşarak geçilmez, açılınca geçilir, kapanınca yine geçilmez', () => {
+  for (const [name, key, x, side] of cases)
+    for (const way of [1, -1])
+      for (const dx of [-side, 0, side]) {
+        const label = [name, way, dx].join(' '),
+          s = setup(x + dx, 1620 - way * 130, 0, way > 0 ? 180 : 0, 0),
+          past = () => (s.p.y - 1620) * way
+        go(s, 90)
+        assert(past() < -16 && past() > -24, label + ' kapalı ' + past())
+        assert.equal(s.gates.near(s.p), s[key], label)
+        s[key].toggle(s.p)
+        assert.equal(Math.sign(s[key].goal), way, label + ' ziyaretçiden uzağa açılır')
+        go(s, 90)
+        assert(past() > 60, label + ' açık ' + past())
+        s[key].toggle(s.p)
+        go(s, 120, 0)
+        assert.equal(s[key].swing, 0, label + ' kapanmadı')
+        s.p.yaw += Math.PI
+        go(s, 120)
+        assert(past() > 16, label + ' geri ' + past())
+      }
+})
+test('Kanat yolda duranı bekler, içinden geçmez', () => {
+  for (const [name, key, x] of cases) {
+    const s = setup(x + (key === 'car' ? 90 : 0), 1640, 0, 180, 0)
+    s[key].swing = s[key].goal = 1.5
+    s[key].toggle(s.p)
+    for (let i = 0; i < 200; i++) {
+      s.gates.update(1 / 60, s.p)
+      assert(s[key].gap(s.p.x, s.p.y) >= 17, name + ' kanat değdi')
+    }
+    assert(s[key].swing > 0.05, name + ' beklemedi')
+    assert.equal(s.gates.update(1 / 60, s.p), false, 'beklerken çizim sürmez')
+    // Leaving the opening lets it close.
+    s.p.spawn(x, 1780, 0, 180, 0)
+    go(s, 120, 0)
+    assert.equal(s[key].swing, 0, name)
+  }
+  // Pushing into a moving leaf from any side never ends inside it.
+  let seed = 7
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let round = 0; round < 40; round++) {
+    const [, key, x] = cases[round % 2],
+      s = setup(x + 100 * random() - 50, 1620 + (random() < 0.5 ? -60 : 60), 0, 360 * random(), 0)
+    for (let i = 0; i < 300; i++) {
+      if (i % 40 === 0) s[key].toggle(s.p)
+      s.p.yaw += (random() - 0.5) * 0.6
+      go(s, 1)
+      assert(s[key].gap(s.p.x, s.p.y) > 14, [round, i, s[key].gap(s.p.x, s.p.y)].join())
+    }
+  }
+})
+test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkılır', () => {
+  const reach = (open) => {
+    const { gates, garden, car } = setup(566, 1260, 0)
+    if (open === 'garden') garden.swing = 1.5
+    if (open === 'car') car.swing = 1.5
+    const W = 720,
+      L = grid.length / 3,
+      seen = new Uint8Array(L),
+      height = new Int16Array(L).fill(-2000)
+    for (let k = 0; k < grid.length; k++) if (grid[k] > -60 && grid[k] < -20) height[k % L] = grid[k]
+    const queue = [Math.round(1566 / 4) + W * Math.round(2060 / 4)]
+    let outside = 0,
+      back = false
+    seen[queue[0]] = 1
+    while (queue.length) {
+      const v = queue.pop(),
+        x = (v % W) * 4 - 1000,
+        y = Math.floor(v / W) * 4 - 800
+      if (y > 1652) outside++
+      if (y < -300) back = true
+      for (const n of [v - 1, v + 1, v - W, v + W]) {
+        if (n < 0 || n >= L || seen[n] || height[n] === -2000) continue
+        const nx = (n % W) * 4 - 1000,
+          ny = Math.floor(n / W) * 4 - 800
+        if (Math.abs(ny - 1620) < 200 && gates.stops(nx, ny, { x, y })) continue
+        seen[n] = 1
+        queue.push(n)
+      }
+    }
+    return { outside, back }
+  }
+  assert.deepEqual(reach(), { outside: 0, back: true })
+  for (const open of ['garden', 'car']) assert(reach(open).outside > 25000, open)
+})
+test('Kapı düğmesi yalnız yakında ve kapıya bakarken çıkar', () => {
+  for (const [at, want] of [
+    [[568, 1500, 0, 180, 0], 'Bahçe kapısı'],
+    [[568, 1500, 0, 0, 0], undefined],
+    [[568, 1590, 0, 90, 0], 'Bahçe kapısı'],
+    [[568, 1260, 0, 180, 0], undefined],
+    [[568, 1760, 0, 0, 0], 'Bahçe kapısı'],
+    [[-396, 1330, 0, 180, 0], 'Araç kapısı'],
+    [[-396, 1100, 0, 180, 0], undefined],
+    [[475, 462, 0, 180, 0], undefined],
+  ]) {
+    const { p, gates } = setup(...at)
+    assert.equal(gates.near(p)?.name, want, at.join())
+  }
+})
+test('Odunluğun yüzü eve bakar, çevresi yürünür, içine girilmez', () => {
+  const s = setup(1300, 804, 0, 90, 0)
+  go(s, 90)
+  assert(s.p.x > 1360 && s.p.x < 1381, 'ön yüz ' + s.p.x)
+  assert.deepEqual(room(s.p.x, s.p.y, s.p.z), [0, 'Odunluk'])
+  // The old footprint is grass again on both sides.
+  for (const x of [1330, 1650]) assert.equal(s.p.ground(x, 804, -49), -49)
+  assert.equal(s.p.ground(1491, 804, -49), -2000)
+})

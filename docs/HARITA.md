@@ -2,14 +2,15 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır. Tüm modelin orijinal boyutu 37.197.136 bayt. SHA-256 aşağıdadır.
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 37.505.212 bayt. Yalnız ön avlu, duvar, kapılar ve odunluk farklıdır, geri kalan veri aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
+c0221157161648580db89930e7b7554ff3dae7e12227541b2d995b78382d00da
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
-3. `referanslar/Dag-Evi-Kat-Planlari.pdf` 28 sayfa içerir. İlk dört sayfada yerleşimler, devamında 24 görsel bulunur. Tasarım farkı olduğunda mevcut model korunur. Yeniden modelleme bu kapsamın dışındadır.
+3. `referanslar/Dag-Evi-Kat-Planlari.pdf` 28 sayfa içerir. İlk dört sayfada yerleşimler, devamında 24 görsel bulunur. Tasarım farkı olduğunda mevcut model korunur.
 
 ## Dünya uzayı
 
@@ -46,14 +47,26 @@ Altı görüş noktasının adı, bulunduğu bölgeden farklıdır. Noktadan 45 
 
 Arka bahçe, yan bahçe ve odunluk listede yoktur. Buralarda listede vurgu olmaz, pencerenin üstündeki "Buradasın" satırı bölgeyi yazar.
 
+## Ön avlu ve kapılar
+
+| Parça | Yer (cm) |
+| --- | --- |
+| Ön duvar | Y 1620. Eski çit Y 1331'deydi. Ev kapısından bahçe kapısına 7,7 m |
+| Yan duvarlar | X −964 ve X 1844, ön duvardan arka çite (Y −742) kadar |
+| Bahçe kapısı | X 500–635, tek kanat, menteşe X 502 |
+| Araç kapısı | X −615…−177, çift kanat, menteşeler X −613 ve X −179 |
+| Odunluk | Merkez (1491, 804), açık yüzü −X yönünde eve bakar |
+
+Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
+
 ## Hareket ızgarası
 
-- Sıra `[kat][satır][sütun]`. Üç katman × 600 × 720 adet little-endian Int16. Toplam 2.592.000 bayt. −2000 girilemeyen alanı gösterir.
+- Sıra `[kat][satır][sütun]`. `walk.bin` üç katman × 600 × 720 adet little-endian Int16, toplam 2.592.000 bayt. `patch()` bellekte 680 satıra uzatır, son satır Y 1916. Aşağıdaki ofset dosya içindir, bellekte kat adımı 489.600'dür. −2000 girilemeyen alanı gösterir.
 - Sütun `round((x + 1000) / 4)`, satır `round((y + 800) / 4)`. Ofset `kat * 432000 + satır * 720 + sütun`. Yükseklik santimetre olarak saklanır. En yakın izinli yüksekliğin farkı 22,5 cm'den küçük olmalıdır. Her alt adım en çok 1,7 cm.
 - Eşik geçişleri ön kapıda X 538–611, Y 844–864. Arka kapıda X 451–576, Y −12–4. Garajda X −12–5, Y 624–687. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
 - Merdiven ilk kolu X ≈ 288 ve Y 515→786. Sahanlıkta X ≈ 396'ya dön. Y 786→455 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven var. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
 - Ham yüzey katmanları statik geometri üzerinde düşey ve yatay ışınlarla çıkarıldı. Eşik, korkuluk, geçiş payı ve erişilebilirlik kontrolleri uygulanan sonuç bu pakete eklendi. Ağın yeniden üretilmesi gerekmez. Oturum sırasında kullanıcıyı katman indeksine sabitleme. Sahanlıklarda yükseklik sürekliliğini koru.
-- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. Tek kayıt merdiven altıdır, X 356–432, Y 512–656, Z 0.
+- Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `patches` yeni yürünür alanları (merdiven altı, uzayan ön bahçe, eski çit ve odunluk yeri), `blocks` yeni engelleri (dönen odunluk, dört yol lambası) tutar. Duvarın altı hiç açılmaz.
 - Genişliği ve engelleri ancak küçük testlerle değiştir. Görsel kayıtla hareket kısıtı farklı şeylerdir. Modeli veya ufku düzeltme amacıyla sahne dışına taşıma.
 
 ## Dosya akışı

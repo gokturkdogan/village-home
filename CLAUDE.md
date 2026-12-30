@@ -5,8 +5,8 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 ## Değişmezler
 
 1. Kullanıcının son talebi ve açık kararları geçerlidir. Alınmış onayı tekrar isteme. Yalnız inceleme istenirse dosya değiştirme.
-2. Özgün sahne `assets/Dag-Evi.glb`. Oda, kat yüksekliği, yön, mobilya, doku, renk ve ölçek korunur. Ölçeksiz PDF yalnız görsel bağlamdır.
-3. GLB'yi yeniden dışa aktarma, küçültme, yeniden örnekleme, parçalama veya değiştirme. Yerine örnek ev koyma. Üretim derlemesi kaynakla aynı baytları verir. Eşitlik hatasını SHA kaydını veya testi değiştirerek çözme. Engeller `Walk` ve ayrı yürüyüş verisiyle çözülür.
+2. Yayındaki sahne `assets/Dag-Evi-2.glb`. `scripts/avlu.mjs` onu özgün `assets/Dag-Evi.glb` dosyasından üretir (`npm run model`). Kullanıcının istediği değişiklik dışında oda, kat yüksekliği, yön, mobilya, doku, renk ve ölçek korunur. Ölçeksiz PDF yalnız görsel bağlamdır.
+3. Özgün GLB'yi değiştirme. Model değişikliği yalnız kullanıcı isteyince `scripts/avlu.mjs` içinde yapılır, sonra `world.lock.json`, `src/scene.ts` üçgen sayısı ve `tests/map.test.mjs` bilerek güncellenir. Blender'dan yeniden dışa aktarma, küçültme veya yeniden örnekleme yapma. Blender görsel kontrol içindir. Yerine örnek ev koyma. Üretim derlemesi kaynakla aynı baytları verir. Eşitlik hatasını SHA kaydını veya testi değiştirerek çözme. Engeller `Walk` ve ayrı yürüyüş verisiyle çözülür.
 4. Statik Vite + Three.js + TypeScript, Node 24, npm kilidi, hedef Vercel. Sunucu, veritabanı, hesap, API anahtarı, kullanıcı takibi, dış model servisi, silah ve çatışma ekleme.
 5. Önce ölç. Başarılı özelliği yeniden yazma. İlgisiz refaktör, paket yükseltmesi ve bağımlılık ekleme. Kullanıcının yerel değişikliklerini koru.
 6. İstenmedikçe commit, push, yükleme veya dağıtım yapma. İzin varsa yalnız istenen Vercel ortamı ve proje kapsamını kullan.
@@ -17,7 +17,9 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 | Dosya | İçerik |
 | --- | --- |
 | `src/world.ts` | Kat, 23 konum, `room`, `Place` (ekrandaki ad), `Walk` (çarpışma, hareket) |
-| `src/nav-patches.ts` | Yürüyüş ağına yerel düzeltmeler |
+| `src/nav-patches.ts` | Yürüyüş ağına yerel düzeltmeler ve ön bahçe uzantısı |
+| `src/gates.ts` | Bahçe ve araç kapısı: açılma, çarpışma, yakınlık |
+| `scripts/avlu.mjs` | Özgün GLB'den yayındaki modeli üretir |
 | `src/scene.ts` | İndirme, SHA, GLTF, ufuk, çözünürlük, çizim |
 | `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
 | `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |

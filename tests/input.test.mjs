@@ -58,7 +58,15 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     env.menus++
     env.input.stop()
   }
-  env.input = controls(canvas, walker, menu, menu, () => {})
+  env.acts = 0
+  env.input = controls(
+    canvas,
+    walker,
+    menu,
+    menu,
+    () => {},
+    () => env.acts++,
+  )
   env.walker = walker
   env.key = (type, code, more) =>
     win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, ...more }))
@@ -77,6 +85,18 @@ const finger = (pointerId, clientX, clientY) => ({
 })
 const mouse = (clientX, clientY) => ({ pointerId: 1, pointerType: 'mouse', clientX, clientY })
 
+test('E kapıyı yalnız oyunda ve basış başına bir kez çevirir', async (t) => {
+  const e = await setup(t)
+  e.key('keydown', 'KeyE')
+  assert.equal(e.acts, 0, 'menüde')
+  e.input.start(false)
+  e.key('keydown', 'KeyE')
+  e.key('keydown', 'KeyE', { repeat: true })
+  assert.equal(e.acts, 1)
+  e.key('keydown', 'KeyE', { metaKey: true })
+  assert.equal(e.acts, 1, 'Command ile')
+  assert.equal(e.menus, 0)
+})
 test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async (t) => {
   const e = await setup(t)
   const exits = [

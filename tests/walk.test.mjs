@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Walk, Place, home, stops, room } from '../src/world.ts'
-import { patch } from '../src/nav-patches.ts'
+import { patch, ROWS } from '../src/nav-patches.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
 const run = (name, start, path) =>
@@ -69,7 +69,7 @@ test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const p = new Walk(grid)
   assert.equal(stops.length, 23)
   const W = 720,
-    H = 600,
+    H = grid.length / 3 / W,
     L = W * H
   const visited = new Uint8Array(grid.length),
     queue = new Int32Array(grid.length)
@@ -175,7 +175,10 @@ test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez'
   const raw = readFileSync('assets/walk.bin')
   const before = new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2)
   let opened = 0
-  for (let i = 0; i < grid.length; i++) if (grid[i] !== before[i]) opened++
+  // Every change inside the house. The garden has its own tests below.
+  for (let k = 0; k < 3; k++)
+    for (let i = 0; i < 720 * 413; i++)
+      if (grid[k * 720 * ROWS + i] !== before[k * 432000 + i] && (i % 720) * 4 - 1000 < 1000) opened++
   assert.equal(opened, 729)
   assert.deepEqual(patch(new Int16Array(grid)), grid, 'yama ikinci kez değişiklik yapmaz')
   const p = new Walk(grid)

@@ -1,13 +1,13 @@
 # Dağ Evi / Three.js
 
-Üç katlı evde serbest birinci şahıs gezinti için çalışan başlangıç kodu ve Claude Code geliştirme planı. Özgün GLB yüklenir, yürüyüş zemini ayrı tutulur. Başlamak için [BASLA.md](BASLA.md) dosyasını oku.
+Üç katlı evde serbest birinci şahıs gezinti için çalışan başlangıç kodu ve Claude Code geliştirme planı. Özgün GLB'den üretilen model yüklenir, yürüyüş zemini ayrı tutulur. Başlamak için [BASLA.md](BASLA.md) dosyasını oku.
 
 | Konu | Seçim |
 | --- | --- |
 | Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
 | Görüntü | Three.js r180, WebGL 2, GLTFLoader |
 | Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | Özgün GLB, 16 grup, 777.910 üçgen, 23 malzeme, 21 gömülü JPEG ve ayrı dağ ufku |
+| Sahne | `Dag-Evi-2.glb`, 20 grup, 783.370 üçgen, 23 malzeme, 21 gömülü JPEG ve ayrı dağ ufku |
 | Uygulama verisi | Oturum belleği. Veritabanı, kullanıcı girişi ve API yok |
 | Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
 
@@ -27,9 +27,10 @@ npm run dev
 | Fare, sürükleme veya klavye okları | Etrafa bak |
 | Shift, C | Koş, basılı tutarak eğil |
 | M, Esc | Konum seç, duraklat |
+| E veya ekrandaki düğme | Yakındaki bahçe ya da araç kapısını aç, kapat |
 | Telefon | Solda hareket çubuğu, sağda sürükleme, koşma düğmesi |
 
-`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
+`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
 
 ## Sıra
 
