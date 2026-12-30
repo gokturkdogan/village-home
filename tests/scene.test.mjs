@@ -67,6 +67,7 @@ test(
       for (const stream of [native, undefined]) {
         globalThis.DecompressionStream = stream
         const seen = []
+        // Vercel compresses the archive again in transit and sends no Content-Length.
         globalThis.fetch = async () =>
           new Response(
             new ReadableStream({
@@ -75,13 +76,12 @@ test(
                 c.close()
               },
             }),
-            { headers: { 'Content-Length': String(packed.length) } },
           )
         const buf = await scene.unpack(lock.grid, (v) => seen.push(v))
         assert(Buffer.from(buf).equals(raw))
         assert.equal(buf.byteLength, lock.grid.bytes)
         assert.equal(seen.at(-1), 84)
-        assert(seen.every((v, i) => !i || v >= seen[i - 1]))
+        assert(seen.length > 10 && seen.every((v, i) => !i || v > seen[i - 1]), 'yüzde ' + seen)
         let cancelled = false
         const endless = new ReadableStream({
           start(c) {

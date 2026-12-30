@@ -611,13 +611,20 @@ if (remote)
           raw.length === asset.bytes && createHash('sha256').update(raw).digest('hex') === asset.sha256,
           asset.source + ' kaynakla aynı değil',
         )
-        ok(Number(r.headers.get('content-length')) === body.length, f + ' boyutu bildirilmiyor')
         ok(/immutable/.test(r.headers.get('cache-control')), f + ' uzun süre saklanmıyor')
       }),
     )
     for (const path of ['world/ev-yok.bin', 'assets/Dag-Evi.glb', 'package.json', '.env'])
       ok((await get(path)).r.status === 404, path + ' 404 vermiyor')
-    const p = await browser.page({ disk: true }),
+    const p = await browser.page({
+        disk: true,
+        init: () => {
+          window.steps = new Set()
+          new MutationObserver(() =>
+            window.steps.add(document.getElementById('status')?.textContent),
+          ).observe(document, { childList: true, subtree: true })
+        },
+      }),
       loads = () =>
         p.eval(() =>
           performance
@@ -627,6 +634,8 @@ if (remote)
         ),
       first = await loads()
     ok(first.length === 3 && first.every(Boolean), 'ilk yükleme ' + first)
+    const steps = await p.eval(() => [...window.steps].filter((t) => /%\d/.test(t)).length)
+    ok(steps > 5, 'yükleme yüzdesi ilerlemiyor, görülen adım ' + steps)
     // Vercel adds its own toolbar to previews.
     const outside = p.requests.filter((r) => !r.startsWith(url) && !/^(data|blob):/.test(r)),
       other = outside.filter((r) => !r.startsWith('https://vercel.live/'))

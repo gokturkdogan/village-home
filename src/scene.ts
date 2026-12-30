@@ -44,21 +44,16 @@ export async function unpack(file: Asset, progress?: (v: number) => void) {
   const offline = failed(title + ' indirilemedi. Bağlantını kontrol edip yeniden dene.')
   const res = await fetch(base + file.packed).catch(offline)
   if (!res.ok) throw new Error(title + ' yüklenemedi (HTTP ' + res.status + '). Yeniden dene.')
-  const size = Number(res.headers.get('Content-Length')),
-    rd = res.body!.getReader(),
+  const rd = res.body!.getReader(),
     bytes = new Uint8Array(file.bytes)
-  let got = 0,
-    n = 0,
+  let n = 0,
+    shown = -1,
     lost: unknown
-  const next = async () => {
-    const part = await rd.read().catch((e) => {
+  const next = () =>
+    rd.read().catch((e) => {
       lost = e
       throw e
     })
-    got += part.value?.length ?? 0
-    if (size && progress) progress(Math.min(84, Math.round((got / size) * 84)))
-    return part
-  }
   try {
     const first = await next()
     const packed = new ReadableStream<Uint8Array<ArrayBuffer>>({
@@ -74,8 +69,13 @@ export async function unpack(file: Asset, progress?: (v: number) => void) {
     })
     // A host may decode the archive in transit. No source file starts with the gzip mark.
     const plain = (first.value?.[0] === 31 ? packed.pipeThrough(gunzip()) : packed).getReader()
-    for (let part; !(part = await plain.read()).done; n += part.value.length)
+    for (let part; !(part = await plain.read()).done; ) {
       if (n + part.value.length <= bytes.length) bytes.set(part.value, n)
+      n += part.value.length
+      // Measured on the unpacked bytes. Vercel compresses in transit and hides the file size.
+      const percent = Math.min(84, Math.round((n / bytes.length) * 84))
+      if (percent > shown) progress?.((shown = percent))
+    }
   } catch (e) {
     if (lost) offline(lost)
     failed(title + ' bozuk indi. Yeniden dene.')(e)
