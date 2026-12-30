@@ -1,6 +1,10 @@
-// Small, measured corrections to the supplied walk grid. walk.bin itself never changes.
-// Bounds are design centimetres and each area must have a real floor and headroom in
-// the GLB (checked in tests/map.test.mjs). Never use this to bridge a gap or a wall.
+// The walk grid of the wide house. walk.bin holds the grid of the old one and never changes:
+// src/genis.ts says where each of its places is now. The ground floor was furnished anew, so its
+// floor is laid here. All bounds are design centimetres of the wide house. Each area must have a
+// real floor and headroom in the GLB (checked in tests/map.test.mjs). Never use this to bridge a
+// gap or a wall.
+import { bend, front, left, middle, rear, right, roomAt, rooms } from './genis.ts'
+import type { Knots } from './genis.ts'
 import { COLUMNS, NORTH, WEST } from './world.ts'
 // `over` lifts the ground that is already there, for a floor laid on the old lawn.
 export type Patch = {
@@ -10,147 +14,194 @@ export type Patch = {
   z: number
   over?: boolean
 }
+// The rooms of the ground floor with 22 cm kept free along their walls, and the ways through
+// the doors. Stairs and guest WC come from the old grid.
+export const ground: Patch[] = [
+  { name: 'Mutfak ve salon', x: [-60, 1060], y: [-64, 592], z: 0 },
+  { name: 'Yan giriş', x: [-60, 208], y: [592, 912], z: 0 },
+  { name: 'Giriş holü', x: [484, 860], y: [592, 912], z: 0 },
+  { name: 'Kitaplığın önü', x: [860, 1060], y: [592, 680], z: 0 },
+  { name: 'Merdiven önü', x: [256, 324], y: [592, 612], z: 0 },
+  { name: 'Merdiven altının önü', x: [352, 436], y: [592, 612], z: 0 },
+  { name: 'Giriş kapısının geçidi', x: [536, 608], y: [912, 980], z: 0 },
+  { name: 'Teras kapısının geçidi', x: [452, 576], y: [-132, -64], z: 0 },
+  { name: 'Garaj kapısının geçidi', x: [-120, -60], y: [728, 784], z: 0 },
+  { name: 'WC kapısının geçidi', x: [860, 912], y: [748, 792], z: 0 },
+]
+// Its furniture as it stands. The room for the visitor is added below.
+type Box = { name: string; x: [number, number]; y: [number, number] }
+type Disc = { name: string; at: [number, number]; r: number }
+const ROOM = 20
+export const furniture: (Box | Disc)[] = [
+  { name: 'Mutfak dolapları', x: [-82, -17], y: [-86, 516] },
+  { name: 'Evye tezgâhı', x: [-82, 324], y: [-86, -22] },
+  { name: 'Mutfak adası', x: [66, 184], y: [62, 378] },
+  { name: 'Ada tabureleri', x: [182, 216], y: [88, 352] },
+  { name: 'Yemek masası, yan sandalyeler', x: [264, 466], y: [82, 218] },
+  { name: 'Yemek masası, baş sandalyeler', x: [312, 418], y: [-2, 302] },
+  { name: 'Büyük bitki', at: [706, -26], r: 56 },
+  { name: 'Teras kapısının perdesi', x: [332, 378], y: [-86, -72] },
+  { name: 'Ayaklı lamba', at: [785, -31], r: 15 },
+  { name: 'Berjer', x: [824, 924], y: [-32, 68] },
+  { name: 'Yan sehpa', at: [800, 62], r: 21 },
+  { name: 'Soba', x: [972, 1084], y: [-86, 126] },
+  { name: 'Puf', at: [966, 212], r: 26 },
+  { name: 'Kanepe', x: [666, 768], y: [196, 506] },
+  { name: 'Kanepenin uzanma yeri', x: [666, 852], y: [192, 298] },
+  { name: 'Kanepe arkası konsolu', x: [628, 660], y: [214, 470] },
+  { name: 'Orta sehpa', x: [831, 925], y: [306, 454] },
+  { name: 'Televizyon ünitesi', x: [1036, 1084], y: [158, 638] },
+  { name: 'Kitaplık', x: [884, 1084], y: [672, 706] },
+  { name: 'Portmanto', x: [459, 516], y: [644, 801] },
+  { name: 'Ayna konsolu', x: [684, 832], y: [903, 935] },
+  { name: 'Ayna yanındaki bitki', at: [864, 912], r: 17 },
+  { name: 'Şemsiyelik', at: [652, 916], r: 10 },
+  { name: 'Yan giriş bankı', x: [-72, 108], y: [883, 935] },
+  { name: 'Yan giriş dolabı', x: [120, 230], y: [876, 935] },
+  { name: 'Ayakkabılık', x: [-82, -48], y: [534, 674] },
+]
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
   // where the soffit drops below 188 cm and stays clear of the lower flight's railing.
-  { name: 'Merdiven altı', x: [356, 432], y: [512, 656], z: 0 },
-  // The longer front garden. The wall stands on Y 1620 and only the gates cross it.
-  { name: 'Giriş yolu', x: [504, 632], y: [1304, 1588], z: -47 },
-  { name: 'Bahçe kapısı', x: [516, 620], y: [1588, 1652], z: -47 },
-  { name: 'Kapı önü', x: [504, 632], y: [1652, 1788], z: -47 },
-  { name: 'Araç yolu', x: [-612, -180], y: [1524, 1588], z: -46 },
-  { name: 'Araç kapısı', x: [-600, -192], y: [1588, 1652], z: -46 },
-  { name: 'Araç kapısı önü', x: [-612, -180], y: [1652, 1852], z: -46 },
-  { name: 'Ön bahçe', x: [-932, 1812], y: [1524, 1588], z: -49 },
-  { name: 'Duvar dışı', x: [-932, 1812], y: [1652, 1852], z: -49 },
-  // The kitchen garden and the ground beside it, up to the left wall on X -1464.
-  { name: 'Ardiye', x: [-1287, -1085], y: [1210, 1464], z: -45 },
-  { name: 'Sebze bahçesi', x: [-1432, -932], y: [-688, 1588], z: -49 },
-  { name: 'Kaldırılan ağacın yeri', x: [-932, -640], y: [956, 1220], z: -49 },
-  { name: 'Sol duvarın dışı', x: [-1432, -932], y: [1652, 1852], z: -49 },
+  { name: 'Merdiven altı', x: [356, 432], y: [612, 756], z: 0 },
+  // The house grew here, but the old grid only had the narrow shadow of a post and a cupboard.
+  { name: 'Merdiven başındaki dikme', x: [328, 360], y: [544, 588], z: 306 },
+  { name: 'Çocuk odası kapısının içi', x: [312, 360], y: [84, 368], z: 306 },
+  // The longer front garden. The wall stands on Y 1720 and only the gates cross it.
+  { name: 'Giriş yolu', x: [504, 632], y: [1404, 1688], z: -47 },
+  { name: 'Bahçe kapısı', x: [516, 620], y: [1688, 1752], z: -47 },
+  { name: 'Kapı önü', x: [504, 632], y: [1752, 1888], z: -47 },
+  { name: 'Araç yolu', x: [-712, -280], y: [1624, 1688], z: -46 },
+  { name: 'Araç kapısı', x: [-700, -292], y: [1688, 1752], z: -46 },
+  { name: 'Araç kapısı önü', x: [-712, -280], y: [1752, 1952], z: -46 },
+  { name: 'Ön bahçe', x: [-1032, 1912], y: [1624, 1688], z: -49 },
+  { name: 'Duvar dışı', x: [-1032, 1912], y: [1752, 1952], z: -49 },
+  // The kitchen garden and the ground beside it, up to the left wall on X -1564.
+  { name: 'Ardiye', x: [-1386, -1184], y: [1310, 1564], z: -45 },
+  { name: 'Sebze bahçesi', x: [-1532, -1032], y: [-788, 1688], z: -49 },
+  { name: 'Kaldırılan ağacın yeri', x: [-1032, -740], y: [1056, 1320], z: -49 },
+  { name: 'Sol duvarın dışı', x: [-1532, -1032], y: [1752, 1952], z: -49 },
   // Where the old fence, the wood store and the three trees stood.
-  { name: 'Eski çit hattı', x: [-24, 1492], y: [1304, 1356], z: -49 },
-  { name: 'Odunluğun eski yeri', x: [1308, 1596], y: [692, 916], z: -49 },
-  { name: 'Ağaçların eski yeri', x: [864, 1620], y: [1032, 1256], z: -49 },
-  { name: 'Ağaçların eski yeri, ev yanı', x: [1088, 1620], y: [992, 1032], z: -49 },
-  // The deeper back garden up to its wall on Y -1742, and what stood there: the fence and its
+  { name: 'Eski çit hattı', x: [-124, 1592], y: [1404, 1456], z: -49 },
+  { name: 'Odunluğun eski yeri', x: [1408, 1696], y: [792, 1016], z: -49 },
+  { name: 'Ağaçların eski yeri', x: [964, 1720], y: [1132, 1356], z: -49 },
+  { name: 'Ağaçların eski yeri, ev yanı', x: [1188, 1720], y: [1092, 1132], z: -49 },
+  // The deeper back garden up to its wall on Y -1842, and what stood there: the fence and its
   // hedge, the lamps along the path, the first sauna, the first fire place and the trees.
-  { name: 'Uzayan arka bahçe', x: [-1432, 1812], y: [-1708, -692], z: -49 },
-  { name: 'Eski yol lambaları', x: [340, 692], y: [-692, -216], z: -49, over: true },
-  { name: 'Arka yol', x: [444, 576], y: [-1608, -216], z: -47, over: true },
-  { name: 'Eski arka çit', x: [-1432, 1152], y: [-692, -600], z: -49 },
-  { name: 'İlk saunanın yeri', x: [-932, -340], y: [-600, 20], z: -49 },
-  { name: 'İlk sıcak havuzun yeri', x: [-380, 32], y: [-600, -240], z: -49, over: true },
-  { name: 'Ateş çukurunun eski yeri', x: [1060, 1812], y: [-692, -300], z: -49, over: true },
+  { name: 'Uzayan arka bahçe', x: [-1532, 1912], y: [-1808, -792], z: -49 },
+  { name: 'Eski yol lambaları', x: [340, 698], y: [-792, -316], z: -49, over: true },
+  { name: 'Arka yol', x: [444, 576], y: [-1708, -316], z: -47, over: true },
+  { name: 'Eski arka çit', x: [-1532, 1252], y: [-792, -700], z: -49 },
+  { name: 'İlk saunanın yeri', x: [-1032, -440], y: [-700, 120], z: -49 },
+  { name: 'İlk sıcak havuzun yeri', x: [-480, -68], y: [-700, -316], z: -49, over: true },
+  { name: 'Ateş çukurunun eski yeri', x: [1160, 1912], y: [-792, -400], z: -49, over: true },
   // The pavilion, its kitchen, and the way beside the house to the front garden.
-  { name: 'Çardak tabanı', x: [1276, 1784], y: [-276, 80], z: -31, over: true },
-  { name: 'Mutfak taşı', x: [1012, 1276], y: [-108, 80], z: -31, over: true },
-  { name: 'Yan geçit', x: [1036, 1276], y: [84, 104], z: -49 },
-  { name: 'Yan yol', x: [1148, 1244], y: [88, 1184], z: -47, over: true },
-  { name: 'Yan yolun ön kolu', x: [644, 1140], y: [1096, 1180], z: -47, over: true },
-  { name: 'Ateş çukuru taşı', x: [1192, 1788], y: [-1372, -776], z: -47, over: true },
-  { name: 'Sıcak havuz taşı', x: [-808, -336], y: [-1576, -1164], z: -47, over: true },
-  { name: 'Sauna terası', x: [-948, -812], y: [-1588, -844], z: -33, over: true },
-  { name: 'Sauna içi', x: [-1348, -948], y: [-1572, -848], z: -33, over: true },
-  { name: 'Sauna odunluğunun taşı', x: [-1360, -948], y: [-828, -684], z: -45, over: true },
-  { name: 'Duş ızgarası', x: [-1324, -1248], y: [-1216, -1140], z: -30, over: true },
+  { name: 'Çardak tabanı', x: [1376, 1884], y: [-376, -20], z: -31, over: true },
+  { name: 'Mutfak taşı', x: [1112, 1376], y: [-208, -20], z: -31, over: true },
+  { name: 'Yan geçit', x: [1136, 1376], y: [-16, 4], z: -49 },
+  { name: 'Yan yol', x: [1248, 1344], y: [-12, 1284], z: -47, over: true },
+  { name: 'Yan yolun ön kolu', x: [644, 1240], y: [1196, 1280], z: -47, over: true },
+  { name: 'Ateş çukuru taşı', x: [1292, 1888], y: [-1472, -876], z: -47, over: true },
+  { name: 'Sıcak havuz taşı', x: [-908, -436], y: [-1676, -1264], z: -47, over: true },
+  { name: 'Sauna terası', x: [-1048, -912], y: [-1688, -944], z: -33, over: true },
+  { name: 'Sauna içi', x: [-1448, -1048], y: [-1672, -948], z: -33, over: true },
+  { name: 'Sauna odunluğunun taşı', x: [-1460, -1048], y: [-928, -784], z: -45, over: true },
+  { name: 'Duş ızgarası', x: [-1424, -1348], y: [-1316, -1240], z: -30, over: true },
 ]
 // Ground taken by what scripts/avlu.mjs adds or moves, with room for the visitor. Split logs,
 // the bone and the ball lie flat and can be stepped over.
-type Box = { name: string; x: [number, number]; y: [number, number] }
-type Disc = { name: string; at: [number, number]; r: number }
 export const blocks: (Box | Disc)[] = [
-  { name: 'Odunluk', x: [1600, 1824], y: [628, 980] },
-  { name: 'Kütük', at: [1478, 800], r: 40 },
-  { name: 'Balta sapı', at: [1448, 836], r: 24 },
-  { name: 'Odun sepeti', at: [1528, 918], r: 46 },
-  { name: 'Çıra bölmesi', x: [1612, 1824], y: [492, 628] },
-  { name: 'Köpek kulübesi', x: [1660, 1824], y: [1271, 1419] },
-  { name: 'Mama kapları', x: [1622, 1678], y: [1241, 1329] },
+  { name: 'Odunluk', x: [1700, 1924], y: [728, 1080] },
+  { name: 'Kütük', at: [1578, 900], r: 40 },
+  { name: 'Balta sapı', at: [1548, 936], r: 24 },
+  { name: 'Odun sepeti', at: [1628, 1018], r: 46 },
+  { name: 'Çıra bölmesi', x: [1712, 1924], y: [592, 728] },
+  { name: 'Köpek kulübesi', x: [1760, 1924], y: [1372, 1520] },
+  { name: 'Mama kapları', x: [1722, 1778], y: [1342, 1430] },
   // The kitchen garden. Narrow gaps between beds in one row are closed too.
-  { name: 'Mısırlar, ön', x: [-1448, -1284], y: [468, 892] },
-  { name: 'Mısırlar, arka', x: [-1448, -1284], y: [-72, 402] },
-  { name: 'Fasulyeler, ön', x: [-1220, -1080], y: [468, 892] },
-  { name: 'Fasulyeler, arka', x: [-1220, -1080], y: [-72, 402] },
-  { name: 'Salatalıklar, ön', x: [-1014, -920], y: [468, 892] },
-  { name: 'Salatalıklar, arka', x: [-1014, -920], y: [-72, 402] },
-  { name: 'Domatesler', x: [-868, -712], y: [464, 908] },
-  { name: 'Biber ve lahana', x: [-868, -712], y: [-76, 402] },
-  { name: 'Serenderin alet duvarı', x: [-1390, -1277], y: [1152, 1534] },
-  { name: 'Serenderin tohum rafları', x: [-1390, -1059], y: [1424, 1534] },
-  { name: 'Serenderin alçak duvarı', x: [-1390, -1059], y: [1152, 1196] },
-  { name: 'Süzgeçli kova', x: [-1176, -1059], y: [1152, 1240] },
-  { name: 'Serender merdiveni', x: [-1265, -1179], y: [1020, 1152] },
-  { name: 'El arabası', x: [-906, -716], y: [972, 1126] },
-  { name: 'Mavi lastik', at: [237, 1250], r: 82 },
-  { name: 'Mercan lastik', at: [898, 1250], r: 82 },
+  { name: 'Mısırlar, ön', x: [-1548, -1384], y: [568, 992] },
+  { name: 'Mısırlar, arka', x: [-1548, -1384], y: [28, 502] },
+  { name: 'Fasulyeler, ön', x: [-1320, -1180], y: [568, 992] },
+  { name: 'Fasulyeler, arka', x: [-1320, -1180], y: [28, 502] },
+  { name: 'Salatalıklar, ön', x: [-1114, -1020], y: [568, 992] },
+  { name: 'Salatalıklar, arka', x: [-1114, -1020], y: [28, 502] },
+  { name: 'Domatesler', x: [-968, -812], y: [564, 1008] },
+  { name: 'Biber ve lahana', x: [-968, -812], y: [24, 502] },
+  { name: 'Serenderin alet duvarı', x: [-1490, -1376], y: [1252, 1634] },
+  { name: 'Serenderin tohum rafları', x: [-1490, -1158], y: [1524, 1634] },
+  { name: 'Serenderin alçak duvarı', x: [-1490, -1158], y: [1252, 1296] },
+  { name: 'Süzgeçli kova', x: [-1276, -1158], y: [1252, 1340] },
+  { name: 'Serender merdiveni', x: [-1364, -1278], y: [1120, 1252] },
+  { name: 'El arabası', x: [-1006, -816], y: [1072, 1226] },
+  { name: 'Mavi lastik', at: [138, 1350], r: 82 },
+  { name: 'Mercan lastik', at: [998, 1350], r: 82 },
   // The sauna. Its two doors are in src/gates.ts.
-  { name: 'Sauna arka duvarı', x: [-1382, -1332], y: [-1608, -812] },
-  { name: 'Sauna pencere duvarı', x: [-1382, -926], y: [-1608, -1558] },
-  { name: 'Sauna odunluk duvarı', x: [-1382, -926], y: [-862, -772] },
-  { name: 'Sauna ön camı', x: [-976, -926], y: [-1608, -1088] },
-  { name: 'Sauna soba duvarı', x: [-976, -926], y: [-1024, -812] },
-  { name: 'Sıcak oda duvarı', x: [-1382, -1048], y: [-1268, -1222] },
-  { name: 'Sıcak oda köşesi', x: [-990, -926], y: [-1268, -1222] },
-  { name: 'Sauna basamakları', x: [-1382, -1184], y: [-1608, -1222] },
-  { name: 'Su teknesi', x: [-1184, -1054], y: [-1608, -1518] },
-  { name: 'Sıcak taşlar', x: [-1072, -926], y: [-1608, -1462] },
-  { name: 'Duş camı', x: [-1240, -1208], y: [-1268, -1100] },
-  { name: 'Duş yan camı', x: [-1382, -1298], y: [-1132, -1100] },
-  { name: 'Duş bataryası', x: [-1382, -1316], y: [-1268, -1100] },
-  { name: 'Bornozlar ve oturma yeri', x: [-1382, -1290], y: [-1120, -812] },
-  { name: 'Havlu rafları ve odunlar', x: [-1382, -1044], y: [-892, -812] },
-  { name: 'Soba', x: [-1064, -926], y: [-980, -812] },
-  { name: 'Odunluk rüzgârlığı', x: [-1382, -1344], y: [-812, -668] },
-  { name: 'Odunluk direği', at: [-947, -687], r: 22 },
-  { name: 'Odun kırma kütüğü', at: [-1006, -612], r: 40 },
-  { name: 'Baltanın sapı', at: [-1036, -576], r: 24 },
-  { name: 'Odun sehpası', x: [-1252, -1092], y: [-658, -570] },
+  { name: 'Sauna arka duvarı', x: [-1482, -1432], y: [-1708, -912] },
+  { name: 'Sauna pencere duvarı', x: [-1482, -1026], y: [-1708, -1658] },
+  { name: 'Sauna odunluk duvarı', x: [-1482, -1026], y: [-962, -872] },
+  { name: 'Sauna ön camı', x: [-1076, -1026], y: [-1708, -1188] },
+  { name: 'Sauna soba duvarı', x: [-1076, -1026], y: [-1124, -912] },
+  { name: 'Sıcak oda duvarı', x: [-1482, -1148], y: [-1368, -1322] },
+  { name: 'Sıcak oda köşesi', x: [-1090, -1026], y: [-1368, -1322] },
+  { name: 'Sauna basamakları', x: [-1482, -1284], y: [-1708, -1322] },
+  { name: 'Su teknesi', x: [-1284, -1154], y: [-1708, -1618] },
+  { name: 'Sıcak taşlar', x: [-1172, -1026], y: [-1708, -1562] },
+  { name: 'Duş camı', x: [-1340, -1308], y: [-1368, -1200] },
+  { name: 'Duş yan camı', x: [-1482, -1398], y: [-1232, -1200] },
+  { name: 'Duş bataryası', x: [-1482, -1416], y: [-1368, -1200] },
+  { name: 'Bornozlar ve oturma yeri', x: [-1482, -1390], y: [-1220, -912] },
+  { name: 'Havlu rafları ve odunlar', x: [-1482, -1144], y: [-992, -912] },
+  { name: 'Soba', x: [-1164, -1026], y: [-1080, -912] },
+  { name: 'Odunluk rüzgârlığı', x: [-1482, -1444], y: [-912, -768] },
+  { name: 'Odunluk direği', at: [-1046, -786], r: 22 },
+  { name: 'Odun kırma kütüğü', at: [-1106, -712], r: 40 },
+  { name: 'Baltanın sapı', at: [-1136, -676], r: 24 },
+  { name: 'Odun sehpası', x: [-1352, -1192], y: [-758, -670] },
   // The hot tub in front of it. Its steps are laid below.
-  { name: 'Sıcak havuz', at: [-570, -1418], r: 132 },
-  { name: 'Sıcak havuz sobası', x: [-458, -362], y: [-1466, -1370] },
-  { name: 'Sıcak havuz odunları', x: [-450, -378], y: [-1554, -1466] },
-  { name: 'Bank', x: [376, 624], y: [-1708, -1608] },
+  { name: 'Sıcak havuz', at: [-670, -1518], r: 132 },
+  { name: 'Sıcak havuz sobası', x: [-558, -462], y: [-1566, -1470] },
+  { name: 'Sıcak havuz odunları', x: [-550, -478], y: [-1654, -1566] },
+  { name: 'Bank', x: [376, 624], y: [-1808, -1708] },
   // The fire place: the wall of the fire and the lounge around it, open toward the path.
-  { name: 'Ateş çukuru', at: [1490, -1074], r: 88 },
-  { name: 'Ateş başı, dağ yanındaki kanepe', x: [1352, 1738], y: [-1322, -1194] },
-  { name: 'Ateş başı, duvar yanındaki kanepe', x: [1610, 1738], y: [-1322, -936] },
-  { name: 'Ateş başı koltukları', x: [1342, 1638], y: [-962, -812] },
-  { name: 'Ateş başı odunları', at: [1680, -884], r: 72 },
-  { name: 'Ateş başı kütüğü ve sepeti', x: [1300, 1372], y: [-1332, -1204] },
+  { name: 'Ateş çukuru', at: [1590, -1174], r: 88 },
+  { name: 'Ateş başı, dağ yanındaki kanepe', x: [1452, 1838], y: [-1422, -1294] },
+  { name: 'Ateş başı, duvar yanındaki kanepe', x: [1710, 1838], y: [-1422, -1036] },
+  { name: 'Ateş başı koltukları', x: [1442, 1738], y: [-1062, -912] },
+  { name: 'Ateş başı odunları', at: [1780, -984], r: 72 },
+  { name: 'Ateş başı kütüğü ve sepeti', x: [1400, 1472], y: [-1432, -1304] },
   // The pavilion. Between the barbecue and the counter the passage stays open.
-  { name: 'Mangal', x: [980, 1160], y: [-44, 78] },
-  { name: 'Mutfak tezgâhı', x: [1231, 1508], y: [-32, 82] },
-  { name: 'Çardak bankı, ev yanı', x: [1476, 1784], y: [-28, 82] },
-  { name: 'Çardak bankı, duvar yanı', x: [1674, 1784], y: [-262, 82] },
-  { name: 'Yemek masası ve sandalyeleri', x: [1524, 1722], y: [-230, 20] },
-  { name: 'Baş sandalyesi', x: [1612, 1694], y: [-288, -192] },
-  { name: 'Çardak direği, ön sol', at: [1297, -262], r: 30 },
-  { name: 'Çardak direği, ön sağ', at: [1764, -262], r: 30 },
+  { name: 'Mangal', x: [1080, 1260], y: [-144, -22] },
+  { name: 'Mutfak tezgâhı', x: [1332, 1608], y: [-132, -18] },
+  { name: 'Çardak bankı, ev yanı', x: [1576, 1884], y: [-128, -18] },
+  { name: 'Çardak bankı, duvar yanı', x: [1774, 1884], y: [-362, -18] },
+  { name: 'Yemek masası ve sandalyeleri', x: [1624, 1822], y: [-330, -80] },
+  { name: 'Baş sandalyesi', x: [1712, 1794], y: [-388, -292] },
+  { name: 'Çardak direği, ön sol', at: [1398, -362], r: 30 },
+  { name: 'Çardak direği, ön sağ', at: [1864, -362], r: 30 },
   // The garage. The car stands where the old one did.
-  { name: 'Süpürgeler', x: [-580, -566], y: [190, 252] },
-  { name: 'Yıkama rafı', x: [-580, -562], y: [252, 404] },
-  { name: 'Yıkama kovaları', x: [-580, -546], y: [404, 500] },
-  { name: 'Hortum makarası', x: [-580, -550], y: [672, 712] },
-  { name: 'Elektrik süpürgesi', x: [-580, -526], y: [712, 764] },
-  { name: 'Yıkama makinesi', x: [-580, -534], y: [764, 828] },
-  { name: 'Kepenk rayı, sol', x: [-580, -542], y: [808, 848] },
-  { name: 'Kepenk rayı, sağ', x: [-220, -194], y: [808, 848] },
-  { name: 'Kış lastikleri', x: [-194, -28], y: [802, 832] },
-  { name: 'Yangın tüpü', x: [-48, -20], y: [720, 768] },
-  { name: 'Sağ tezgâh', x: [-110, -60], y: [150, 564] },
-  { name: 'Mengene', x: [-120, -108], y: [496, 552] },
-  { name: 'Arka tezgâh', x: [-580, -60], y: [150, 160] },
-  { name: 'Tabure', at: [-110, 354], r: 36 },
-  ...[1007, 1175, 1482].map((x): Disc => ({ name: 'Ağaç', at: [x, 1489], r: 116 })),
+  { name: 'Süpürgeler', x: [-680, -666], y: [290, 352] },
+  { name: 'Yıkama rafı', x: [-680, -662], y: [352, 504] },
+  { name: 'Yıkama kovaları', x: [-680, -646], y: [504, 600] },
+  { name: 'Hortum makarası', x: [-680, -650], y: [772, 812] },
+  { name: 'Elektrik süpürgesi', x: [-680, -626], y: [812, 864] },
+  { name: 'Yıkama makinesi', x: [-680, -634], y: [864, 928] },
+  { name: 'Kepenk rayı, sol', x: [-680, -642], y: [908, 948] },
+  { name: 'Kepenk rayı, sağ', x: [-320, -294], y: [908, 948] },
+  { name: 'Kış lastikleri', x: [-294, -128], y: [902, 932] },
+  { name: 'Yangın tüpü', x: [-148, -120], y: [820, 868] },
+  { name: 'Sağ tezgâh', x: [-210, -160], y: [250, 664] },
+  { name: 'Mengene', x: [-220, -208], y: [596, 652] },
+  { name: 'Arka tezgâh', x: [-680, -160], y: [250, 260] },
+  { name: 'Tabure', at: [-210, 454], r: 36 },
+  ...[1107, 1275, 1582].map((x): Disc => ({ name: 'Ağaç', at: [x, 1589], r: 116 })),
   ...[472, 666].flatMap((x) =>
-    [1351, 1486].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
+    [1451, 1586].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
   ),
 ]
 // Round steps up to the rim of the hot tub, open toward the road and closed on both sides by
 // a rail: the radii between the treads from the top down, and the height of each tread.
 export const stairs = {
-  at: [-570, -1418],
+  at: [-670, -1518],
   half: Math.PI / 6,
   r: [132, 146, 178, 210],
   z: [18, -3, -25],
@@ -163,13 +214,9 @@ const bounds = (area: Box | Disc): Box =>
         y: [area.at[1] - area.r, area.at[1] + area.r],
       }
     : area
-// walk.bin holds 600 rows of 720 columns from X -1000 and Y -800.
-const NARROW = 720,
-  OLD = NARROW * 600,
-  SIDE = (-1000 - WEST) / 4
-export const ABOVE = (-800 - NORTH) / 4,
-  ROWS = 680 + ABOVE
-const LAYER = COLUMNS * ROWS
+export const ROWS = 980
+const LAYER = COLUMNS * ROWS,
+  NONE = -2000
 const cells = function* (area: Box | Disc) {
   const { x, y } = bounds(area)
   for (let j = Math.ceil((y[0] - NORTH) / 4); j * 4 + NORTH <= y[1]; j++)
@@ -180,30 +227,95 @@ const cells = function* (area: Box | Disc) {
       yield [cell, cell + LAYER, cell + 2 * LAYER]
     }
 }
-export function patch(source: Int16Array) {
-  let grid = source
-  if (source.length !== 3 * LAYER) {
-    if (source.length !== 3 * OLD) throw new Error('Yürüyüş verisi okunamadı.')
-    grid = new Int16Array(3 * LAYER).fill(-2000)
-    for (let k = 0; k < 3; k++)
-      for (let j = 0; j < 600; j++) {
-        const row = k * OLD + j * NARROW
-        grid.set(source.subarray(row, row + NARROW), k * LAYER + (j + ABOVE) * COLUMNS + SIDE)
+// walk.bin: three layers of 600 rows with 720 columns from X -1000 and Y -800.
+const OLD = { x: -1000, y: -800, columns: 720, rows: 600 },
+  FLAT = OLD.columns * OLD.rows
+const back = (knots: Knots): Knots => knots.map(([a, b]) => [b, a])
+// Lays the old grid out again. Outside, every place comes from the side of the house it
+// belongs to. Inside, each room is read through its own knots.
+function spread(source: Int16Array) {
+  const grid = new Int16Array(3 * LAYER).fill(NONE)
+  const copy = (cell: number, x: number, y: number, low: number, high: number) => {
+    const i = Math.round((x - OLD.x) / 4),
+      j = Math.round((y - OLD.y) / 4)
+    if (i < 0 || j < 0 || i >= OLD.columns || j >= OLD.rows) return
+    for (let from = i + j * OLD.columns, to = cell; from < 3 * FLAT; from += FLAT) {
+      const h = source[from]
+      if (h < low || h >= high) continue
+      while (to < 3 * LAYER && grid[to] !== NONE) to += LAYER
+      if (to < 3 * LAYER) grid[to] = h
+    }
+  }
+  const [sideX, frontX, rearX, leftY, rightY, middleY] = [
+    [[0, 100]] as Knots,
+    ...[front, rear, left, right, middle].map(back),
+  ]
+  for (let j = 0; j < ROWS; j++) {
+    const y = NORTH + j * 4,
+      [atLeft, atRight, between] = [bend(leftY, y), bend(rightY, y), bend(middleY, y)]
+    for (let i = 0; i < COLUMNS; i++) {
+      const x = WEST + i * 4,
+        cell = i + j * COLUMNS
+      if (x >= 1100) copy(cell, x - 100, atRight, NONE + 1, 220)
+      else if (x < -100) {
+        // Below the garage the two sides blend. The garage itself keeps its size.
+        const was = bend(sideX, x),
+          k = Math.max(0, Math.min(1, (was + 640) / 640)),
+          blend = atLeft + (between - atLeft) * k * k * (3 - 2 * k)
+        copy(cell, was, y >= 113 ? y - 100 : Math.min(12, blend), NONE + 1, 220)
+      } else if (y >= 950) copy(cell, bend(frontX, x), y - 100, NONE + 1, 220)
+      else if (y < -100) copy(cell, bend(rearX, x), y + 100, NONE + 1, 220)
+    }
+  }
+  for (const room of rooms) {
+    const [X, Y] = [back(room.X), back(room.Y)],
+      edge = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v)),
+      span = (knots: Knots, [a, b]: [number, number], low: number, high: number) => [
+        edge(a < -1e4 ? low : bend(knots, a), low, high),
+        edge(b > 1e4 ? high : bend(knots, b), low, high),
+      ],
+      [x0, x1] = span(room.X, room.x, -100, 1100),
+      [y0, y1] = span(room.Y, room.y, -100, 950)
+    for (let j = Math.ceil((y0 - NORTH) / 4); j * 4 + NORTH < y1; j++)
+      for (let i = Math.ceil((x0 - WEST) / 4); i * 4 + WEST < x1; i++) {
+        const x = bend(X, i * 4 + WEST),
+          y = bend(Y, j * 4 + NORTH)
+        // Where outlines overlap, the first room in the list has it.
+        if (roomAt(x, y, room.z[0]) === room) copy(i + j * COLUMNS, x, y, room.z[0], room.z[1])
       }
   }
-  for (const area of patches)
+  return grid
+}
+export function patch(source: Int16Array) {
+  if (source.length !== 3 * FLAT) throw new Error('Yürüyüş verisi okunamadı.')
+  const grid = spread(source)
+  const lay = (area: Patch) => {
     for (const layers of cells(area)) {
-      const level = layers.find((k) => grid[k] !== -2000 && Math.abs(grid[k] - area.z) < 22.5)
+      const level = layers.find((k) => grid[k] !== NONE && Math.abs(grid[k] - area.z) < 22.5)
       if (level !== undefined) {
         if (area.over) grid[level] = area.z
         continue
       }
-      const empty = layers.find((k) => grid[k] === -2000)
+      const empty = layers.find((k) => grid[k] === NONE)
       if (empty === undefined) throw new Error('Yürüyüş yaması yerleşmedi. ' + area.name)
       grid[empty] = area.z
     }
+  }
+  for (const area of [...ground, ...patches]) lay(area)
   for (const area of blocks)
-    for (const layers of cells(area)) for (const k of layers) if (grid[k] < 0) grid[k] = -2000
+    for (const layers of cells(area)) for (const k of layers) if (grid[k] < 0) grid[k] = NONE
+  for (const area of furniture) {
+    const wide: Box | Disc =
+      'at' in area
+        ? { ...area, r: area.r + ROOM }
+        : {
+            ...area,
+            x: [area.x[0] - ROOM, area.x[1] + ROOM],
+            y: [area.y[0] - ROOM, area.y[1] + ROOM],
+          }
+    for (const layers of cells(wide))
+      for (const k of layers) if (Math.abs(grid[k]) < 22.5) grid[k] = NONE
+  }
   const { at, half, r, z } = stairs
   for (const layers of cells({ name: '', at: [at[0], at[1]], r: r[3] + 16 })) {
     const cell = layers[0],
@@ -213,7 +325,7 @@ export function patch(source: Int16Array) {
       side = Math.abs(dx) * Math.cos(half) - dy * Math.sin(half)
     const step = r.findIndex((v) => Math.hypot(dx, dy) <= v)
     if (dy < 0 || side > 21 || (step < 0 && side < -14)) continue
-    for (const k of layers) grid[k] = -2000
+    for (const k of layers) grid[k] = NONE
     if (step > 0 && side < -14) grid[cell] = z[step - 1]
   }
   return grid

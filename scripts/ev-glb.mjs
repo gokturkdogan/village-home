@@ -1,0 +1,191 @@
+// Reads a GLB into plain parts in plan coordinates and writes such parts back. Pictures and
+// materials keep their bytes.
+const kinds = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array },
+  width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
+
+// Each part: p (plan centimetres), t (texture), c (four colour bytes per point), i (triangles).
+export function open(glb) {
+  const size = glb.readUInt32LE(12),
+    json = JSON.parse(glb.toString('utf8', 20, 20 + size)),
+    bin = glb.subarray(28 + size)
+  const read = (index) => {
+    const a = json.accessors[index],
+      v = json.bufferViews[a.bufferView],
+      Kind = kinds[a.componentType],
+      n = width[a.type],
+      bytes = Kind.BYTES_PER_ELEMENT,
+      step = v.byteStride ?? n * bytes,
+      from = (v.byteOffset ?? 0) + (a.byteOffset ?? 0),
+      out = new (Kind === Float32Array ? Float64Array : Kind)(a.count * n),
+      f =
+        'read' + { 1: 'UInt8', 2: 'UInt16LE', 4: Kind === Float32Array ? 'FloatLE' : 'UInt32LE' }[bytes]
+    for (let k = 0; k < a.count; k++)
+      for (let q = 0; q < n; q++) out[k * n + q] = bin[f](from + k * step + q * bytes)
+    return out
+  }
+  const nodes = []
+  for (const node of json.nodes) {
+    if (node.mesh === undefined) continue
+    // A turning part has its hinge as origin and keeps its points relative to it.
+    const origin = node.translation && [
+        node.translation[0] * 100 + 470,
+        node.translation[2] * 100 + 425,
+        node.translation[1] * 100,
+      ],
+      add = origin ? [0, 0, 0] : [470, 425, 0],
+      parts = new Map()
+    for (const q of json.meshes[node.mesh].primitives) {
+      const at = read(q.attributes.POSITION),
+        p = new Float64Array(at.length)
+      for (let k = 0; k < at.length; k += 3) {
+        p[k] = at[k] * 100 + add[0]
+        p[k + 1] = at[k + 2] * 100 + add[1]
+        p[k + 2] = at[k + 1] * 100 + add[2]
+      }
+      parts.set(json.materials[q.material].name, {
+        p,
+        t: read(q.attributes.TEXCOORD_0),
+        c: read(q.attributes.COLOR_0),
+        i: read(q.indices),
+      })
+    }
+    nodes.push({ name: node.name, origin, parts })
+  }
+  return { json, bin, nodes }
+}
+
+export function save({ json: old, bin }, nodes) {
+  const json = structuredClone(old),
+    chunks = [],
+    views = [],
+    moved = new Map()
+  let total = 0
+  const add = (bytes, extra = {}) => {
+    const pad = Buffer.alloc((4 - (bytes.length % 4)) % 4)
+    views.push({ buffer: 0, byteOffset: total, byteLength: bytes.length, ...extra })
+    chunks.push(bytes, pad)
+    total += bytes.length + pad.length
+    return views.length - 1
+  }
+  // A view of the original file that is still in use.
+  const keep = (index) => {
+    if (!moved.has(index)) {
+      const { byteOffset = 0, byteLength, buffer, ...rest } = old.bufferViews[index]
+      moved.set(index, add(bin.subarray(byteOffset, byteOffset + byteLength), rest))
+    }
+    return moved.get(index)
+  }
+  for (const image of json.images) image.bufferView = keep(image.bufferView)
+  const accessors = [],
+    accessor = (index) =>
+      accessors.push({ ...old.accessors[index], bufferView: keep(old.accessors[index].bufferView) }) - 1
+  for (const { samplers } of json.animations)
+    for (const s of samplers) {
+      s.input = accessor(s.input)
+      s.output = accessor(s.output)
+    }
+  const data = (array, type, target, extra = {}) =>
+    accessors.push({
+      bufferView: add(Buffer.from(array.buffer, array.byteOffset, array.byteLength), { target }),
+      componentType: +Object.keys(kinds).find((k) => kinds[k] === array.constructor),
+      count: array.length / width[type],
+      type,
+      ...extra,
+    }) - 1
+  json.meshes = []
+  const rest = json.nodes.filter((n) => n.mesh === undefined)
+  json.nodes = []
+  for (const { name, origin, parts } of nodes) {
+    const add3 = origin ? [0, 0, 0] : [470, 425, 0],
+      primitives = []
+    for (const [material, part] of parts) {
+      if (!part.i.length) continue
+      const { p, t, c, i } = weld(part),
+        count = p.length / 3,
+        position = new Float32Array(p.length)
+      for (let k = 0; k < p.length; k += 3) {
+        position[k] = (p[k] - add3[0]) / 100
+        position[k + 1] = (p[k + 2] - add3[2]) / 100
+        position[k + 2] = (p[k + 1] - add3[1]) / 100
+      }
+      const min = [Infinity, Infinity, Infinity],
+        max = [-Infinity, -Infinity, -Infinity]
+      for (let k = 0; k < position.length; k++) {
+        if (position[k] < min[k % 3]) min[k % 3] = position[k]
+        if (position[k] > max[k % 3]) max[k % 3] = position[k]
+      }
+      const id = json.materials.findIndex((m) => m.name === material)
+      if (id < 0) throw new Error('Malzeme yok: ' + material)
+      primitives.push({
+        attributes: {
+          POSITION: data(position, 'VEC3', 34962, { min, max }),
+          TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962),
+          COLOR_0: data(Uint8Array.from(c), 'VEC4', 34962, { normalized: true }),
+        },
+        indices: data(count > 65535 ? Uint32Array.from(i) : Uint16Array.from(i), 'SCALAR', 34963),
+        material: id,
+        mode: 4,
+      })
+    }
+    if (!primitives.length) continue
+    json.meshes.push({ name, primitives })
+    json.nodes.push({
+      name,
+      mesh: json.meshes.length - 1,
+      ...(origin && {
+        translation: [(origin[0] - 470) / 100, origin[2] / 100, (origin[1] - 425) / 100],
+      }),
+    })
+  }
+  // The tour camera of the original file stays, with its animation.
+  const camera = json.nodes.push(...rest) - 1
+  for (const { channels } of json.animations) for (const c of channels) c.target.node = camera
+  json.scenes[0].nodes = json.nodes.map((_, k) => k)
+  Object.assign(json, { bufferViews: views, accessors })
+  json.buffers = [{ byteLength: total }]
+  let text = Buffer.from(JSON.stringify(json))
+  text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)])
+  const head = Buffer.alloc(20),
+    mid = Buffer.alloc(8)
+  head.write('glTF')
+  head.writeUInt32LE(2, 4)
+  head.writeUInt32LE(28 + text.length + total, 8)
+  head.writeUInt32LE(text.length, 12)
+  head.write('JSON', 16)
+  mid.writeUInt32LE(total, 0)
+  mid.write('BIN\0', 4)
+  return Buffer.concat([head, text, mid, ...chunks])
+}
+
+// Drops points that no triangle uses and joins equal ones.
+function weld({ p, t, c, i }) {
+  const map = new Map(),
+    known = new Int32Array(p.length / 3).fill(-1),
+    out = { p: [], t: [], c: [], i: new Array(i.length) }
+  const f = new Float32Array(5),
+    bytes = new Uint32Array(f.buffer)
+  for (let k = 0; k < i.length; k++) {
+    const v = i[k]
+    if (known[v] >= 0) {
+      out.i[k] = known[v]
+      continue
+    }
+    f[0] = p[v * 3]
+    f[1] = p[v * 3 + 1]
+    f[2] = p[v * 3 + 2]
+    f[3] = t[v * 2]
+    f[4] = t[v * 2 + 1]
+    const paint = c[v * 4] | (c[v * 4 + 1] << 8) | (c[v * 4 + 2] << 16) | (c[v * 4 + 3] << 24),
+      key = String.fromCharCode(...[...bytes, paint >>> 0].flatMap((n) => [n & 65535, n >>> 16]))
+    let id = map.get(key)
+    if (id === undefined) {
+      id = out.p.length / 3
+      map.set(key, id)
+      out.p.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])
+      out.t.push(t[v * 2], t[v * 2 + 1])
+      out.c.push(c[v * 4], c[v * 4 + 1], c[v * 4 + 2], c[v * 4 + 3])
+    }
+    out.i[k] = known[v] = id
+  }
+  return out
+}

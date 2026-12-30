@@ -28,23 +28,28 @@ import { PIT, firePlace } from './avlu-ates.mjs'
 import { pavilion } from './avlu-cardak.mjs'
 import { chopping } from './avlu-sauna-odun.mjs'
 import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
+import { MORE } from '../src/genis.ts'
+import { widen } from './ev-genis.mjs'
 
 export const SOURCE = 'assets/Dag-Evi.glb',
   TARGET = 'assets/Dag-Evi-2.glb'
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 // All sizes are design centimetres: x right, y toward the road, z up. See docs/HARITA.md.
-const FRONT = 1620,
+// The garden is first laid out around the house in its old size. scripts/ev-genis.mjs then widens
+// the house by MORE on every side and takes each garden thing along with the side it belongs to.
+// Walls, gates and paths are drawn for the wide plot right away.
+const FRONT = 1620 + MORE,
   DEEPER = 1000, // how far the back garden reaches beyond its old fence
-  BACK = -742 - DEEPER,
-  LEFT = -1464,
-  RIGHT = 1844,
+  BACK = -742 - DEEPER - MORE,
+  LEFT = -1464 - MORE,
+  RIGHT = 1844 + MORE,
   STORE = [1712, 804], // middle of the wood store
   TREES = 392 // how far the trees move toward the front wall
 const PATH = [500, 635], // opening between the garden gate pillars
   WALK = 511, // middle of the straight path behind the house
-  SIDE = [1195, 1138], // the path beside the house runs along X, then along Y to the front path
-  DRIVE = [-615, -177] // opening between the car gate pillars
+  SIDE = [1195 + MORE, 1138 + MORE], // the path beside the house runs along X, then along Y
+  DRIVE = [-615 - MORE, -177 - MORE] // opening between the car gate pillars
 
 // A low stone wall with the original fence on top: oak posts and two dark rails. Returns the
 // middle of each stretch between posts.
@@ -100,7 +105,8 @@ function leaf(way, length, top, middle, seam, origin) {
   return s
 }
 
-export function build(input) {
+// The garden around the house in its old size, with the walls and paths of the wide plot.
+export function garden(input) {
   assert.equal(sha(input), 'f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c')
   const size = input.readUInt32LE(12),
     json = JSON.parse(input.toString('utf8', 20, 20 + size)),
@@ -421,49 +427,50 @@ export function build(input) {
         out.i.push(map.get(i))
       }
   }
-  copy('Avlu yolu', [500, 1068, -50], [635, 1334, -40], 270)
-  copy('Avlu yolu', [500, 1068, -50], [635, 1244, -40], 540)
-  copy('Renk', [466, 1075, -50], [672, 1222, 14], 270)
+  copy('Avlu yolu', [500, 1068, -50], [635, 1334, -40], 270 + MORE)
+  copy('Avlu yolu', [500, 1068, -50], [635, 1244, -40], 540 + MORE)
+  copy('Renk', [466, 1075, -50], [672, 1222, 14], 270 + MORE)
   // Behind the house the stones run straight on to the bench. The last old one lay in its shade.
   brighten('Avlu yolu', [428, -668, -50], [566, -624, -40], 1.8)
   for (let k = 10; k < 32; k++) {
     const n = k % 10,
-      shift = -450 * Math.floor(k / 10)
+      shift = -450 * Math.floor(k / 10) - MORE
     copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [x + WALK - stones[n], y + shift, z], shift)
   }
   // Side paths leave it on one line: to the sauna on the left and to the fire on the right.
   for (const [first, count, from, way, pitch] of [
-    [-1, 26, 384, -1, 47.9],
-    [0, 12, 588, 1, 50.2],
+    [-1, 28, 384, -1, 48.1],
+    [0, 14, 588, 1, 50.2],
   ])
     for (let k = first; k < first + count; k++) {
       const n = (k + 10) % 10
       copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
         from + way * (k * pitch - (y + 223 + n * 45)),
-        PIT[1] + (x - stones[n]) * 0.8,
+        PIT[1] - MORE + (x - stones[n]) * 0.8,
         z,
       ])
     }
   // A path from the passage beside the barbecue along the house, then to the one at the front.
-  for (let k = 0; k < 24; k++) {
+  for (let k = 0; k < 28; k++) {
     const n = (k + 3) % 10
     copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
       SIDE[0] + (x - stones[n]) * 0.76,
-      127 + k * 46 + (y + 223 + n * 45),
+      127 - MORE + k * 46.55 + (y + 223 + n * 45),
       z,
     ])
   }
-  for (let k = 0; k < 11; k++) {
+  for (let k = 0; k < 13; k++) {
     const n = (k + 6) % 10
     copy('Avlu yolu', ...stoneAt(n), ([x, y, z]) => [
-      SIDE[0] - 55 - k * 46 + (y + 223 + n * 45),
+      SIDE[0] - 55 - k * 46.6 + (y + 223 + n * 45),
       SIDE[1] + (x - stones[n]) * 0.68,
       z,
     ])
   }
-  s.box('Avlu yolu', DRIVE, [1457.5, 1880], [-49, -46], [175, 170, 170], { fade: 1 })
+  s.box('Avlu yolu', DRIVE, [1457.5 + MORE, 1880 + MORE], [-49, -46], [175, 170, 170], { fade: 1 })
 
-  // 6. Grass beyond the old edge, in the colours of that edge.
+  // 6. Grass beyond the old edge, in the colours of that edge. It is widened with the old lawn.
+  const grass = new Shape()
   const edge = new Map()
   lawn.at.forEach(([x, y, z], i) => {
     // The rim shares these points with its darker side faces. Take the top face.
@@ -475,7 +482,7 @@ export function build(input) {
   const xs = [...edge.keys()].sort((a, b) => a - b)
   assert.equal(xs.length, 17)
   for (let i = 1; i < xs.length; i++)
-    s.face(
+    grass.face(
       'Çim',
       [
         [xs[i - 1], 3400, GROUND],
@@ -495,7 +502,7 @@ export function build(input) {
     if (y < -1399 && Math.abs(z - GROUND) < 0.01 && !(rear.get(key)?.[0] >= colour[0]))
       rear.set(key, colour)
   })
-  const rows = [-1400, -1570, BACK + 32, BACK - 218, BACK - 658],
+  const rows = [-1400, -1570, -1710, -1960, -2400],
     turfAt = ([x, y]) => {
       const tone = y === rows[0] ? 1 : 0.985 + 0.015 * Math.sin(x + y)
       return rear.get(x).map((v) => Math.round(v * tone))
@@ -508,7 +515,7 @@ export function build(input) {
         [xs[i], rows[j], GROUND],
         [xs[i - 1], rows[j], GROUND],
       ]
-      s.face('Çim', corners, ([x, y]) => [x * SCALE.Çim, y * SCALE.Çim], turfAt)
+      grass.face('Çim', corners, ([x, y]) => [x * SCALE.Çim, y * SCALE.Çim], turfAt)
       for (const t of [
         [0, 1, 2],
         [0, 2, 3],
@@ -533,9 +540,9 @@ export function build(input) {
   ])
     wall(s, axis, from, to, line).forEach((at, i) => {
       const hidden =
-        (line === RIGHT && at > STORE[1] - 300 && at < STORE[1] + 180) ||
-        (line === LEFT && Math.abs(at - SERENDER[1]) < 180) ||
-        (line === FRONT && Math.abs(at - SERENDER[0]) < 150)
+        (line === RIGHT && at > STORE[1] + MORE - 300 && at < STORE[1] + MORE + 180) ||
+        (line === LEFT && Math.abs(at - SERENDER[1] - MORE) < 180) ||
+        (line === FRONT && Math.abs(at - SERENDER[0] + MORE) < 150)
       if (i % 2 !== first) return
       if (!hidden) wallLamp(lamps, axis, at, line, way)
       wallLamp(lamps, axis, at, line, -way)
@@ -590,8 +597,8 @@ export function build(input) {
           angle = (b / around) * 2 * Math.PI,
           [c, d] = [Math.cos(angle), Math.sin(angle)],
           q = square ? t / (c ** 4 + d ** 4) ** 0.25 : t,
-          px = Math.min(RIGHT - 8, x + q * rx * c),
-          py = Math.min(FRONT - 8, y + q * ry * d),
+          px = Math.min(RIGHT - MORE - 8, x + q * rx * c),
+          py = Math.min(FRONT - MORE - 8, y + q * ry * d),
           soft = t * t * (3 - 2 * t)
         out.p.push(px, py, GROUND + 0.35)
         out.t.push(px * SCALE.Çim, py * SCALE.Çim)
@@ -669,6 +676,7 @@ export function build(input) {
     json.scenes[0].nodes.push(json.nodes.length - 1)
   }
   node('Bahçe duvarı ve yollar', s)
+  node('Bahçe çimi', grass)
   node('Bahçe eşyaları', things)
   node('Duvar lambaları', lamps)
   for (const [name, plants] of Object.entries(beds)) node(name, plants)
@@ -920,6 +928,8 @@ export function build(input) {
   mid.write('BIN\0', 4)
   return Buffer.concat([head, text, mid, ...chunks])
 }
+
+export const build = (input) => widen(garden(input))
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = build(readFileSync(SOURCE))

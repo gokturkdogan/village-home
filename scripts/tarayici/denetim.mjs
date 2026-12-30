@@ -18,6 +18,8 @@ const visible = (id) => document.getElementById(id).checkVisibility({ checkOpaci
 const pick = (name) =>
   [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
 let browser
+// The four doors of the house come first in the list, then the garden gates.
+const HOUSE = 4
 const gateState = (i) => {
   const { swing, goal } = window.ev.gates.all[i],
     act = document.getElementById('act')
@@ -35,7 +37,10 @@ async function saunaWalk({ ok }) {
     ok(g.text === 'E ' + name + ' aç' && !g.swing, name + ' ' + JSON.stringify(g))
     if (photo) await p.photo(shot)
     await p.key('down', 'KeyW')
-    await wait(600)
+    // A busy machine walks slower. Once at the door, keep pushing for a moment.
+    const near = Date.now() + 4000
+    while (!held(...(await at())) && Date.now() < near) await wait(20)
+    await wait(400)
     ok(!passed(...(await at())) && held(...(await at())), name + ' kapalıyken: ' + (await at()))
     await p.press('KeyE')
     const limit = Date.now() + 4000
@@ -49,30 +54,30 @@ async function saunaWalk({ ok }) {
   }
   await p.click('#start')
   await doorway(
-    3,
-    [-854, -1054],
+    HOUSE + 3,
+    [-954, -1154],
     -90,
     'Sauna kapısını',
-    (x) => x < -924,
     (x) => x < -1024,
-    'kapi-3-kapali',
+    (x) => x < -1124,
+    'kapi-sauna',
   )
   ok((await p.state()).place === 'Bahçe · Sauna dinlenme odası', 'ad: ' + (await p.state()).place)
   await doorway(
-    4,
-    [-1019, -1160],
+    HOUSE + 4,
+    [-1119, -1260],
     0,
     'Sıcak oda kapısını',
-    (x, y) => y < -1220,
     (x, y) => y < -1320,
-    'kapi-4-kapali',
+    (x, y) => y < -1420,
+    'kapi-sicak-oda',
   )
   ok((await p.state()).place === 'Bahçe · Sauna', 'ad: ' + (await p.state()).place)
   if (photo) await p.photo('sauna-sicak-oda')
   // Back out through both open doors.
   for (const [x, y, yaw, axis, edge] of [
-    [-1019, -1360, 180, 1, -1130],
-    [-1124, -1054, 90, 0, -864],
+    [-1119, -1460, 180, 1, -1230],
+    [-1224, -1154, 90, 0, -964],
   ]) {
     await p.eval((x, y, yaw) => window.ev.walker.spawn(x, y, -33, yaw, -4), x, y, yaw)
     await p.key('down', 'KeyW')
@@ -96,23 +101,23 @@ async function gateWalk({ ok }, i, x, name) {
       4000,
     )
   await p.click('#start')
-  await p.eval((x) => window.ev.walker.spawn(x, 1540, 0, 180, -4), x)
+  await p.eval((x) => window.ev.walker.spawn(x, 1640, 0, 180, -4), x)
   await wait(120)
   let g = await p.eval(gateState, i)
   ok(g.text === 'E ' + name + ' aç' && !g.swing, 'yakında: ' + JSON.stringify(g))
   if (photo) await p.photo('kapi-' + i + '-kapali')
   await p.key('down', 'KeyW')
   await wait(700)
-  ok((await p.state()).y < 1605, 'kapalıyken geçildi')
+  ok((await p.state()).y < 1705, 'kapalıyken geçildi')
   await p.press('KeyE')
-  ok(await p.until(() => window.ev.walker.y > 1680, [], 4000), 'açıkken geçilmedi')
+  ok(await p.until(() => window.ev.walker.y > 1780, [], 4000), 'açıkken geçilmedi')
   await p.key('up', 'KeyW')
   ok(await settled(), 'açılmadı')
   g = await p.eval(gateState, i)
   ok(g.swing > 1.4, 'açık: ' + JSON.stringify(g))
   // Outside, clear of the swing, looking back at the house.
   await p.eval((x) => {
-    window.ev.walker.spawn(x, 1795, 0, 0, 0)
+    window.ev.walker.spawn(x, 1895, 0, 0, 0)
     window.dispatchEvent(new Event('resize')) // draws the new view for the photo
   }, x)
   await wait(120)
@@ -123,7 +128,7 @@ async function gateWalk({ ok }, i, x, name) {
   ok(await settled(), 'kapanmadı')
   ok((await p.eval(gateState, i)).swing === 0, 'kapanışta aralık kaldı')
   if (photo) await p.photo('kapi-' + i + '-disaridan')
-  await p.eval(() => window.ev.walker.spawn(566, 1260, 0, 180, 0))
+  await p.eval(() => window.ev.walker.spawn(566, 1360, 0, 180, 0))
   await wait(300)
   const count = () => p.eval(() => window.ev.renderer.info.render.frame),
     before = await count()
@@ -132,12 +137,59 @@ async function gateWalk({ ok }, i, x, name) {
   ok((await p.eval(gateState, i)).text === '', 'uzakta düğme açık')
   return p
 }
+// Each door of the ground floor from both sides: it holds while closed, E opens it away from the
+// visitor, W walks through and E closes it behind them.
+async function houseWalk({ ok }, ...which) {
+  const p = await browser.page()
+  await p.click('#start')
+  for (const [i, name, axis, line, from] of [
+    [0, 'Giriş kapısını', 'y', 945, (way) => [571, 945 - way * 85, 0, way > 0 ? 180 : 0]],
+    [1, 'Teras kapısını', 'y', -96, (way) => [513, -96 - way * 85, 0, way > 0 ? 180 : 0]],
+    [2, 'WC kapısını', 'x', 891.5, (way) => [891.5 - way * 60, 768, 0, way * 90]],
+    [3, 'Garaj kapısını', 'x', -97.5, (way) => [-97.5 - way * 85, 756, 0, way * 90]],
+  ].filter(([i]) => which.includes(i)))
+    for (const way of [1, -1]) {
+      const label = name + ' ' + way + ' ',
+        past = async () => ((await p.eval((a) => window.ev.walker[a], axis)) - line) * way,
+        still = () =>
+          p.until((n) => window.ev.gates.all[n].swing === window.ev.gates.all[n].goal, [i], 4000)
+      await p.eval((...v) => window.ev.walker.spawn(...v, -4), ...from(way))
+      await wait(150)
+      let g = await p.eval(gateState, i)
+      ok(g.text === 'E ' + name + ' aç' && !g.swing, label + JSON.stringify(g))
+      await p.key('down', 'KeyW')
+      await wait(500)
+      ok((await past()) < -16, label + 'kapalıyken geçildi ' + (await past()))
+      if (photo && way > 0) await p.photo('ev-kapi-' + i + '-kapali')
+      await p.press('KeyE')
+      const limit = Date.now() + 4000
+      while ((await past()) < 45 && Date.now() < limit) await wait(20)
+      ok((await past()) >= 45, label + 'açıkken geçilmedi ' + (await past()))
+      await p.key('up', 'KeyW')
+      ok(await still(), label + 'açılmadı')
+      g = await p.eval(gateState, i)
+      ok(g.swing * way > 1.4, label + 'yanlış yöne açıldı ' + g.swing)
+      // Back where the walk began, clear of the swing.
+      await p.eval((...v) => window.ev.walker.spawn(...v, -4), ...from(way))
+      await wait(150)
+      if (photo) await p.photo('ev-kapi-' + i + (way > 0 ? '-acik' : '-acik-geri'))
+      ok((await p.eval(gateState, i)).text === 'E ' + name + ' kapat', label + 'kapat düğmesi yok')
+      await p.press('KeyE')
+      ok(await still(), label + 'kapanmadı')
+      ok((await p.eval(gateState, i)).swing === 0, label + 'aralık kaldı')
+    }
+  // Upstairs right above a door nothing answers.
+  await p.eval(() => window.ev.walker.spawn(560, 700, 306, 180, 0))
+  await wait(150)
+  ok((await p.eval(gateState, 0)).text === '', 'üst katta kapı düğmesi')
+  return p
+}
 // The garage shutter from inside: it holds while closed, E raises it, W walks out below it.
 async function shutterWalk({ ok, note }) {
   const p = await browser.page()
   const look = () =>
     p.eval(() => {
-      const { lift, goal } = window.ev.gates.all[2],
+      const { lift, goal } = window.ev.gates.all[6],
         node = window.ev.scene.getObjectByName('garaj-kepenk'),
         act = document.getElementById('act')
       return {
@@ -150,7 +202,7 @@ async function shutterWalk({ ok, note }) {
   const settled = () =>
     p.until(
       () => {
-        const g = window.ev.gates.all[2]
+        const g = window.ev.gates.all[6]
         return g.lift === g.goal
       },
       [],
@@ -165,33 +217,33 @@ async function shutterWalk({ ok, note }) {
       ...at,
     )
   await p.click('#start')
-  await stand(-240, 770, -44, 180, -2)
+  await stand(-340, 870, -44, 180, -2)
   await wait(150)
   let g = await look()
   ok(g.text === 'E Garaj kepengini aç' && !g.lift, 'içeride: ' + JSON.stringify(g))
   if (photo) await p.photo('kepenk-kapali')
   await p.key('down', 'KeyW')
   await wait(500)
-  ok((await p.state()).y < 816, 'kapalıyken geçildi')
+  ok((await p.state()).y < 916, 'kapalıyken geçildi')
   const start = Date.now()
   await p.press('KeyE')
-  ok(await p.until(() => window.ev.walker.y > 900, [], 8000), 'açıkken geçilmedi')
+  ok(await p.until(() => window.ev.walker.y > 1000, [], 8000), 'açıkken geçilmedi')
   note('açılıp geçme ' + ((Date.now() - start) / 1000).toFixed(1) + ' sn')
   await p.key('up', 'KeyW')
   ok(await settled(), 'açılmadı')
-  await stand(-396, 1080, -46, 0, 0)
+  await stand(-496, 1180, -46, 0, 0)
   await wait(150)
   g = await look()
   ok(g.text === 'E Garaj kepengini kapat' && g.height === 238, 'dışarıda: ' + JSON.stringify(g))
   if (photo) await p.photo('kepenk-acik')
   // Someone below it keeps it up. Stepping away lets it come down.
-  await stand(-396, 831, -44, 0, 0)
+  await stand(-496, 931, -44, 0, 0)
   await p.press('KeyE')
   await wait(1200)
   g = await look()
   ok(g.lift === 188 && g.height === 188, 'altında biri varken: ' + JSON.stringify(g))
-  await stand(-396, 1080, -46, 0, 0)
-  await p.eval(() => window.ev.gates.all[2].toggle())
+  await stand(-496, 1180, -46, 0, 0)
+  await p.eval(() => window.ev.gates.all[6].toggle())
   await wait(50)
   await p.press('KeyE')
   ok(await settled(), 'kapanmadı')
@@ -238,7 +290,7 @@ const groups = {
       return out
     })
     ok(!bad.length, bad.join('; '))
-    await p.eval(() => window.ev.walker.spawn(500, -300, -30))
+    await p.eval(() => window.ev.walker.spawn(500, -400, -30))
     await p.eval(() => document.getElementById('spot').click())
     const here = await p.eval(() => [
       document.getElementById('here').textContent,
@@ -247,7 +299,7 @@ const groups = {
     ok(here[0] === 'Buradasın: Bahçe · Arka bahçe' && !here[1], 'listede olmayan bölge: ' + here)
     await p.click('#home')
     const s = await p.state()
-    ok(s.x === 475 && s.y === 462 && s.state === 'playing', 'başlangıca dönüş ' + [s.x, s.y, s.state])
+    ok(s.x === 560 && s.y === 560 && s.state === 'playing', 'başlangıca dönüş ' + [s.x, s.y, s.state])
     note('23 konum')
     return p
   },
@@ -343,7 +395,7 @@ const groups = {
       })
     const walk = async () => {
       if ((await p.state()).state !== 'playing') await p.tap('#start')
-      await p.eval(() => window.ev.walker.spawn(566, 1300, 0, 0, 0))
+      await p.eval(() => window.ev.walker.spawn(566, 1400, 0, 0, 0))
       await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 20))
       await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 45))
       await p.touch(2, 300, 400)
@@ -406,24 +458,26 @@ const groups = {
     ok(x && y, 'joystick görünmüyor')
     return p
   },
-  'kapi-bahce': (t) => gateWalk(t, 0, 568, 'Bahçe kapısını'),
-  'kapi-arac': (t) => gateWalk(t, 1, -396, 'Araç kapısını'),
+  'kapi-bahce': (t) => gateWalk(t, HOUSE, 568, 'Bahçe kapısını'),
+  'kapi-arac': (t) => gateWalk(t, HOUSE + 1, -496, 'Araç kapısını'),
+  'kapi-ev-dis': (t) => houseWalk(t, 0, 1),
+  'kapi-ev-ic': (t) => houseWalk(t, 2, 3),
   'kapi-garaj': shutterWalk,
   'kapi-sauna': saunaWalk,
   // A second finger opens the gate while the left thumb keeps walking.
   async 'kapi-telefon'({ ok }) {
     const p = await browser.page(phone)
     await p.tap('#start')
-    await p.eval(() => window.ev.walker.spawn(568, 1470, 0, 180, -4))
+    await p.eval(() => window.ev.walker.spawn(568, 1570, 0, 180, -4))
     await wait(150)
-    const g = await p.eval(gateState, 0)
+    const g = await p.eval(gateState, HOUSE)
     ok(g.text === 'Bahçe kapısını aç', 'düğme: ' + g.text)
     if (photo) await p.photo('kapi-telefon')
     const [x, y] = await p.center('#stick')
     await p.touch(1, x, y - 20)
     await p.touch(1, x, y - 50)
     await p.tap('#act', 2)
-    ok(await p.until(() => window.ev.walker.y > 1660, [], 5000), 'kapıdan geçilmedi')
+    ok(await p.until(() => window.ev.walker.y > 1760, [], 5000), 'kapıdan geçilmedi')
     ok((await p.state()).state === 'playing', 'oyun durdu')
     await p.lift(1)
     return p
@@ -526,7 +580,7 @@ const groups = {
         await see('konum')
         await p.eval(pick, 'Garaj ve atölye')
         await see('oyun')
-        await p.eval(() => window.ev.walker.spawn(-396, 1050, 0, 0, 0))
+        await p.eval(() => window.ev.walker.spawn(-496, 1150, 0, 0, 0))
         // The open shutter has the longest label.
         await p.until(() => document.getElementById('act').checkVisibility())
         await p.eval(() => document.getElementById('act').click())
@@ -614,78 +668,82 @@ const groups = {
 const routes = {
   'tur-telefon': [
     phone,
-    [566, 1260, 0],
+    [566, 1360, 0],
     [
-      [552, 692],
-      [512, 440],
-      [452, 472],
-      [116, 488],
-      [288, 455],
-      [288, 520],
-      [288, 786],
-      [396, 786],
-      [396, 455],
-      [288, 455],
-      [288, 786],
-      [396, 786],
-      [396, 455],
-      [440, 378],
-      [600, 378],
-      [700, 378],
+      [560, 790],
+      [540, 560],
+      [420, 570],
+      [116, 562],
+      [288, 555],
+      [288, 620],
+      [288, 886],
+      [396, 886],
+      [396, 555],
+      [288, 555],
+      [288, 886],
+      [396, 886],
+      [396, 555],
+      [440, 478],
+      [600, 478],
+      [700, 478],
     ],
     'Çatı katı · Sinema odası',
   ],
   'tur-yatay': [
     wide,
-    [470, 371, 612],
+    [470, 471, 612],
     [
-      [396, 455],
-      [396, 786],
-      [288, 786],
-      [288, 455],
-      [396, 455],
-      [396, 786],
-      [288, 786],
-      [288, 470],
-      [396, 470],
-      [396, 630],
+      [396, 555],
+      [396, 886],
+      [288, 886],
+      [288, 555],
+      [396, 555],
+      [396, 886],
+      [288, 886],
+      [288, 570],
+      [396, 570],
+      [396, 730],
     ],
     'Giriş katı · Merdiven',
   ],
   'tur-bahce': [
     {},
-    [566, 1260, -46],
+    [566, 1360, -46],
     [
-      [552, 692],
-      [512, 440],
-      [576, -280],
-      [1116, -396],
-      [512, -136],
-      [1116, -396],
-      [1196, -90],
-      [1196, 1138],
-      [560, 1138],
-      [552, 692],
-      [512, 440],
+      [560, 790],
+      [540, 560],
+      [512, 60],
+      [512, -160],
+      [576, -380],
+      [1216, -496],
+      [512, -420],
+      [512, -200],
+      [512, -420],
+      [1216, -496],
+      [1296, -190],
+      [1296, 1238],
+      [560, 1238],
+      [560, 790],
+      [540, 560],
     ],
     'Giriş katı · Salon',
   ],
   // Out of the back door, along the whole back fence and around to the terrace of the sauna.
   'tur-arka': [
     {},
-    [512, 440, 0],
+    [512, 540, 0],
     [
-      [512, -300],
-      [512, -1560],
-      [760, -1580],
-      [1788, -1580],
-      [1788, -1690],
-      [1788, -536],
-      [1420, -536],
-      [752, -1074],
-      [1388, -1074],
-      [752, -1074],
-      [512, -760],
+      [512, -400],
+      [512, -1660],
+      [860, -1680],
+      [1888, -1680],
+      [1888, -1790],
+      [1888, -636],
+      [1520, -636],
+      [852, -1174],
+      [1488, -1174],
+      [852, -1174],
+      [512, -860],
     ],
     'Bahçe · Arka bahçe',
   ],
@@ -693,65 +751,70 @@ const routes = {
   // around to its terrace.
   'tur-sauna': [
     {},
-    [512, -300, -49],
+    [512, -400, -49],
     [
-      [120, -1580],
-      [-760, -1580],
-      [-760, -1190],
-      [-570, -1190],
-      [-570, -1278],
-      [-570, -1130],
-      [-240, -1000],
-      [-240, -480],
-      [-1408, -480],
-      [-1408, -1690],
-      [-1140, -1690],
-      [-1408, -1640],
-      [-1408, -480],
-      [-744, -480],
-      [-744, -1000],
-      [-864, -1054],
+      [20, -1680],
+      [-860, -1680],
+      [-860, -1290],
+      [-670, -1290],
+      [-670, -1378],
+      [-670, -1230],
+      [-340, -1100],
+      [-340, -580],
+      [-1508, -580],
+      [-1508, -1790],
+      [-1240, -1790],
+      [-1508, -1740],
+      [-1508, -580],
+      [-844, -580],
+      [-844, -1100],
+      [-964, -1154],
     ],
     'Bahçe · Sauna',
   ],
   'tur-garaj': [
     {},
-    [-150, 655, -44],
+    [-250, 755, -44],
     [
-      [184, 620],
-      [204, 472],
-      [620, 492],
-      [620, 648],
-      [832, 660],
-      [832, 652],
-      [712, 668],
-      [452, 472],
-      [116, 488],
-      [20, 652],
-      [-148, 656],
+      [60, 752],
+      [150, 570],
+      [620, 570],
+      [620, 768],
+      [932, 768],
+      [930, 752],
+      [800, 768],
+      [560, 570],
+      [150, 570],
+      [20, 752],
+      [-250, 756],
     ],
     'Giriş katı · Garaj ve atölye',
   ],
   'tur-ustkat': [
     {},
-    [332, 440, 306],
+    [332, 470, 306],
     [
-      [320, 296],
-      [316, 408],
-      [152, 500],
-      [144, 548],
-      [192, 464],
-      [592, 392],
-      [612, 320],
-      [776, 296],
-      [840, 364],
-      [828, 608],
-      [828, 376],
-      [816, 308],
-      [596, 320],
-      [512, 552],
-      [476, 472],
+      [320, 200],
       [332, 440],
+      [180, 500],
+      [152, 590],
+      [144, 650],
+      [192, 490],
+      [584, 440],
+      [590, 320],
+      [690, 230],
+      [800, 230],
+      [894, 360],
+      [894, 640],
+      [894, 420],
+      [880, 340],
+      [800, 230],
+      [690, 230],
+      [590, 320],
+      [584, 440],
+      [512, 652],
+      [490, 560],
+      [332, 470],
     ],
     'Üst kat · Üst kat holü',
   ],
@@ -800,8 +863,13 @@ for (const [name, [device, from, path, end]] of Object.entries(routes))
           x: window.ev.walker.x,
           y: window.ev.walker.y,
           yaw: window.ev.walker.yaw,
+          // A closed door of the house in sight.
+          shut:
+            document.getElementById('act').checkVisibility() &&
+            [window.ev.gates.near(window.ev.walker)].some((g) => g?.floor === 0 && !g.goal),
         }))
         if (Math.hypot(tx - s.x, ty - s.y) < 16) break
+        if (s.shut) await (device.phone ? p.tap('#act', 3) : p.press('KeyE'))
         if (Date.now() > limit)
           return ok(
             false,

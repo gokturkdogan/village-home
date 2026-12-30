@@ -10,38 +10,38 @@ export type Stop = [
   pitch: number,
 ]
 export const stops: Stop[] = [
-  ['Ön bahçe', 0, 566, 1260, 0, 0, 6],
-  ['Dağ manzarası', 0, 492, -1365, 0, 0, -4],
-  ['Kamelya', 0, 1012, -280, 0, 130, -4],
-  ['Ateş çukuru', 0, 1196, -838, 0, 52, -13],
-  ['Sıcak havuz', 0, -328, -1148, 0, -44, -14],
-  ['Sauna', 0, -380, -1000, 0, -100, -5],
-  ['Giriş holü', 1, 618, 646, 0, -17, -7],
-  ['Salon', 1, 704, 461, 0, 18, -12],
-  ['Mutfak', 1, 419, 327, 0, -65, -9],
-  ['Yemek alanı', 1, 478, 318, 0, -34, -10],
-  ['Misafir WC', 1, 830, 651, 0, 130, -20],
-  ['Garaj ve atölye', 1, -229, 766, 0, -16, -6],
-  ['Merdiven', 1, 290, 446, 0, 180, 8],
-  ['Üst kat holü', 2, 602, 451, 306, -90, -6],
-  ['Çocuk odası', 2, 319, 295, 306, -40, -12],
-  ['Ortak banyo', 2, 142, 548, 306, 179, -11],
-  ['Ebeveyn odası', 2, 776, 291, 306, -61, -12],
-  ['Giyinme odası', 2, 824, 376, 306, 146, -7],
-  ['Ebeveyn banyosu', 2, 828, 606, 306, 154, -13],
-  ['Çamaşır dolabı', 2, 513, 550, 306, 135, -4],
-  ['Çatı sahanlığı', 3, 470, 371, 612, 0, -6],
-  ['Çalışma odası', 3, 120, 320, 612, 34, -11],
-  ['Sinema odası', 3, 744, 421, 612, 11, -6],
+  ['Ön bahçe', 0, 566, 1360, 0, 0, 6],
+  ['Dağ manzarası', 0, 492, -1465, 0, 0, -4],
+  ['Kamelya', 0, 1112, -380, 0, 130, -4],
+  ['Ateş çukuru', 0, 1296, -938, 0, 52, -13],
+  ['Sıcak havuz', 0, -428, -1248, 0, -44, -14],
+  ['Sauna', 0, -480, -1100, 0, -100, -5],
+  ['Giriş holü', 1, 660, 610, 0, 178, -5],
+  ['Salon', 1, 560, 540, 0, 62, -9],
+  ['Mutfak', 1, 480, 440, 0, -62, -9],
+  ['Yemek alanı', 1, 520, 330, 0, -40, -11],
+  ['Misafir WC', 1, 930, 751, 0, 130, -20],
+  ['Garaj ve atölye', 1, -329, 866, 0, -16, -6],
+  ['Merdiven', 1, 290, 546, 0, 180, 8],
+  ['Üst kat holü', 2, 602, 481, 306, -90, -6],
+  ['Çocuk odası', 2, 219, 195, 306, -40, -12],
+  ['Ortak banyo', 2, 142, 648, 306, 179, -11],
+  ['Ebeveyn odası', 2, 776, 191, 306, -61, -12],
+  ['Giyinme odası', 2, 874, 406, 306, 146, -7],
+  ['Ebeveyn banyosu', 2, 878, 636, 306, 154, -13],
+  ['Çamaşır dolabı', 2, 513, 650, 306, 135, -4],
+  ['Çatı sahanlığı', 3, 470, 471, 612, 0, -6],
+  ['Çalışma odası', 3, 70, 420, 612, 34, -11],
+  ['Sinema odası', 3, 794, 521, 612, 11, -6],
 ]
 // The opening view in the living room. Also the safe place to return to.
-export const home = [475, 462, 0, 7, -9] as const
+export const home = [560, 560, 0, 38, -8] as const
 export const DEG = Math.PI / 180
-// The walk grid in memory: 4 cm cells from X -1500 and Y -1800. walk.bin is smaller,
-// src/nav-patches.ts adds the ground on every side of the old garden.
-export const WEST = -1500,
-  NORTH = -1800,
-  COLUMNS = 845
+// The walk grid in memory: 4 cm cells from X -1600 and Y -1900. walk.bin is smaller,
+// src/nav-patches.ts lays it out for the wide house and adds the ground around it.
+export const WEST = -1600,
+  NORTH = -1900,
+  COLUMNS = 895
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export const exp = (k: number, dt: number) => 1 - Math.exp(-k * dt)
 export function room(x: number, y: number, z: number): [number, string] {
@@ -57,31 +57,32 @@ export function room(x: number, y: number, z: number): [number, string] {
     }
   }
   if (landmark) return landmark
-  if (x >= 235 && x < 452 && y > 511 && y < 840 && z > -12) return [z < 310 ? 1 : 2, 'Merdiven']
+  if (x >= 235 && x < 452 && y > 611 && y < 940 && z > -12) return [z < 310 ? 1 : 2, 'Merdiven']
   if (z > 475) return [3, x < 370 ? 'Çalışma odası' : x > 605 ? 'Sinema odası' : 'Çatı sahanlığı']
   if (z > 220) {
-    if (y < 356) return [2, x < 445 ? 'Çocuk odası' : 'Ebeveyn odası']
-    if (x > 709) return [2, y > 574 ? 'Ebeveyn banyosu' : 'Giyinme odası']
-    if (y > 510 && x < 237) return [2, 'Ortak banyo']
+    if (y < 386) return [2, x < 451 ? 'Çocuk odası' : 'Ebeveyn odası']
+    if (x > 709) return [2, y > 604 ? 'Ebeveyn banyosu' : 'Giyinme odası']
+    if (y > 610 && x < 237) return [2, 'Ortak banyo']
     return [2, 'Üst kat holü']
   }
-  if (x < 0 && x >= -615 && y > 49 && y < 856) return [1, 'Garaj ve atölye']
-  if (x < -1055 && x > -1395 && y > 1150 && y < 1530) return [0, 'Ardiye']
-  if (x < (y < 0 ? -720 : -615) && y > -90 && y < 930) return [0, 'Sebze bahçesi']
-  if (x >= 0 && x < 1000 && y >= 0 && y <= 854) {
-    if (x > 785 && y > 608) return [1, 'Misafir WC']
-    if (y >= 506) return [1, 'Giriş holü']
-    return [1, x < 310 ? 'Mutfak' : x < 455 && y < 261 ? 'Yemek alanı' : 'Salon']
+  if (x < -100 && x >= -715 && y > 149 && y < 956) return [1, 'Garaj ve atölye']
+  if (x < -1155 && x > -1495 && y > 1250 && y < 1630) return [0, 'Ardiye']
+  if (x < (y < 100 ? -820 : -715) && y > 10 && y < 1030) return [0, 'Sebze bahçesi']
+  if (x >= -100 && x < 1100 && y >= -100 && y <= 954) {
+    if (x > 885 && y > 705) return [1, 'Misafir WC']
+    if (y >= 606) return [1, 'Giriş holü']
+    if (x > 250 && x < 500 && y < 330) return [1, 'Yemek alanı']
+    return [1, x < 330 ? 'Mutfak' : 'Salon']
   }
-  if (x > 1220 && y > 500 && y < 1000) return [0, 'Odunluk']
-  if (y > 851) return [0, 'Ön bahçe']
-  if (y < 80) {
-    if (x > -1364 && x < -809 && y > -1590 && y < -830)
-      return [0, x < -951 && y > -1245 ? 'Sauna dinlenme odası' : 'Sauna']
-    if (x > -1364 && x < -904 && y >= -830 && y < -530) return [0, 'Sauna odunluğu']
-    if (x >= -809 && x < -300 && y > -1600 && y < -1130) return [0, 'Sıcak havuz']
-    if (x > 1150 && y > -1420 && y < -740) return [0, 'Ateş çukuru']
-    if (x > 984 && y > -290) return [0, 'Kamelya']
+  if (x > 1320 && y > 600 && y < 1100) return [0, 'Odunluk']
+  if (y > 951) return [0, 'Ön bahçe']
+  if (y < (x < 0 ? 150 : -20)) {
+    if (x > -1464 && x < -909 && y > -1690 && y < -930)
+      return [0, x < -1051 && y > -1345 ? 'Sauna dinlenme odası' : 'Sauna']
+    if (x > -1464 && x < -1004 && y >= -930 && y < -630) return [0, 'Sauna odunluğu']
+    if (x >= -909 && x < -400 && y > -1700 && y < -1230) return [0, 'Sıcak havuz']
+    if (x > 1250 && y > -1520 && y < -840) return [0, 'Ateş çukuru']
+    if (x > 1084 && y > -390) return [0, 'Kamelya']
     return [0, 'Arka bahçe']
   }
   return [0, 'Yan bahçe']
@@ -119,7 +120,7 @@ export class Walk {
   grid: Int16Array
   rows: number
   // Moving obstacles, such as the garden gates.
-  stops?: (x: number, y: number, from: { x: number; y: number }) => boolean
+  stops?: (x: number, y: number, from: { x: number; y: number; z: number }) => boolean
   x = 0
   y = 0
   z = 0
@@ -223,7 +224,7 @@ export class Walk {
   update(dt: number, right: number, forward: number, run: boolean, low: boolean, sway = true) {
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw),
-      leveling = this.x > 240 && this.x < 448 && this.y > 492 && this.y < 850
+      leveling = this.x > 240 && this.x < 448 && this.y > 592 && this.y < 950
     const speed =
         (low ? 99 : leveling ? 143 : run ? 341 : 183) / Math.max(1, Math.hypot(right, forward)),
       k = exp(right || forward ? 17 : 26, dt)

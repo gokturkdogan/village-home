@@ -6,9 +6,12 @@ import jpeg from 'jpeg-js'
 import { Box3, Raycaster, Vector3, PerspectiveCamera } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Walk, stops } from '../src/world.ts'
-import { patch, patches, stairs } from '../src/nav-patches.ts'
+import { ground as floors, patch, patches, stairs } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
-import { SOURCE, build } from '../scripts/avlu.mjs'
+import { doors } from '../src/doors.ts'
+import { SOURCE, garden } from '../scripts/avlu.mjs'
+import { open } from '../scripts/ev-glb.mjs'
+import { widen } from '../scripts/ev-genis.mjs'
 const input = readFileSync('assets/Dag-Evi-2.glb')
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
 test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => {
@@ -17,13 +20,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'd64b98fb78ef701c3f790b644501e6d68bddc8ec711eeace17ea048f6bdbc3af')
+  assert.equal(lock.model.sha256, '0f5688a02d9ebd76828451fd674e16ac2dcfb87a32b161f72d6023d9f8db0d9a')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 44)
-  assert.equal(json.nodes.length, 45)
+  assert.equal(json.meshes.length, 49)
+  assert.equal(json.nodes.length, 50)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -32,63 +35,66 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
   assert.equal(json.animations.length, 1)
   assert(json.materials.every((m) => m.extensions.KHR_materials_unlit))
 })
-test('Model özgün GLB dosyasından üretilir, bahçe ve garaj dışındaki her şey aynı baytlardır', () => {
-  // build() also refuses an original whose own SHA-256 differs.
-  const source = readFileSync(SOURCE)
-  assert(build(source).equals(input), 'npm run model çıktısı kayıtlı modelden farklı')
-  const read = (glb) => {
-    const size = glb.readUInt32LE(12),
-      json = JSON.parse(glb.toString('utf8', 20, 20 + size))
-    return (index) => {
-      const a = json.accessors[index],
-        v = json.bufferViews[a.bufferView],
-        from = 28 + size + (v.byteOffset ?? 0)
-      return [json, a, glb.subarray(from, from + v.byteLength)]
+test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uzaklığında durur', () => {
+  // garden() also refuses an original whose own SHA-256 differs.
+  const source = readFileSync(SOURCE),
+    yard = garden(source)
+  assert(widen(yard).equals(input), 'npm run model çıktısı kayıtlı modelden farklı')
+  const json = (glb) => JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))),
+    [old, now] = [json(source), json(input)]
+  assert.deepEqual([now.materials, now.textures], [old.materials, old.textures])
+  const pictures = (glb, { images, bufferViews }) => {
+    const bin = 28 + glb.readUInt32LE(12)
+    return images.map(({ name, bufferView }) => {
+      const { byteOffset = 0, byteLength } = bufferViews[bufferView],
+        bytes = glb.subarray(bin + byteOffset, bin + byteOffset + byteLength)
+      return name + ' ' + createHash('sha256').update(bytes).digest('hex')
+    })
+  }
+  assert.deepEqual(pictures(input, now), pictures(source, old))
+  const box = (glb) => {
+    const all = new Map()
+    for (const { name, parts, origin = [0, 0, 0] } of open(glb).nodes) {
+      const low = [1e9, 1e9, 1e9],
+        high = [-1e9, -1e9, -1e9]
+      for (const { p } of parts.values())
+        for (let k = 0; k < p.length; k++) {
+          low[k % 3] = Math.min(low[k % 3], p[k] + origin[k % 3])
+          high[k % 3] = Math.max(high[k % 3], p[k] + origin[k % 3])
+        }
+      all.set(name, [low, high])
     }
+    return all
   }
-  const before = read(source),
-    after = read(input),
-    changed = new Set()
-  const [old] = before(0),
-    [now] = after(0)
-  for (const node of old.nodes) {
-    assert.deepEqual(
-      now.nodes.find((n) => n.name === node.name),
-      node,
-    )
-    if (node.mesh === undefined) continue
-    for (const p of old.meshes[node.mesh].primitives)
-      for (const i of [p.indices, ...Object.values(p.attributes)]) {
-        const [, a, x] = before(i),
-          [, b, y] = after(i)
-        if (!x.equals(y) || a.count !== b.count) changed.add(node.name)
-      }
+  const [before, after] = [box(yard), box(input)],
+    // Free ground between a thing and the outer walls of the house.
+    gap = ([low, high], [x0, x1, y0, y1]) => [
+      Math.max(x0 - high[0], low[0] - x1, 0),
+      Math.max(y0 - high[1], low[1] - y1, 0),
+    ]
+  for (const name of [
+    'Serender',
+    'Sauna',
+    'Sauna eşyaları',
+    'Sıcak havuz',
+    'Sıcak havuz eşyaları',
+    'Odun kırma yeri',
+    'Ateş çukuru',
+    'Ateş çukuru eşyaları',
+    'Çardak',
+    'Çardak eşyaları',
+    'Mısır ve fasulye, ön',
+    'Garaj düzeni',
+    'BMW 218i Gran Coupe',
+    'garaj-kepenk',
+    'kapi-sauna',
+  ]) {
+    const [a, b] = [before.get(name), after.get(name)]
+    for (let k = 0; k < 3; k++)
+      assert(Math.abs(a[1][k] - a[0][k] - b[1][k] + b[0][k]) < 0.05, name + ' boyu değişti')
+    const [was, is] = [gap(a, [0, 1000, 0, 850]), gap(b, [-100, 1100, -100, 950])]
+    was.forEach((v, k) => assert(Math.abs(v - is[k]) < 0.05, [name, 'uzaklığı', was, is].join(' ')))
   }
-  assert.deepEqual([...changed].sort(), [
-    'Arka bahçe',
-    'Cephe ve giriş avlusu',
-    'Garaj ve atölye',
-    'Zemin | Yapı',
-  ])
-  // The house itself only gets the new light on the wall it shares with the garage and on the
-  // corner where the old fireplace stood.
-  const house = old.nodes.find((n) => n.name === 'Zemin | Yapı'),
-    corners = ([json, a, bytes], size) => {
-      const step = json.bufferViews[a.bufferView].byteStride ?? size
-      return Array.from({ length: a.count }, (_, k) => {
-        const from = (a.byteOffset ?? 0) + k * step
-        return bytes.toString('hex', from, from + size)
-      }).join()
-    }
-  for (const { indices, attributes } of old.meshes[house.mesh].primitives) {
-    assert(before(indices)[2].equals(after(indices)[2]), 'ev üçgenleri')
-    for (const [i, size] of [
-      [attributes.POSITION, 12],
-      [attributes.TEXCOORD_0, 8],
-    ])
-      assert(corners(before(i), size) === corners(after(i), size), 'ev geometrisi')
-  }
-  assert.deepEqual([now.materials, now.images, now.textures], [old.materials, old.images, old.textures])
 })
 test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
@@ -127,8 +133,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 187)
-  assert.equal(triangles, 1434287)
+  assert.equal(primitives, 204)
+  assert.equal(triangles, 1664884)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -148,12 +154,13 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     assert(!hit || hit.distance > 0.26, stop[0] + ' bakışı bir nesnede ' + hit?.distance)
   }
   // The leaves turn with src/gates.ts and are measured on their own.
-  const [garden, drive, shutter, sauna, hot] = new Gates().all
-  for (const leaf of [...garden.leaves, ...drive.leaves]) {
+  const gates = new Gates().all,
+    [entry, drive, shutter, sauna, hot] = gates.slice(doors.length)
+  for (const leaf of [...entry.leaves, ...drive.leaves]) {
     const mesh = gltf.scene.getObjectByName(leaf.node)
     assert.deepEqual(
       [mesh.position.x * 100 + 470, mesh.position.z * 100 + 425].map(Math.round),
-      [leaf.x, 1620],
+      [leaf.x, 1720],
       leaf.node,
     )
     const box = new Box3().setFromObject(mesh),
@@ -176,6 +183,23 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     assert(min.y > -0.33 && max.y > 1.5, leaf.node + ' yüksekliği ' + [min.y, max.y])
     mesh.removeFromParent()
   }
+  // The doors of the house fill their openings, stand on the floor and hang between the two faces
+  // of their wall.
+  for (const { line, turned, leaves, name } of gates.slice(0, doors.length))
+    for (const leaf of leaves) {
+      const mesh = gltf.scene.getObjectByName(leaf.node),
+        { min, max } = new Box3().setFromObject(mesh),
+        plan = [min.x * 100 + 470, max.x * 100 + 470, min.z * 100 + 425, max.z * 100 + 425],
+        [a, b, c, d] = turned ? [...plan.slice(2), ...plan.slice(0, 2)] : plan,
+        ends = [leaf.x, leaf.x + leaf.way * leaf.length].sort((v, w) => v - w)
+      assert(
+        a - ends[0] > -1.5 && a - ends[0] < 2 && ends[1] - b > -1.5 && ends[1] - b < 2,
+        name + ' eni',
+      )
+      assert(c < line && d > line && d - c < 22, name + ' kalınlığı ' + [c, d])
+      assert(min.y > 0 && min.y < 0.03 && max.y > 2.2 && max.y < 2.45, name + ' boyu ' + [min.y, max.y])
+      mesh.removeFromParent()
+    }
   // The shutter closes the whole opening, and fully up it leaves room to walk below.
   const curtain = gltf.scene.getObjectByName(shutter.nodes[0]),
     hung = new Box3().setFromObject(curtain)
@@ -189,14 +213,14 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
   curtain.removeFromParent()
   // No window is left in the garage. Every look outward ends on a wall.
   for (const [x, y] of [
-    [-540, 250],
-    [-540, 380],
-    [-540, 530],
-    [-240, 200],
-    [-240, 700],
-    [-130, 780],
+    [-640, 350],
+    [-640, 480],
+    [-640, 630],
+    [-340, 300],
+    [-340, 800],
+    [-230, 880],
   ])
-    for (const [dx, dy] of [[-1, 0], [0, -1], ...(x > -190 ? [[0, 1]] : [])])
+    for (const [dx, dy] of [[-1, 0], [0, -1], ...(x > -290 ? [[0, 1]] : [])])
       for (const z of [30, 110, 190]) {
         ray.set(
           new Vector3((x - 470) / 100, z / 100, (y - 425) / 100),
@@ -205,11 +229,11 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
         const wall = ray.intersectObject(gltf.scene, true)[0]
         assert(wall, 'garaj duvarı ' + [x, y, dx, dy, z])
         const [wx, wy] = [wall.point.x * 100 + 470, wall.point.z * 100 + 425]
-        assert(wx > -616 && wy > 52 && wy < 856, 'garajda açıklık ' + [x, y, dx, dy, z])
+        assert(wx > -716 && wy > 152 && wy < 956, 'garajda açıklık ' + [x, y, dx, dy, z])
       }
   // Nothing taller than a split log may stand on walkable ground.
   const solid = new Vector3()
-  for (const [name, high = Infinity, low = -0.33] of [
+  for (const [name, high = Infinity, low = -0.33, level = -49] of [
     ['Bahçe eşyaları'],
     ['Bahçe duvarı ve yollar'],
     ['Duvar lambaları'],
@@ -233,6 +257,10 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     // The floor of the pavilion lies at -0.31.
     ['Çardak', 1.5, -0.26],
     ['Çardak eşyaları', 1.5, -0.26],
+    // The furniture of the ground floor. Rugs, mats and what hangs above the head do not count.
+    ['Mutfak ve yemek alanı', 1.6, 0.25, 0],
+    ['Salon', 1.6, 0.25, 0],
+    ['Giriş holü ve misafir WC', 1.6, 0.25, 0],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0
@@ -245,7 +273,7 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
         points++
         const [x, y] = [solid.x * 100 + 470, solid.z * 100 + 425]
         if (y > stairs.at[1] && Math.hypot(x - stairs.at[0], y - stairs.at[1]) < 214) continue
-        assert.equal(w.ground(x, y, -49), -2000, name + ' yürünen yerde ' + [x, y, solid.y * 100])
+        assert.equal(w.ground(x, y, level), -2000, name + ' yürünen yerde ' + [x, y, solid.y * 100])
       }
     })
     assert(points > 500, name)
@@ -262,15 +290,15 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
       }
   })
   // Between the sauna and the garden wall behind it there is room for one person.
-  for (const y of [-1560, -1400, -1200, -1000, -860]) {
+  for (const y of [-1660, -1500, -1300, -1100, -960]) {
     const gap = [-1, 1].reduce((sum, way) => {
-      ray.set(new Vector3((-1407 - 470) / 100, 0, (y - 425) / 100), new Vector3(way, 0, 0))
+      ray.set(new Vector3((-1507 - 470) / 100, 0, (y - 425) / 100), new Vector3(way, 0, 0))
       return sum + ray.intersectObject(gltf.scene, true)[0].distance * 100
     }, 0)
     assert(gap > 75 && gap < 95, 'sauna arkası ' + [y, gap])
   }
   // Every opened area needs a real floor at its height and standing headroom.
-  for (const { name, x, y, z } of patches)
+  for (const { name, x, y, z } of [...floors, ...patches])
     for (const px of [x[0], (x[0] + x[1]) / 2, x[1]])
       for (const py of [y[0], (y[0] + y[1]) / 2, y[1]]) {
         // Something added later may stand here. Then the ground is closed again.

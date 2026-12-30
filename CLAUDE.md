@@ -18,8 +18,11 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 | --- | --- |
 | `src/world.ts` | Kat, 23 konum, `room`, `Place` (ekrandaki ad), `Walk` (çarpışma, hareket) |
 | `src/nav-patches.ts` | Yürüyüş ağına yerel düzeltmeler ile ön ve arka bahçe uzantısı |
-| `src/gates.ts` | Bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı: açılma, çarpışma, yakınlık |
+| `src/genis.ts` | Evin ve bahçenin eski plandan geniş plana kayması. Model ve yürüyüş ağı aynı kaydı kullanır |
+| `src/doors.ts` | Evin giriş katındaki dört kapının yeri ve ölçüsü |
+| `src/gates.ts` | Evin kapıları, bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı: açılma, çarpışma, yakınlık |
 | `scripts/avlu.mjs` | Özgün GLB'den yayındaki modeli üretir. Eşyalar `avlu-esya.mjs`, lambalar `avlu-lamba.mjs`, sebzeler `avlu-bostan.mjs`, serender `avlu-serender.mjs`, çizim araçları `avlu-sekil.mjs`. Garaj `avlu-garaj.mjs`, atölye `avlu-atolye.mjs`, yıkama köşesi `avlu-yikama.mjs`, araç `avlu-araba.mjs`, bunların çizimi ve ışığı `avlu-kati.mjs`, `avlu-isik.mjs`. Sauna `avlu-sauna.mjs`, içi `avlu-sauna-ic.mjs`, odunluğu `avlu-sauna-odun.mjs`, ışığı `avlu-sauna-isik.mjs`. Sıcak havuz `avlu-havuz.mjs`. Ateş çukuru `avlu-ates.mjs`, oturma grubu `avlu-ates-oturma.mjs`. Kamelya `avlu-cardak.mjs`, mutfağı ve mangalı `avlu-cardak-mutfak.mjs`, yemek köşesi `avlu-cardak-sofra.mjs` |
+| `scripts/ev-*.mjs` | Evi büyütür ve giriş katını yeniden döşer (`avlu.mjs` çağırır). Büyütme `ev-genis.mjs`, kabuk ve kirişler `ev-ic.mjs`, mutfak `ev-mutfak.mjs`, salon `ev-salon.mjs`, soba `ev-soba.mjs`, giriş `ev-giris.mjs`, kapı kanatları `ev-kapi.mjs`, ortak eşyalar `ev-esya.mjs`, ışık `ev-isik.mjs`, üst katın ışığı `ev-ust.mjs`, GLB araçları `ev-glb.mjs` ve `ev-parca.mjs` |
 | `src/scene.ts` | İndirme, SHA, GLTF, ufuk, çözünürlük, çizim |
 | `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
 | `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |
