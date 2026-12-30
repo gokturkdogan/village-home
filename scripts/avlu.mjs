@@ -27,6 +27,7 @@ import { sauna } from './avlu-sauna.mjs'
 import { PIT, firePlace } from './avlu-ates.mjs'
 import { pavilion } from './avlu-cardak.mjs'
 import { chopping } from './avlu-sauna-odun.mjs'
+import { LONGER, enlarge, firewood } from './avlu-odunluk.mjs'
 import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
 import { MORE, WAY } from '../src/genis.ts'
 import { widen } from './ev-genis.mjs'
@@ -44,7 +45,7 @@ const FRONT = 1620 + MORE,
   BACK = -742 - DEEPER - MORE,
   LEFT = -1464 - MORE,
   RIGHT = 1844 + MORE,
-  STORE = [1712, 804], // middle of the wood store
+  STORE = [1712, 804], // middle of the wood store before it grew
   TREES = 392 // how far the trees move toward the front wall
 const PATH = [500 + WAY, 635 + WAY], // opening between the garden gate pillars, before the front door
   WALK = 511, // middle of the straight path behind the house
@@ -219,15 +220,29 @@ export function garden(input) {
   }
 
   // 2. The wood store turns a quarter, so its open side faces the house, and stands back
-  // against the right wall.
+  // against the right wall. It grows toward the front wall. Its old logs make room for new ones.
+  const hut = [
+      [1318, 703, -50],
+      [1665, 905, 190],
+    ],
+    logs = pieces(parts.Meşe, ...hut).filter(({ low }) => Math.abs(low[1] - 781) < 0.1)
+  assert.equal(logs.length, 144, 'eski odunlar')
+  remove(
+    parts.Meşe,
+    logs.flatMap((piece) => piece.triangles),
+  )
   let turned = 0
   for (const name of ['Meşe', 'Avlu yolu', 'Kiremit']) {
     const part = parts[name],
-      found = inside(part, [1318, 703, -50], [1665, 905, 190])
+      found = inside(part, ...hut),
+      grow = enlarge(part, found, open(part.p.attributes.TEXCOORD_0))
     turned += found.length
-    move(part, found, ([x, y, z]) => [STORE[0] - (y - 804), STORE[1] + (x - 1491), z])
+    move(part, found, (p) => {
+      const [x, y, z] = grow(p)
+      return [STORE[0] - (y - 804), STORE[1] + (x - 1491), z]
+    })
   }
-  assert.equal(turned, 8092 + 820 + 2010, 'odunluk üçgenleri')
+  assert.equal(turned, 1984 + 820 + 2010, 'odunluk üçgenleri')
 
   // 3. The three trees right of the entrance move to the front wall with the flowers at
   // their feet. The bushes along the house reach between the branches and stay.
@@ -544,7 +559,7 @@ export function garden(input) {
   ])
     wall(s, axis, from, to, line).forEach((at, i) => {
       const hidden =
-        (line === RIGHT && at > STORE[1] + MORE - 300 && at < STORE[1] + MORE + 180) ||
+        (line === RIGHT && at > STORE[1] + MORE - 300 && at < STORE[1] + MORE + 180 + LONGER) ||
         (line === LEFT && Math.abs(at - SERENDER[1] - MORE) < 180) ||
         (line === FRONT && Math.abs(at - SERENDER[0] + MORE) < 150)
       if (i % 2 !== first) return
@@ -613,7 +628,7 @@ export function garden(input) {
       }
   }
   const things = new Shape()
-  shade(STORE, [150, 205], 0.55, true)
+  shade([STORE[0], STORE[1] + LONGER / 2], [150, 205 + LONGER / 2], 0.55, true)
   for (const x of [1007, 1175, 1482]) shade([x, 1097 + TREES], [95, 95], 0.4)
   const goods = furnish(bloom, shade)
   // The kitchen garden and its store, left of the garage.
@@ -682,6 +697,7 @@ export function garden(input) {
   node('Bahçe duvarı ve yollar', s)
   node('Bahçe çimi', grass)
   node('Bahçe eşyaları', things)
+  node('Bahçe odunları', firewood())
   node('Duvar lambaları', lamps)
   for (const [name, plants] of Object.entries(beds)) node(name, plants)
   node('Serender', store)

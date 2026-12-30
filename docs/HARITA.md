@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 70.118.788 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 71.503.700 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-68c98465b210132ee97fd79ff2cc4074c07cb7533524d8ab66ba2d7e63e005cd
+9121ee9a1bbc5049b267b99d7837ba7072315efafeb537922133bca055fc8a21
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -135,7 +135,7 @@ Hepsi kapalı başlar. Evin on iki kapısı ziyaretçiden uzağa açılır. Çam
 | Giriş yolu | X 204–338. Bahçe kapısından basamaklara dümdüz iner, iki yanında dörder lamba: X 175 ve 370, basamakların önünde X 128 ve 414 |
 | Evin önündeki yan yol | Y 1238 çizgisinde giriş yolundan evin sağ köşesine gider, orada X 1295 çizgisine bağlanır |
 | Araç kapısı | X −715…−277, çift kanat, menteşeler X −713 ve X −279 |
-| Odunluk | Merkez (1812, 904), açık yüzü −X yönünde eve bakar |
+| Odunluk | X 1711–1913, Y 731–1197, ortası Y 964, açık yüzü −X yönünde eve bakar. Özgün kulübe Y yönünde 120, yukarı 20 cm uzatıldı (`LONGER`, `HIGHER`), içindeki odunlar yenidir: `scripts/avlu-odunluk.mjs`, düğümü `Bahçe odunları` |
 | Çıra bölmesi | X 1740–1894, Y 607–761, odunluğun soluna bitişik, yarı boyda, ince yarılmış odunla dolu |
 | Kütük ve balta, odun sepeti | (1578, 900) ve (1628, 1018) |
 | Köpek kulübesi, mama kapları | (1842, 1445) ve (1750, 1385), kapısı −X yönünde |

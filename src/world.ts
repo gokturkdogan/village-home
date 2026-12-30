@@ -82,7 +82,7 @@ export function room(x: number, y: number, z: number): [number, string] {
     if (x > 250 && x < 500 && y < 330) return [1, 'Yemek alanı']
     return [1, x < 330 ? 'Mutfak' : 'Salon']
   }
-  if (x > 1320 && y > 600 && y < 1100) return [0, 'Odunluk']
+  if (x > 1320 && y > 600 && y < 1220) return [0, 'Odunluk']
   if (y > 951) return [0, 'Ön bahçe']
   if (y < (x < 0 ? 150 : -20)) {
     if (x > -1464 && x < -909 && y > -1690 && y < -930)

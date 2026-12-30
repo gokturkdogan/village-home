@@ -231,7 +231,7 @@ export const patches: Patch[] = [
 // Ground taken by what scripts/avlu.mjs adds or moves, with room for the visitor. Split logs,
 // the bone and the ball lie flat and can be stepped over.
 export const blocks: (Box | Disc)[] = [
-  { name: 'Odunluk', x: [1700, 1924], y: [728, 1080] },
+  { name: 'Odunluk', x: [1700, 1924], y: [728, 1200] },
   { name: 'Kütük', at: [1578, 900], r: 40 },
   { name: 'Balta sapı', at: [1548, 936], r: 24 },
   { name: 'Odun sepeti', at: [1628, 1018], r: 46 },

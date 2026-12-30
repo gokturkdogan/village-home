@@ -27,13 +27,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '68c98465b210132ee97fd79ff2cc4074c07cb7533524d8ab66ba2d7e63e005cd')
+  assert.equal(lock.model.sha256, '9121ee9a1bbc5049b267b99d7837ba7072315efafeb537922133bca055fc8a21')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 69)
-  assert.equal(json.nodes.length, 70)
+  assert.equal(json.meshes.length, 70)
+  assert.equal(json.nodes.length, 71)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -153,6 +153,36 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
     const [was, is] = [gap(a, [0, 1000, 0, 850]), gap(b, [-100, 1100, -100, 950])]
     was.forEach((v, k) => assert(Math.abs(v - is[k]) < 0.05, [name, 'uzaklığı', was, is].join(' ')))
   }
+})
+test('Ön odunluk uzadı: yarılmış ve yuvarlak odunlar duvarların ve çatının içinde, birbirine oturur', () => {
+  const { nodes } = open(input),
+    part = nodes.find(({ name }) => name === 'Bahçe odunları').parts.get('Meşe'),
+    // A crack or the dark sheet behind the pile has only a few triangles.
+    logs = pieces(part).filter(({ tris, high }) => tris.length > 60 && high[0] < 1812)
+  assert(logs.length > 220, 'odun sayısı ' + logs.length)
+  for (const { low, high } of logs)
+    assert(
+      low[1] > 781 && high[1] < 1165 && low[2] > -39 && high[2] < 136 && low[0] > 1748,
+      'odun taşıyor ' + [low, high].map((v) => v.map(Math.round)).join(' | '),
+    )
+  // No two are alike, and few look straight like the old round ones.
+  const sizes = new Set(
+    logs.map(({ low, high }) => [1, 2].map((k) => (high[k] - low[k]).toFixed(1)).join()),
+  )
+  assert(sizes.size > logs.length * 0.95, 'aynı boyda odunlar ' + sizes.size)
+  // The pile fills the hut from wall to wall and up to the shade of the roof.
+  for (let y = 790; y < 1160; y += 10)
+    assert(
+      logs.some(({ low, high }) => low[1] <= y && high[1] >= y && high[2] > 100),
+      'istifte boşluk ' + y,
+    )
+  // Of the old hut nothing but its walls, floor and roof is left, and it reaches along the wall.
+  const front = nodes.find(({ name }) => name.startsWith('Cephe')).parts,
+    hut = pieces(front.get('Meşe')).filter(
+      ({ low, high }) => low[0] > 1700 && high[0] < 1940 && low[1] > 725 && high[1] < 1210,
+    )
+  assert.equal(hut.length, 7)
+  assert(Math.max(...hut.map(({ high }) => high[1])) > 1190)
 })
 test('Merdivenlerin yanında tablo yok, lambalar yerinde, üst katlardan vestiyere parça sarkmıyor', () => {
   const { nodes } = open(input),
@@ -743,8 +773,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 270)
-  assert.equal(triangles, 2372810)
+  assert.equal(primitives, 271)
+  assert.equal(triangles, 2445080)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -874,6 +904,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
   const solid = new Vector3()
   for (const [name, high = Infinity, low = -0.33, level = -49] of [
     ['Bahçe eşyaları'],
+    ['Bahçe odunları'],
     ['Bahçe duvarı ve yollar'],
     ['Duvar lambaları'],
     // The store room is overhead and leaves may lean over the paths. Stems may not.

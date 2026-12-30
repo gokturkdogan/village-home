@@ -493,6 +493,14 @@ test('Odunluk sağ duvara yakındır, yüzü eve bakar, eski yeri yürünür', (
   go(s, 90)
   assert(s.p.x > 1680 && s.p.x < 1701, 'ön yüz ' + s.p.x)
   assert.deepEqual(room(s.p.x, s.p.y, s.p.z), [0, 'Odunluk'])
+  // The part it grew by stops the visitor too, from the front and from the side of the dog house.
+  s.p.spawn(1640, 1150, -49, 90, 0)
+  go(s, 90)
+  assert(s.p.x > 1680 && s.p.x < 1701, 'uzayan ön yüz ' + s.p.x)
+  assert.deepEqual(room(s.p.x, s.p.y, s.p.z), [0, 'Odunluk'])
+  s.p.spawn(1820, 1290, -49, 0, 0)
+  go(s, 90)
+  assert(s.p.y > 1199 && s.p.y < 1225, 'uzayan yan yüz ' + s.p.y)
   // The path from the passage beside the barbecue crosses the places of two old trees.
   for (const [x, y, z = -49] of [
     [1500, 820],
