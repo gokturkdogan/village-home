@@ -12,6 +12,7 @@ import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
 import { widen } from '../scripts/ev-genis.mjs'
+import { GLASS } from '../scripts/ev-ebeveyn.mjs'
 import { PANE, TOP } from '../scripts/ev-merdiven-cam.mjs'
 import { STAIRS, lines } from '../scripts/ev-merdiven-led.mjs'
 import { every, facing, pieces } from '../scripts/ev-parca.mjs'
@@ -23,13 +24,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '4ab884964c6d58ee76dcf4edfd732cc72f062e697ba5177f19ae3ea8e79fb259')
+  assert.equal(lock.model.sha256, '7874df227667adc2cda58422a013b64825ca296a4f8090f76f7dc86dd96f2c32')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 52)
-  assert.equal(json.nodes.length, 53)
+  assert.equal(json.meshes.length, 55)
+  assert.equal(json.nodes.length, 56)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -37,6 +38,36 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
   assert.equal(json.cameras.length, 1)
   assert.equal(json.animations.length, 1)
   assert(json.materials.every((m) => m.extensions.KHR_materials_unlit))
+})
+test('Ebeveyn bölümü: hafif koyu cam duvar, televizyonsuz oda, kabinsiz küvetli banyo', () => {
+  const { nodes } = open(input),
+    parts = (name) => nodes.find((n) => n.name === name).parts,
+    size = (part) =>
+      [0, 1, 2].map((k) => {
+        const all = Array.from({ length: part.p.length / 3 }, (_, v) => part.p[v * 3 + k])
+        return [all.reduce((a, b) => Math.min(a, b)), all.reduce((a, b) => Math.max(a, b))]
+      })
+  const glass = parts('Ebeveyn odasının camı').get('Cam'),
+    [x, , z] = size(glass)
+  // From wall to wall and from the floor to the ceiling.
+  assert(x[0] < 280 && x[1] > 1081 && z[0] < 309 && z[1] > 585, [x, z].join())
+  // Each sheet lets through what its strength leaves, 13 % of it at most is held back.
+  const sheets = new Set(
+    Array.from({ length: glass.p.length / 3 }, (_, v) => glass.p[v * 3 + 1].toFixed(1)),
+  )
+  const through = (1 - (0.13 * glass.c[3]) / 255) ** sheets.size
+  assert(through > 0.65 && through < 0.85, 'camın geçirgenliği ' + through)
+  assert(glass.c[0] < 30 && glass.c[1] < 30 && glass.c[2] < 30)
+  for (const name of ['Ebeveyn odası', 'Ebeveyn giyinme odası', 'Ebeveyn banyosu'])
+    for (const screen of ['Ekran', 'Monitör', 'Yardımcı ekran'])
+      assert(!parts(name).has(screen), name + ' ' + screen)
+  // The bed ends at the wall opposite the glass.
+  const linen = size(parts('Ebeveyn odası').get('Keten'))
+  assert(linen[1][1] > 370 && linen[1][1] < 384, linen.join())
+  // No pane in the bath stands higher than the things on the tub.
+  const water = size(parts('Ebeveyn banyosu').get('Cam'))
+  assert(water[2][1] < 390, 'banyoda yüksek cam ' + water)
+  assert(water[0][0] > 842 && water[0][1] < 1018 && water[0][1] - water[0][0] > 150, 'küvet ' + water)
 })
 test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uzaklığında durur', () => {
   // garden() also refuses an original whose own SHA-256 differs.
@@ -298,8 +329,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 216)
-  assert.equal(triangles, 1817586)
+  assert.equal(primitives, 234)
+  assert.equal(triangles, 2006729)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -426,6 +457,11 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Mutfak ve yemek alanı', 1.6, 0.25, 0],
     ['Salon', 1.6, 0.25, 0],
     ['Giriş holü ve misafir WC', 1.6, 0.25, 0],
+    // And that of the rooms on the garden side of the first floor.
+    ['Çocuk odası', 4.66, 3.31, 306],
+    ['Ebeveyn odası', 4.66, 3.31, 306],
+    ['Ebeveyn giyinme odası', 4.66, 3.31, 306],
+    ['Ebeveyn banyosu', 4.66, 3.31, 306],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0
@@ -442,6 +478,24 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
       }
     })
     assert(points > 500, name)
+  }
+  // The parents look out through one wall of glass, and nothing opaque stands behind it but its two
+  // slim posts.
+  for (let x = 352; x <= 1010; x += 14)
+    for (const z of [312, 380, 460, 540, 580]) {
+      if (GLASS.posts.some((at) => Math.abs(x - at) < 3)) continue
+      ray.set(new Vector3((x - 470) / 100, z / 100, (-86 - 425) / 100), new Vector3(0, 0, -1))
+      const hits = ray.intersectObject(gltf.scene, true),
+        solid = hits.find((h) => h.object.material.name !== 'Cam')
+      assert(!solid || solid.distance > 1.5, 'camın önü kapalı ' + [x, z, solid?.distance])
+      const sheets = hits.filter((h) => h.distance < 0.2).length
+      assert(sheets >= 1, 'cam yok ' + [x, z])
+    }
+  // From the pillows the view is free up to the mountains.
+  for (const x of [500, 548, 596]) {
+    ray.set(new Vector3((x - 470) / 100, 4.25, (322 - 425) / 100), new Vector3(0, 0.03, -1).normalize())
+    const hit = ray.intersectObject(gltf.scene, true).find((h) => h.object.material.name !== 'Cam')
+    assert(!hit || hit.distance > 6, 'yataktan manzara kapalı ' + [x, hit?.distance])
   }
   // The steps of the hot tub: the treads of the model and those of the walk grid, up to its rim.
   stairs.z.forEach((z, k) => {

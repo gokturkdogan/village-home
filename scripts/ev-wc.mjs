@@ -113,7 +113,7 @@ function picked(k, [u0, u1], [v0, v1], scale = 0.0024) {
 }
 
 // Lines from a to b, close enough for the light on them, with one on each mark.
-function lines(a, b, cell, marks = []) {
+export function lines(a, b, cell, marks = []) {
   const all = [a, ...marks.filter((v) => v > a + 0.01 && v < b - 0.01).sort((p, q) => p - q), b],
     out = [a]
   for (let k = 1; k < all.length; k++) {
@@ -123,7 +123,7 @@ function lines(a, b, cell, marks = []) {
   return out
 }
 // A flat sheet of stone, cut out at `holes` [u0, u1, v0, v1]. `at` places a point of it.
-function sheet(kit, material, [u0, u1], [v0, v1], at, normal, tint, options = {}) {
+export function sheet(kit, material, [u0, u1], [v0, v1], at, normal, tint, options = {}) {
   const { holes = [], cell = 7, scale, offset } = { ...picked(0, [u0, u1], [v0, v1]), ...options },
     part = kit.part(material),
     us = lines(
@@ -156,7 +156,7 @@ function sheet(kit, material, [u0, u1], [v0, v1], at, normal, tint, options = {}
     }
 }
 // Large slabs on a wall, floor or ceiling with hairline joints between them.
-function slabs(kit, u, v, at, normal, tint, { joints = [[], []], seed = 1, ...rest } = {}) {
+export function slabs(kit, u, v, at, normal, tint, { joints = [[], []], seed = 1, ...rest } = {}) {
   const r = random(seed),
     [us, vs] = [
       [u[0], ...joints[0], u[1]],
@@ -183,9 +183,9 @@ function slabs(kit, u, v, at, normal, tint, { joints = [[], []], seed = 1, ...re
       )
     }
 }
-const upright = (p, q, d) => [p, 0.9 + d, q]
+export const upright = (p, q, d) => [p, 0.9 + d, q]
 // Shadow of a box that is drawn in another way.
-function block(kit, [x0, x1], [y0, y1], [z0, z1]) {
+export function block(kit, [x0, x1], [y0, y1], [z0, z1]) {
   kit.solid(
     Array.from({ length: 8 }, (_, i) => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]),
     [
@@ -205,7 +205,7 @@ function block(kit, [x0, x1], [y0, y1], [z0, z1]) {
   )
 }
 // A closed outline with round corners and a point in the middle of each side.
-function frame(w, h, r, steps = 6) {
+export function frame(w, h, r, steps = 6) {
   const out = rounded(
     [
       [-w, -h, r],
@@ -379,7 +379,7 @@ function box(kit, lamps) {
   )
 }
 // One roll on a black bar, two on the shelf above it.
-function paper(kit, x, y, z) {
+export function paper(kit, x, y, z) {
   const roll = (at, axes) =>
       kit.at(at, axes, () => {
         kit.lathe(
@@ -771,7 +771,7 @@ function pendant(kit, [x, y], lamps) {
   lamps.push({ at: kit.place([x, y, 141]), tone: LED, power: 0.16 })
   lamps.push({ at: kit.place([x, y, 152]), tone: LED, power: 0.1 })
 }
-function soap(kit) {
+export function soap(kit) {
   // Two plain bottles on a slim black tray.
   kit.prism('Renk', frame(10.5, 5, 2), [0, 0.9], MATT, { gloss: 0.03 })
   for (const [x, tint, h] of [
@@ -801,7 +801,7 @@ function soap(kit) {
       })
     })
 }
-function towels(kit, [x, y, z]) {
+export function towels(kit, [x, y, z]) {
   for (const [k, tint] of [COAL, SAND].entries())
     kit.box(
       'Döşemelik',
@@ -817,7 +817,7 @@ function towels(kit, [x, y, z]) {
     )
 }
 // Eucalyptus in a dark cylinder.
-function greenery(kit) {
+export function greenery(kit) {
   const r = random(21)
   kit.lathe(
     'Renk',
@@ -886,7 +886,7 @@ function outline(w, back, long, steps = 28) {
   out.push([-w * 0.97, back + 1.4], [-w * 0.8, back], [0, back])
   return out
 }
-function loft(kit, levels, tint) {
+export function loft(kit, levels, tint) {
   const rows = levels.map(([w, back, long, z]) => outline(w, back, long).map(([x, y]) => [x, y, z])),
     core = levels.map(([, back, long, z], k) => {
       const up = levels[Math.min(k + 1, levels.length - 1)],
@@ -917,9 +917,10 @@ function loft(kit, levels, tint) {
       kit.solids.push(q[0], q[1], q[2], q[0], q[2], q[3])
     }
 }
-function toilet(kit) {
-  // The middle lies below the middle of the window. Local y comes out of the box.
-  kit.at([X[1] - 959.5, 0.9, 0], UP, () => {
+// `x` is its middle along the box, `brush` that of the brush beside it. Here it lies below the
+// middle of the window. Local y comes out of the box.
+export function toilet(kit, x = X[1] - 959.5, brush = X[1] - 915) {
+  kit.at([x, 0.9, 0], UP, () => {
     const body = []
     for (let k = 0; k <= 12; k++) {
       const s = Math.sin(((k / 12) * Math.PI) / 2)
@@ -956,7 +957,7 @@ function toilet(kit) {
     })
   })
   // The brush hangs on the box in a black tube.
-  kit.at([X[1] - 915, 6.2, 16], UP, () => {
+  kit.at([brush, 6.2, 16], UP, () => {
     kit.lathe(
       'Renk',
       [
@@ -974,14 +975,14 @@ function toilet(kit) {
   })
 }
 // A slim square bar on two short feet.
-function rail(kit, [a, b], y, z) {
+export function rail(kit, [a, b], y, z) {
   const bar = { shade: false, gloss: 0.05 }
   kit.box('Renk', [a, b], [y - 0.5, y + 0.5], [z - 0.5, z + 0.5], MATT, bar)
   for (const x of [a + 0.5, b - 0.5])
     kit.box('Renk', [x - 0.5, x + 0.5], [0.9, y - 0.5], [z - 0.5, z + 0.5], MATT, bar)
 }
 // Cloth over a bar: `long` are the lengths in front and behind.
-function drape(kit, [x0, x1], y, z, [front, behind], tint, seed, d = 1) {
+export function drape(kit, [x0, x1], y, z, [front, behind], tint, seed, d = 1) {
   const r = random(seed),
     turn = r() * 6,
     line = []

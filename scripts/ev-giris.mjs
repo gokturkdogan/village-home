@@ -38,7 +38,7 @@ const UP = [
 const MIRROR = { at: [780, 929.4, 158], r: 50 }
 
 // A coat on a hook: shoulders, folds and an open front.
-function coat(kit, [x, y, z], wide, long, tint, seed) {
+export function coat(kit, [x, y, z], wide, long, tint, seed) {
   const r = random(seed),
     turn = r() * 6
   const rows = Array.from({ length: 12 }, (_, a) => {
@@ -75,7 +75,7 @@ function coat(kit, [x, y, z], wide, long, tint, seed) {
       { around: 10 },
     )
 }
-function hook(kit, x, z, y = 0) {
+export function hook(kit, x, z, y = 0) {
   kit.at([x, y, z], OUT, () =>
     kit.lathe(
       'Renk',
@@ -93,7 +93,7 @@ function hook(kit, x, z, y = 0) {
     ),
   )
 }
-function basket(kit, at, r, h) {
+export function basket(kit, at, r, h) {
   kit.at(at, UP, () => {
     const rows = Math.round(h / 3)
     for (let k = 0; k < rows; k++)
@@ -118,7 +118,7 @@ function basket(kit, at, r, h) {
     )
   })
 }
-function shoes(kit, [x, y, z], tint, turn = 0) {
+export function shoes(kit, [x, y, z], tint, turn = 0) {
   kit.turn([x, y, z], turn, () => {
     for (const s of [-6, 6]) {
       const at = (k) => -13 + k * 26

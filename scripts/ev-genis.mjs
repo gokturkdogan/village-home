@@ -9,6 +9,7 @@ import { interior } from './ev-ic.mjs'
 import { rearrange } from './ev-merdiven.mjs'
 import { cutPane, pane, topPane } from './ev-merdiven-cam.mjs'
 import { stairLight } from './ev-merdiven-led.mjs'
+import { suite } from './ev-ebeveyn.mjs'
 import { upper } from './ev-ust.mjs'
 
 const still = (d) => [[0, d]],
@@ -589,7 +590,7 @@ export function widen(input) {
   rearrange(nodes)
   cutPane(nodes)
   interior(nodes, glb.nodes)
-  upper(nodes)
+  upper(nodes, suite(nodes))
   pane(nodes)
   topPane(nodes)
   stairLight(nodes)

@@ -70,6 +70,50 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Rezervuar duvarı', x: [899, 1084], y: [915, 935] },
   { name: 'Havluluk', x: [899, 910], y: [845, 895] },
   { name: 'Çamaşır dolabı', x: [-87, 0], y: [396, 598], z: 306 },
+  { name: 'Çocuk yatağı', x: [-87, 19], y: [-53, 170], z: 306 },
+  { name: 'Çocuk odasının pencere bankı', x: [20, 262], y: [-86, -32], z: 306 },
+  { name: 'Çocuk masası', x: [204, 262], y: [-29, 114], z: 306 },
+  { name: 'Çocuk sandalyesi', x: [150, 204], y: [5, 58], z: 306 },
+  { name: 'Çocuk dolabı', x: [202, 262], y: [116, 257], z: 306 },
+  { name: 'Ebeveyn yatağı', x: [446, 650], y: [162, 383], z: 306 },
+  { name: 'Sol komodin', x: [396, 446], y: [340, 383], z: 306 },
+  { name: 'Sağ komodin', x: [650, 703], y: [340, 383], z: 306 },
+  { name: 'Yatak ucundaki bank', x: [466, 630], y: [106, 152], z: 306 },
+  { name: 'Cam önündeki koltuk, sol', at: [856, 62], r: 45, z: 306 },
+  { name: 'Cam önündeki koltuk, sağ', at: [990, 62], r: 45, z: 306 },
+  { name: 'Koltukların sehpası', at: [923, 34], r: 22, z: 306 },
+  { name: 'Koltuğun lambası', x: [994, 1072], y: [75, 134], z: 306 },
+  { name: 'Teleskop', at: [706, -18], r: 36, z: 306 },
+  { name: 'Ebeveyn odasının konsolu', x: [867, 1041], y: [264, 300], z: 306 },
+  { name: 'Ebeveyn odasının bitkisi', at: [1034, 200], r: 36, z: 306 },
+  { name: 'Pikap rafı', x: [275, 303], y: [66, 234], z: 306 },
+  { name: 'Cam perdesi, sol', x: [279, 345], y: [-82, -69], z: 306 },
+  { name: 'Cam perdesi, sağ', x: [1017, 1083], y: [-82, -69], z: 306 },
+  { name: 'Camlı gardırop', x: [673, 733], y: [396, 632], z: 306 },
+  { name: 'Açık gardırop', x: [1028, 1086], y: [313, 632], z: 306 },
+  { name: 'Ayakkabı ve çanta rafı', x: [862, 1027], y: [313, 346], z: 306 },
+  { name: 'Takı adası', x: [859, 945], y: [427, 539], z: 306 },
+  { name: 'Makyaj masası', x: [883, 1006], y: [588, 632], z: 306 },
+  { name: 'Makyaj pufu', at: [944, 572], r: 21, z: 306 },
+  { name: 'Küvet', x: [842, 1018], y: [832, 921], z: 306 },
+  { name: 'Küvetin musluğu', at: [1040, 872], r: 14, z: 306 },
+  { name: 'Küvetin arkasındaki seki', x: [765, 1086], y: [919, 935], z: 306 },
+  { name: 'Çift lavabo', x: [1036, 1086], y: [653, 823], z: 306 },
+  { name: 'Ebeveyn klozeti', x: [673, 746], y: [858, 898], z: 306 },
+  { name: 'Ebeveyn rezervuarı', x: [673, 706], y: [820, 935], z: 306 },
+  { name: 'Çıtalı paravan', x: [673, 765], y: [811, 820], z: 306 },
+  { name: 'Havlu rafları', x: [673, 705], y: [650, 720], z: 306 },
+  { name: 'Ebeveyn havluluğu', x: [673, 684], y: [734, 786], z: 306 },
+  { name: 'Bornozlar', x: [855, 936], y: [645, 668], z: 306 },
+  { name: 'Çamaşır sepeti', at: [965, 669], r: 21, z: 306 },
+]
+// Upstairs the walls between the children's room and the suite of the parents moved. What the old
+// grid knew at the height of that floor is taken out here and laid anew below. Its other end
+// keeps the way to the stairs.
+export const rebuilt: Patch[] = [
+  { name: 'Çocuk ve ebeveyn odaları', x: [-100, 1100], y: [-100, 395], z: 306 },
+  { name: 'Giyinme odası ve ebeveyn banyosu', x: [661, 1100], y: [395, 950], z: 306 },
+  { name: 'Koridorun yeni ucu', x: [639, 661], y: [395, 598], z: 306 },
 ]
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
@@ -77,7 +121,16 @@ export const patches: Patch[] = [
   { name: 'Merdiven altı', x: [571, 647], y: [612, 756], z: 0 },
   // The house grew here, but the old grid only had the narrow shadow of a post and a cupboard.
   { name: 'Merdiven başındaki dikme', x: [328, 360], y: [544, 588], z: 306 },
-  { name: 'Çocuk odası kapısının içi', x: [312, 360], y: [84, 368], z: 306 },
+  // The rooms on the garden side of the first floor.
+  { name: 'Çocuk odası', x: [-64, 240], y: [-64, 361], z: 306 },
+  { name: 'Çocuk odasının kapısı', x: [156, 213], y: [361, 420], z: 306 },
+  { name: 'Ebeveyn odası', x: [297, 1064], y: [-76, 278], z: 306 },
+  { name: 'Ebeveyn odası, yatak tarafı', x: [297, 681], y: [278, 361], z: 306 },
+  { name: 'Ebeveyn odasının kapısı', x: [308, 357], y: [361, 420], z: 306 },
+  { name: 'Giyinme odasının geçidi', x: [768, 822], y: [278, 335], z: 306 },
+  { name: 'Giyinme odası', x: [738, 1064], y: [335, 610], z: 306 },
+  { name: 'Ebeveyn banyosunun geçidi', x: [768, 822], y: [610, 667], z: 306 },
+  { name: 'Ebeveyn banyosu', x: [695, 1064], y: [667, 913], z: 306 },
   // From the main path to the steps of the front door.
   { name: 'Kapıya dönen yol', x: [140, 504], y: [1168, 1260], z: -47, over: true },
   // The longer front garden. The wall stands on Y 1720 and only the gates cross it.
@@ -330,6 +383,9 @@ export function patch(source: Int16Array) {
       grid[empty] = area.z
     }
   }
+  for (const area of rebuilt)
+    for (const layers of cells(area))
+      for (const k of layers) if (Math.abs(grid[k] - area.z) < 22.5) grid[k] = NONE
   for (const area of [...ground, ...patches]) lay(area)
   for (const area of blocks)
     for (const layers of cells(area)) for (const k of layers) if (grid[k] < 0) grid[k] = NONE

@@ -1,28 +1,32 @@
 // New light in the rooms upstairs. Their furniture moved with the walls, so the shadows that the
-// old plan had left on floor, walls and ceiling lay in the wrong places. Bathrooms and stairs
-// moved as a whole and keep theirs. Sizes are plan centimetres.
-import { Rooms, WARM } from './ev-isik.mjs'
-import { every, pieces } from './ev-parca.mjs'
+// old plan had left on floor, walls and ceiling lay in the wrong places. The shared bath and the
+// stairs moved as a whole and keep theirs, the suite of the parents is lit here for the first
+// time. Sizes are plan centimetres.
+import { Rooms, WARM, bake } from './ev-isik.mjs'
+import { Parts, every, pieces } from './ev-parca.mjs'
+import { reflect } from './ev-ebeveyn-ayna.mjs'
 import { relight } from './ev-ic.mjs'
 
 const FLOOR = 306,
   ROOF = 590,
   EDGES = [
-    [-87, 230, 245, 445, 458, 660, 703, 716, 1086],
-    [-86, 383, 396, 598, 609, 615, 935],
+    [-87, 230, 245, 262, 275, 445, 660, 673, 703, 716, 1086],
+    [-86, 300, 313, 383, 396, 609, 615, 632, 645, 935],
     [FLOOR, ROOF],
   ],
   TINTS = { floor: [100, 60, 28], roof: [134, 110, 83], wall: [124, 98, 70] }
 const inside = ([x, y, z], n) =>
   x > -87 &&
   x < 1086 &&
-  y > -86 &&
+  // In front of the glass of the parents the floor runs on into the depth of the wall.
+  y > (x > 275 ? -98 : -86) &&
   y < 935 &&
   z > FLOOR &&
   z < ROOF &&
   // Beside the stairs to the attic only the new boards below them ask for light.
   !(y > 609 && x < 458 && !(n[2] > 0.9 && x > 245 && y > 615)) &&
-  !(y > 598 && x > 703)
+  // Stone covers the walls of the parents' bath.
+  !(y > 632 && x > 660)
 
 // Lamps are found by the colours the model gives to whatever shines.
 const SPOT = '244,238,211',
@@ -62,7 +66,8 @@ function shining(nodes) {
   }
   return lamps
 }
-export function upper(nodes) {
+// `rooms` comes from scripts/ev-ebeveyn.mjs: kits with the node each belongs to, and their lamps.
+export function upper(nodes, rooms) {
   const here = nodes.filter(({ name }) => /^(Zemin|Üst kat|Ebeveyn|Çocuk)/.test(name)),
     solids = []
   for (const { name, parts } of here)
@@ -86,13 +91,25 @@ export function upper(nodes) {
           }
       }
     }
+  for (const [, kit] of rooms.kits) for (const p of kit.solids) solids.push(p)
   // The lamp above the landing hangs below this floor, and its light fills the stairwell.
   const landing = { at: [560, 790, 345], tone: WARM, power: 0.45 },
-    light = new Rooms(solids, [...shining(here), landing], 24)
+    light = new Rooms(solids, [...shining(here), landing, ...rooms.lamps], 24)
   // The boards upstairs belong to the node of the ground floor.
   for (const { name, parts } of here)
     if (/ \| (Yapı|Bölmeler)$/.test(name))
       for (const material of ['Sıva', 'Meşe döşeme'])
         if (parts.has(material))
           parts.set(material, relight(parts.get(material), light, inside, TINTS, EDGES))
+  const views = [],
+    done = rooms.kits.map(([node, kit, small]) => {
+      const made = bake(kit, light, { small })
+      for (const view of kit.views ?? []) views.push({ ...view, ...made.parts.get('Renk') })
+      return [node, made]
+    })
+  reflect(
+    views,
+    [...here, ...done.map(([, made]) => made)].map(({ parts }) => parts),
+  )
+  for (const [node, made] of done) node.parts = new Parts().join(node).join(made).parts
 }

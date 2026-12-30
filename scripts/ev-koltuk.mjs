@@ -199,7 +199,7 @@ export function soft(
   }
 }
 // Leaning back by degrees: the local x stays the front of the cushion.
-const lean = (degrees) => {
+export const lean = (degrees) => {
   const a = (degrees * Math.PI) / 180
   return [
     [Math.cos(a), 0, Math.sin(a)],
@@ -294,7 +294,7 @@ export function sofa(kit) {
   blanket(kit, [806, 838], [Y[1], Y[2]], [15, 46.4])
 }
 // A knitted blanket laid across the long seat. It hangs down on both sides.
-function blanket(kit, [x0, x1], [y0, y1], [low, top]) {
+export function blanket(kit, [x0, x1], [y0, y1], [low, top], tint = KNIT) {
   const wave = folds(77),
     r = 5,
     line = []
@@ -330,7 +330,7 @@ function blanket(kit, [x0, x1], [y0, y1], [low, top]) {
         ]
       }),
     )
-  kit.skin('Yün', rows, (a, b) => KNIT.map((v) => v * (b % 2 ? 1 : 0.86)), {
+  kit.skin('Yün', rows, (a, b) => tint.map((v) => v * (b % 2 ? 1 : 0.86)), {
     out: (_, a) => line[a][2],
     uv: (_, a, b) => [b * 0.05, a * 0.06],
   })
@@ -346,7 +346,7 @@ function blanket(kit, [x0, x1], [y0, y1], [low, top]) {
           [x + 0.7 * Math.sin(b * 1.7), y + 0.3 * Math.cos(b), z - 4.6],
         ],
         (k) => [0.34, 0.42, 0.2][k],
-        KNIT,
+        tint,
         { around: 4 },
       )
     }

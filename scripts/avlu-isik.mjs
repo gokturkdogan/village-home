@@ -48,7 +48,7 @@ export class Shadows {
     this.flat = Float64Array.from(this.nodes.flat())
     this.stack = new Uint32Array(64)
   }
-  // Distance to the first hit, or `far`. With `any`, any hit will do.
+  // Distance to the first hit, or `far`. With `any`, any hit will do. `last` is the triangle.
   hit(ox, oy, oz, dx, dy, dz, far, any) {
     const { flat, tri, order, stack } = this
     if (!flat.length) return far
@@ -101,6 +101,7 @@ export class Shadows {
         if (d < 0.05 || d >= far) continue
         if (any) return d
         far = d
+        this.last = order[i]
       }
     }
     return far

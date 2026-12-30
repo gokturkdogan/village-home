@@ -138,7 +138,27 @@ run(
     [1296, -500, -49],
   ],
 )
-run('Üst kat koridoru', [107, 466, 306], [[662, 466, 306]])
+run('Üst kat koridoru', [107, 466, 306], [[636, 466, 306]])
+run(
+  'Koridordan ebeveyn odasına, yatağın sağından giyinme odasına, oradan banyoya',
+  [332, 470, 306],
+  [
+    [332, 200, 306],
+    [332, 60, 306],
+    [548, -40, 306],
+    [548, 60, 306],
+    [740, 60, 306],
+    [796, 200, 306],
+    [796, 640, 306],
+    [796, 720, 306],
+    [930, 780, 306],
+    [796, 780, 306],
+    [796, 890, 306],
+    [796, 390, 306],
+    [980, 390, 306],
+    [980, 540, 306],
+  ],
+)
 test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const p = new Walk(grid)
   assert.equal(stops.length, 23)
@@ -216,7 +236,11 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['yeni merdiven boşluğunun korkuluğu', 510, 480, 306, 180, 'y', 572, 592],
     ['çamaşır dolabı', 130, 497, 306, -90, 'x', 18, 40],
     ['ortak banyo camı', 142, 660, 306, 180, 'y', 811, 831],
-    ['ebeveyn banyosu camı', 920, 700, 306, 180, 'y', 742, 762],
+    ['küvet', 930, 740, 306, 180, 'y', 798, 814],
+    ['ebeveyn odasının cam duvarı', 440, 60, 306, 0, 'y', -80, -60],
+    ['çocuk odası ile ebeveyn odası arasındaki duvar', 330, 20, 306, -90, 'x', 293, 303],
+    ['takı adası', 796, 480, 306, 90, 'x', 826, 842],
+    ['koridorun ucu', 560, 470, 306, 90, 'x', 628, 644],
     ['salonun arka duvarı', 604, 60, 0, 0, 'y', -66, -46],
     ['çatı korkuluğu', 480, 500, 612, 180, 'y', 583, 603],
     ['sıcak havuzun fıçısı', -890, -1518, -47, 90, 'x', -815, -795],
@@ -278,11 +302,11 @@ test('12 kapıdan pervazlara çapraz yürüyerek iki yönde geçilir', () => {
     ['arka kapı', 512, -105, 0, 'y'],
     ['garaj', -104, 755, 0, 'x'],
     ['misafir WC', 892, 770, 0, 'x'],
-    ['çocuk odası', 332, 390, 306, 'y'],
-    ['ebeveyn odası', 584, 390, 306, 'y'],
+    ['çocuk odası', 184, 390, 306, 'y'],
+    ['ebeveyn odası', 332, 390, 306, 'y'],
     ['ortak banyo', 154, 616, 306, 'y'],
-    ['giyinme odası', 900, 388, 306, 'y'],
-    ['ebeveyn banyosu', 900, 604, 306, 'y'],
+    ['giyinme odası', 795, 306, 306, 'y'],
+    ['ebeveyn banyosu', 795, 638, 306, 'y'],
     ['çalışma odası', 378, 480, 612, 'x'],
     ['sinema odası', 610, 476, 612, 'x'],
   ])

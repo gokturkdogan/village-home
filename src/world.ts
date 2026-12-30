@@ -25,11 +25,11 @@ export const stops: Stop[] = [
   ['Garaj ve atölye', 1, -329, 866, 0, -16, -6],
   ['Merdiven', 1, 505, 546, 0, 180, 8],
   ['Üst kat holü', 2, 602, 481, 306, -90, -6],
-  ['Çocuk odası', 2, 219, 195, 306, -40, -12],
+  ['Çocuk odası', 2, 180, 336, 306, -26, -12],
   ['Ortak banyo', 2, 142, 648, 306, 179, -11],
-  ['Ebeveyn odası', 2, 776, 191, 306, -61, -12],
-  ['Giyinme odası', 2, 874, 406, 306, 146, -7],
-  ['Ebeveyn banyosu', 2, 878, 636, 306, 154, -13],
+  ['Ebeveyn odası', 2, 960, 180, 306, -72, -10],
+  ['Giyinme odası', 2, 796, 352, 306, 140, -10],
+  ['Ebeveyn banyosu', 2, 792, 700, 306, 138, -13],
   ['Çamaşır dolabı', 2, 160, 497, 306, -90, -4],
   ['Çatı sahanlığı', 3, 470, 471, 612, 0, -6],
   ['Çalışma odası', 3, 70, 420, 612, 34, -11],
@@ -65,8 +65,10 @@ export function room(x: number, y: number, z: number): [number, string] {
   }
   if (z > 475) return [3, x < 370 ? 'Çalışma odası' : x > 605 ? 'Sinema odası' : 'Çatı sahanlığı']
   if (z > 220) {
-    if (y < 386) return [2, x < 451 ? 'Çocuk odası' : 'Ebeveyn odası']
-    if (x > 709) return [2, y > 604 ? 'Ebeveyn banyosu' : 'Giyinme odası']
+    if (x < 268 && y < 390) return [2, 'Çocuk odası']
+    // The bed of the parents stands in a recess beside their dressing room.
+    if (y < (x < 709 ? 390 : 306)) return [2, 'Ebeveyn odası']
+    if (x > 666) return [2, y > 638 ? 'Ebeveyn banyosu' : 'Giyinme odası']
     if (y > 610 && x < 237) return [2, 'Ortak banyo']
     return [2, 'Üst kat holü']
   }
