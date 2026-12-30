@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 58.672.808 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir ve giriş katı yeniden döşenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 59.789.272 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir ve giriş katı yeniden döşenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-7874df227667adc2cda58422a013b64825ca296a4f8090f76f7dc86dd96f2c32
+b48e2430da2dfc7c252aed0a7c471b336f62cac44ecce777917001bd0200d0fb
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -72,8 +72,8 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 
 | Yer | Dosya ve yer (cm) |
 | --- | --- |
-| Çocuk odası | X −87…262, Y −86…383. Eşyaları özgündür, yalnız yeni duvara göre kaydı. Kapısı X 132–236 |
-| Ebeveyn odası | `scripts/ev-ebeveyn-oda.mjs`. X 275…1086, Y −86…300, yatağın durduğu girinti X 275–703 ve Y 383'e kadar. Yatak X 448–648, başı Y 373'te, cama bakar. Koltuklar (856, 62) ve (990, 62), teleskop (706, −18), konsol X 868–1040. Kapısı X 284–381 |
+| Çocuk odası | `scripts/ev-cocuk.mjs`. X −87…262, Y −86…383. Yatak X −86…14, başı pencerede. Pencere bankı X 22–262, kitaplık X 232–262 ve Y −34…114, gardırop Y 114–257, kapının yanında ayakkabı bankı. Oyuncu masası ve bilgisayarı −X duvarında Y 231–379, koltuğu (16, 312), armut koltuk (92, 334). Ayılar, tren, orman tablosu ve stor özgündür. Kapısı X 132–236 |
+| Ebeveyn odası | `scripts/ev-ebeveyn-oda.mjs`. X 275…1086, Y −86…300, yatağın durduğu girinti X 275–703 ve Y 383'e kadar. Yatak X 448–648, başı Y 373'te, cama bakar. Koltuklar (856, 62) ve (990, 62), konsol X 868–1040. Kapısı X 284–381 |
 | Cam duvar | `Ebeveyn odasının camı` düğümü. X 275–1086, Z 306–590, Y −108…−94, iki dikmeli hafif füme çift cam. Uçlarında tül |
 | Giyinme odası | `scripts/ev-ebeveyn-giyinme.mjs`. X 673…1086, Y 313…632, yatağın sağındaki X 745–845 geçidinden girilir. Camlı dolap −X, açık dolap +X duvarında, ayakkabılık X 862–1026, takı adası X 862–942 ve Y 428–538, makyaj masası X 884–1004 |
 | Ebeveyn banyosu | `scripts/ev-ebeveyn-banyo.mjs`. X 673…1086, Y 645…935, giyinme odasından X 745–845 geçidiyle. Küvet (930, 876) pencerenin altında, çift lavabo +X duvarında Y 653–823, klozet çıtalı paravanın (Y 811–820) arkasında. Duş kabini yoktur |

@@ -24,7 +24,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '7874df227667adc2cda58422a013b64825ca296a4f8090f76f7dc86dd96f2c32')
+  assert.equal(lock.model.sha256, 'b48e2430da2dfc7c252aed0a7c471b336f62cac44ecce777917001bd0200d0fb')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -68,6 +68,27 @@ test('Ebeveyn bölümü: hafif koyu cam duvar, televizyonsuz oda, kabinsiz küve
   const water = size(parts('Ebeveyn banyosu').get('Cam'))
   assert(water[2][1] < 390, 'banyoda yüksek cam ' + water)
   assert(water[0][0] > 842 && water[0][1] < 1018 && water[0][1] - water[0][0] > 150, 'küvet ' + water)
+})
+test('Çocuk odası: boş köşede oyuncu bilgisayarı, ebeveyn odasında teleskop yok', () => {
+  const { nodes } = open(input),
+    // Corners of a room inside a box, given as [x0, x1, y0, y1, z0, z1].
+    inside = (name, material, [x0, x1, y0, y1, z0, z1]) => {
+      const { p } = nodes.find((n) => n.name === name).parts.get(material)
+      let count = 0
+      for (let k = 0; k < p.length; k += 3)
+        if (p[k] > x0 && p[k] < x1 && p[k + 1] > y0 && p[k + 1] < y1 && p[k + 2] > z0 && p[k + 2] < z1)
+          count++
+      return count
+    }
+  // The game on the screen, the computer beside it and the chair in front of the desk.
+  const corner = [-87, 126, 222, 383]
+  assert(inside('Çocuk odası', 'Perde', [-72, -66, 270, 350, 385, 440]) > 50, 'oyun ekranı')
+  assert(inside('Çocuk odası', 'Renk', [-80, -30, 236, 260, 380, 424]) > 200, 'kasa')
+  assert(inside('Çocuk odası', 'Döşemelik', [...corner, 350, 440]) > 500, 'oyuncu koltuğu')
+  assert.equal(inside('Çocuk odası', 'Perde', [-87, 262, -86, 222, 306, 590]), 0)
+  // The floor by the glass where the telescope stood is free.
+  for (const material of nodes.find((n) => n.name === 'Ebeveyn odası').parts.keys())
+    assert.equal(inside('Ebeveyn odası', material, [672, 740, -52, 16, 312, 560]), 0, material)
 })
 test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uzaklığında durur', () => {
   // garden() also refuses an original whose own SHA-256 differs.
@@ -329,8 +350,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 234)
-  assert.equal(triangles, 2006729)
+  assert.equal(primitives, 235)
+  assert.equal(triangles, 2059951)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

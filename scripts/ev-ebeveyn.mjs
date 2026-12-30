@@ -1,10 +1,12 @@
-// The parents' suite over the back garden: bedroom, dressing room and bath, one behind the other.
+// The rooms over the back garden: the parents' bedroom, dressing room and bath, one behind the
+// other, and the children's room beside them.
 // The wall to the children's room moved toward it, so the bedroom looks out through one glass wall
 // from side to side. Runs after scripts/ev-merdiven.mjs and before the light of
 // scripts/ev-ust.mjs. Sizes are plan centimetres.
 import { Kit } from './avlu-kati.mjs'
 import { take } from './ev-esya.mjs'
-import { Parts, blank, carry, every, pieces, recut, trim } from './ev-parca.mjs'
+import { Parts, blank, carry, pieces, recut } from './ev-parca.mjs'
+import { kids } from './ev-cocuk.mjs'
 import { bedroom } from './ev-ebeveyn-oda.mjs'
 import { dressing } from './ev-ebeveyn-giyinme.mjs'
 import { bath } from './ev-ebeveyn-banyo.mjs'
@@ -153,11 +155,11 @@ function clear(nodes) {
   sort(walls.parts, (q, material) => {
     const { low, high, mid: at } = q
     if (material === 'Sıva' && high[0] - low[0] > 20 && high[2] - low[2] > 200) return true
-    if (material === 'Meşe' && low[2] > 570) return low[0] < 0
+    if (material === 'Meşe' && low[2] > 570) return false
     if (low[0] > DOOR.from[0] - 1 && high[0] < DOOR.from[1] + 1 && low[1] > 380) return [DOOR.by, 0]
     if (bare(at)) return false
-    // The second row of lamps of the children came too close to the new wall.
-    return at[1] < 383 && at[0] > 200 && low[2] > 580 ? [-62, 0] : true
+    // The children have new lamps.
+    return at[1] > 383 || low[2] < 580
   })
   const old = walls.parts.get('Sıva'),
     rest = blank()
@@ -170,29 +172,10 @@ function clear(nodes) {
   }
   build(rest)
   walls.parts.set('Sıva', rest)
-  const oak = walls.parts.get('Meşe'),
-    beams = blank()
-  for (const { tris, low } of pieces(oak)) {
-    const piece = low[2] > 570 ? trim(oak, tris, 0, 262) : oak
-    carry(piece, piece === oak ? tris : every(piece), beams, [0, 0, 0])
-  }
-  walls.parts.set('Meşe', beams)
   // The old bath goes, and the lamp in the hall makes room for the door of the children.
   sort(hall.parts, ({ mid: [x, y], low }) => {
     if (x > 700 && y > 600) return false
     return y < 415 && x > 170 && x < 196 && low[2] > 450 ? [77, 0] : true
-  })
-}
-
-// The things of the children move together. Nothing is lost but bare floor.
-function children(node) {
-  sort(node.parts, ({ mid: [x, y], low }) => {
-    // One front of the window seat had slipped a metre to the side.
-    if (x > 290 && x < 330 && y < -30) return [-100, 0]
-    if (x > 330) return [-183, 24]
-    if (x > 95 && x < 275 && y > 90 && y < 270 && low[2] < 320) return [-85, 0]
-    if (x > 130 && x < 185 && y > 80 && y < 135 && low[2] > 480) return [-68, 0]
-    return true
   })
 }
 
@@ -250,8 +233,9 @@ export function suite(nodes) {
       (_, { mid }) => mid[2] < 406 && (mid[0] < 990 || mid[1] > -20),
     )
   clear(nodes)
-  children(nodes.find(({ name }) => name.startsWith('Çocuk')))
   const kits = {
+      kids: new Kit(),
+      cloth: new Kit(),
       glass: new Kit(),
       room: new Kit(),
       soft: new Kit(),
@@ -259,7 +243,9 @@ export function suite(nodes) {
       bath: new Kit(),
     },
     made = new Parts(),
-    lamps = []
+    kept = new Parts(),
+    lamps = [],
+    nursery = nodes.find(({ name }) => name.startsWith('Çocuk'))
   glaze(kits.glass)
   const upstairs = (kit, draw) =>
     kit.at(
@@ -272,6 +258,10 @@ export function suite(nodes) {
       draw,
     )
   upstairs(kits.room, () => upstairs(kits.soft, () => bedroom(kits.room, kits.soft, made, tree, lamps)))
+  upstairs(kits.kids, () =>
+    upstairs(kits.cloth, () => kids(kits.kids, kits.cloth, nursery, kept, lamps)),
+  )
+  nursery.parts = kept.parts
   upstairs(kits.dressing, () => dressing(kits.dressing, lamps))
   upstairs(kits.bath, () => bath(kits.bath, lamps))
   const node = (name, parts = new Map()) => ({ name, origin: undefined, parts })
@@ -285,6 +275,8 @@ export function suite(nodes) {
   return {
     lamps,
     kits: [
+      [nursery, kits.kids, true],
+      [nursery, kits.cloth, false],
       [own[0], kits.room, true],
       [own[0], kits.soft, false],
       [own[1], kits.dressing, true],

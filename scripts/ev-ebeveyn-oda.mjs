@@ -85,7 +85,7 @@ function headboard(kit, padding, lamps) {
 }
 
 // Cloth over a box: it lies flat, runs round the edges and hangs down at both sides and the foot.
-function cover(kit, { x: [x0, x1], y: [y0, y1], top, low, r = 7 }, tint, seed) {
+export function cover(kit, { x: [x0, x1], y: [y0, y1], top, low, r = 7 }, tint, seed) {
   const n = random(seed),
     turns = Array.from({ length: 6 }, () => n() * 6.28),
     mid = (x0 + x1) / 2,
@@ -152,7 +152,7 @@ function cover(kit, { x: [x0, x1], y: [y0, y1], top, low, r = 7 }, tint, seed) {
 }
 
 // Leaning toward the foot of the bed: local x is the front of a pillow.
-const leaning = (degrees) => {
+export const leaning = (degrees) => {
   const a = (degrees * Math.PI) / 180
   return [
     [0, -Math.cos(a), Math.sin(a)],
@@ -644,33 +644,6 @@ function lounge(kit, cloth, lamps) {
     lamps.push({ at: kit.place([0, 0, -10]), tone: LED, power: 0.42, dir: [0, 0, -1], beam: 0.8 })
   })
 }
-// A telescope waits for a clear night.
-function telescope(kit, [x, y]) {
-  const head = [0, 0, 118],
-    way = [0.24, -0.86, 0.45],
-    at = (k, up = 0) => [head[0] + way[0] * k, head[1] + way[1] * k, head[2] + 7 + way[2] * k + up]
-  kit.at([x, y, 0], UP, () => {
-    for (const a of [0.5, 2.6, 4.7]) {
-      const [c, s] = [Math.cos(a), Math.sin(a)]
-      kit.rod('Meşe', [c * 4, s * 4, 112], [c * 33, s * 33, 1], 1.7, NATURAL, {
-        around: 10,
-        gloss: 0.03,
-        end: 1.2,
-      })
-      kit.rod('Renk', [c * 32.6, s * 32.6, 3], [c * 33.4, s * 33.4, 0], 1.5, MATT, { around: 8 })
-      kit.rod('Renk', [0, 0, 58], [c * 18, s * 18, 58], 0.4, MATT, { around: 6 })
-    }
-    kit.rod('Renk', [0, 0, 108], [0, 0, 119], 4.4, MATT, { around: 20, gloss: 0.06 })
-    kit.rod('Renk', at(-26), at(38), 4.4, CHALK, { around: 28, gloss: 0.1 })
-    kit.rod('Renk', at(36), at(52), 5.5, MATT, { around: 28, gloss: 0.06 })
-    for (const k of [-26, -4, 6, 35])
-      kit.rod('Renk', at(k), at(k + 1.6), 4.9, [128, 82, 28], { around: 28, gloss: 0.14 })
-    kit.rod('Renk', at(-36), at(-26), 2.1, MATT, { around: 16, gloss: 0.06 })
-    kit.rod('Renk', at(-20, 7.6), at(4, 7.6), 1.4, MATT, { around: 14, gloss: 0.06 })
-    kit.rod('Renk', at(-36), at(-37, 8), 1.7, MATT, { around: 14, gloss: 0.06 })
-  })
-}
-
 // A low cupboard that floats beside the way to the dressing room, with a large picture above it.
 function sideboard(kit, lamps) {
   facingWall(kit, 'front', [1086, 300], () => {
@@ -868,7 +841,6 @@ export function bedroom(kit, cloth, made, tree, lamps) {
   tables(kit, lamps)
   bench(kit, cloth)
   lounge(kit, cloth, lamps)
-  telescope(kit, [706, -18])
   sideboard(kit, lamps)
   shelf(kit, lamps)
   raft(kit, lamps)

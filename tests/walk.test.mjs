@@ -140,13 +140,27 @@ run(
 )
 run('Üst kat koridoru', [107, 466, 306], [[636, 466, 306]])
 run(
+  'Koridordan çocuk odasına, oyuncu masasına, yatağın yanından pencereye',
+  [332, 470, 306],
+  [
+    [184, 440, 306],
+    [184, 300, 306],
+    [48, 222, 306],
+    [60, 60, 306],
+    [160, 0, 306],
+    [160, 300, 306],
+    [184, 440, 306],
+  ],
+)
+run(
   'Koridordan ebeveyn odasına, yatağın sağından giyinme odasına, oradan banyoya',
   [332, 470, 306],
   [
     [332, 200, 306],
     [332, 60, 306],
-    [548, -40, 306],
     [548, 60, 306],
+    [548, -40, 306],
+    [706, -18, 306],
     [740, 60, 306],
     [796, 200, 306],
     [796, 640, 306],
@@ -239,6 +253,10 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['küvet', 930, 740, 306, 180, 'y', 798, 814],
     ['ebeveyn odasının cam duvarı', 440, 60, 306, 0, 'y', -80, -60],
     ['çocuk odası ile ebeveyn odası arasındaki duvar', 330, 20, 306, -90, 'x', 293, 303],
+    ['oyuncu masası', 110, 244, 306, -90, 'x', -2, 16],
+    ['oyuncu koltuğu', 60, 200, 306, 180, 'y', 252, 278],
+    ['armut koltuk', 130, 220, 306, 180, 'y', 262, 298],
+    ['çocuk kitaplığı', 100, 40, 306, 90, 'x', 200, 215],
     ['takı adası', 796, 480, 306, 90, 'x', 826, 842],
     ['koridorun ucu', 560, 470, 306, 90, 'x', 628, 644],
     ['salonun arka duvarı', 604, 60, 0, 0, 'y', -66, -46],
