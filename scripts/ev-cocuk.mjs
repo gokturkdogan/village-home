@@ -879,7 +879,7 @@ function keyboard(kit) {
   }
 }
 // Two padded shells and a bow, hung up on its bow.
-function headset(kit) {
+export function headset(kit, { shell = WHITE, pad = SMOKE } = {}) {
   kit.tube(
     'Renk',
     Array.from({ length: 17 }, (_, k) => {
@@ -887,7 +887,7 @@ function headset(kit) {
       return [8.4 * Math.cos(a), 0, 9 * Math.sin(a) - 9]
     }),
     1,
-    WHITE,
+    shell,
     { around: 10, gloss: 0.04 },
   )
   for (const s of [-1, 1]) {
@@ -898,11 +898,11 @@ function headset(kit) {
         [s * 8.8, 0, -14],
       ],
       0.8,
-      WHITE,
+      shell,
       { around: 8 },
     )
-    kit.rod('Renk', [s * 6, 0, -15], [s * 8, 0, -15], 4.6, SMOKE, { around: 26 })
-    kit.rod('Renk', [s * 8, 0, -15], [s * 10, 0, -15], 4.4, WHITE, {
+    kit.rod('Renk', [s * 6, 0, -15], [s * 8, 0, -15], 4.6, pad, { around: 26 })
+    kit.rod('Renk', [s * 8, 0, -15], [s * 10, 0, -15], 4.4, shell, {
       around: 26,
       end: 3.4,
       gloss: 0.05,
@@ -916,10 +916,10 @@ function headset(kit) {
       [-3, 9, -21],
     ],
     0.35,
-    SMOKE,
+    pad,
     { around: 6 },
   )
-  ball(kit, 'Renk', [-3, 9, -21], 0.9, SMOKE)
+  ball(kit, 'Renk', [-3, 9, -21], 0.9, pad)
 }
 function gamepad(kit) {
   kit.prism(
@@ -1118,7 +1118,7 @@ function play(kit, lamps) {
   })
 }
 // A chair on wheels with a high back. The local x is its front.
-function gamer(kit, cloth, at, turn) {
+export function gamer(kit, cloth, at, turn, { main = SAGE, side = GRAPHITE, pad = CREAM } = {}) {
   kit.turn([...at, 0], turn, () => {
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * 2 * Math.PI + 0.3,
@@ -1168,11 +1168,11 @@ function gamer(kit, cloth, at, turn) {
       [-22, 25],
       [-17, 17],
       [41, 51],
-      SAGE.map((v) => v * 1.05),
+      main.map((v) => v * 1.05),
       { ...firm, puff: [0, 0, [0, 1.4]], seams: '+z', seed: 1 },
     )
     for (const s of [-1, 1])
-      cushion(cloth, 'Döşemelik', [-22, 25], s < 0 ? [-26, -16.6] : [16.6, 26], [41, 54], GRAPHITE, {
+      cushion(cloth, 'Döşemelik', [-22, 25], s < 0 ? [-26, -16.6] : [16.6, 26], [41, 54], side, {
         ...firm,
         puff: [0, 0, 0.6],
         seed: 3 + s,
@@ -1183,20 +1183,20 @@ function gamer(kit, cloth, at, turn) {
           cloth,
           'Döşemelik',
           [4.6, 15.4, 38],
-          SAGE.map((v) => v * 1.05),
+          main.map((v) => v * 1.05),
           { ...firm, puff: [[0, 1.6], 0, 0], seams: '+x', seed: 6 },
         ),
       )
       for (const s of [-1, 1])
         cloth.at([2.4, s * 18, 35], UP, () =>
-          soft(cloth, 'Döşemelik', [4.6, 5, 27], GRAPHITE, {
+          soft(cloth, 'Döşemelik', [4.6, 5, 27], side, {
             ...firm,
             puff: [0.8, 0.6, 0],
             seed: 8 + s,
           }),
         )
       cloth.at([5.6, 0, 62], UP, () =>
-        soft(cloth, 'Yün', [2.6, 13, 6.4], CREAM, {
+        soft(cloth, 'Yün', [2.6, 13, 6.4], pad, {
           r: 2.4,
           puff: [[0, 2], 0, 0],
           fold: 0.3,
@@ -1209,7 +1209,7 @@ function gamer(kit, cloth, at, turn) {
   })
 }
 // A sack full of beads: wide at the floor, a dent to sit in and a high back.
-function sack(cloth, [x, y], turn, tint) {
+export function sack(cloth, [x, y], turn, tint) {
   const levels = [
       [0, 27, 0],
       [1.6, 34, 0],

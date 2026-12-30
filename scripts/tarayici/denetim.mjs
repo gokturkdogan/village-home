@@ -18,9 +18,9 @@ const visible = (id) => document.getElementById(id).checkVisibility({ checkOpaci
 const pick = (name) =>
   [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
 let browser
-// The ten doors of the house come first in the list, then the garden gates and the shutter. The
+// The twelve doors of the house come first in the list, then the garden gates and the shutter. The
 // doors of the laundry come after the two of the sauna.
-const HOUSE = 10,
+const HOUSE = 12,
   SHUTTER = HOUSE + 2,
   CUPBOARDS = HOUSE + 5
 const gateState = (i) => {
@@ -156,6 +156,8 @@ async function houseWalk({ ok }, ...which) {
     [7, 'Giyinme odası kapısını', 'y', 306.5, (way) => [795, 306 - way * 85, 306, way > 0 ? 180 : 0]],
     [8, 'Ebeveyn banyosu kapısını', 'y', 638.5, (way) => [795, 638 - way * 85, 306, way > 0 ? 180 : 0]],
     [9, 'Ortak banyo kapısını', 'y', 615.5, (way) => [154, 615 - way * 85, 306, way > 0 ? 180 : 0]],
+    [10, 'Çalışma odası kapısını', 'x', 338, (way) => [338 - way * 75, 480, 612, way * 90]],
+    [11, 'Sinema odası kapısını', 'x', 606, (way) => [606 - way * 75, 480, 612, way * 90]],
   ].filter(([i]) => which.includes(i)))
     for (const way of [1, -1]) {
       const label = name + ' ' + way + ' ',
@@ -475,6 +477,7 @@ const groups = {
   'kapi-sauna': saunaWalk,
   'kapi-ust-hol': (t) => houseWalk(t, 5, 6, 9),
   'kapi-ust-ebeveyn': (t) => houseWalk(t, 7, 8),
+  'kapi-cati': (t) => houseWalk(t, 10, 11),
   // The four doors of the laundry upstairs. Each opens alone, toward the visitor, who steps back
   // from it and may walk on to the machines.
   async 'kapi-dolap'({ ok }) {
@@ -756,8 +759,11 @@ const routes = {
   ],
   'tur-yatay': [
     wide,
-    [470, 471, 612],
+    [160, 420, 612],
     [
+      // Out of the study.
+      [270, 480],
+      [430, 480],
       [396, 555],
       [396, 886],
       [288, 886],

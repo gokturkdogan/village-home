@@ -1,10 +1,10 @@
 // Light lines under the front edge of every step of both stairs, the glow they throw on the steps,
 // and new light on the plaster beside them. Sizes are plan centimetres.
 import { STAIR } from '../src/genis.ts'
-import { clamp, smooth } from './avlu-kati.mjs'
+import { clamp } from './avlu-kati.mjs'
 import { LINE, Rooms, WARM, ease } from './ev-isik.mjs'
 import { relight } from './ev-ic.mjs'
-import { Parts, carry, every, facing, pieces, recut } from './ev-parca.mjs'
+import { Parts, carry, pieces, recut } from './ev-parca.mjs'
 
 const RISE = 17,
   TREAD = 25.6,
@@ -75,12 +75,7 @@ const FILL = [
   [345, 850, 670, 0.3],
   [345, 720, 720, 0.55],
 ]
-// The sloping boards of the roof cut the walls of the attic stairs off at this height.
-const roof = (y) => 731.9 + (924 - y) * 0.5604
 class Well extends Rooms {
-  covered(p, n) {
-    return (p[0] < STAIRS[1].x[1] + 5 && p[2] > roof(p[1]) - 1) || super.covered(p, n)
-  }
   measure(p, n, lift = 0.8, rays = this.rays) {
     const at = p.map((v, k) => v + n[k] * lift),
       k = glow(p, n)
@@ -220,7 +215,8 @@ export function stairLight(nodes) {
       stairs,
     )
   const light = new Well(around(nodes), LAMPS, 32),
-    // Only the walls right beside the stairs and the one with the pane.
+    // Only the walls right beside the stairs, the one with the pane, and above the lower flight to
+    // the attic the one across from it.
     where = ([x, y, z], n) =>
       STAIRS.some(
         ({ x: [a, b], z: low, top }) =>
@@ -230,7 +226,11 @@ export function stairLight(nodes) {
           y < 935 &&
           z > low &&
           z < top &&
-          (n[0] > 0.98 ? x < a + 4 : n[0] < -0.98 ? x > b - 4 : n[1] < -0.98 && y > 930),
+          (n[0] > 0.98
+            ? x < a + 4
+            : n[0] < -0.98
+              ? x > b - 4
+              : (n[1] < -0.98 && y > 930) || (n[1] > 0.98 && y < 620 && z > 612)),
       ),
     edges = [
       STAIRS.flatMap(({ x }) => x),

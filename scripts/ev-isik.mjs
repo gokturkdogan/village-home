@@ -16,9 +16,11 @@ const around = (count) =>
   FEW = around(16),
   REACH = 135
 
-// `lamps`: { at, tone, power, dir, beam }. Without `dir` a lamp shines to every side.
+// `lamps`: { at, tone, power, dir, beam }. Without `dir` a lamp shines to every side. `soft` is the
+// strength of the light from everywhere, less than 1 in rooms that live from their lamps.
 export class Rooms {
-  constructor(solids, lamps = [], rays = 40) {
+  constructor(solids, lamps = [], rays = 40, soft = 1) {
+    this.soft = soft
     this.rays = around(rays)
     this.shadows = new Shadows(solids)
     this.lamps = lamps
@@ -46,7 +48,7 @@ export class Rooms {
   // How strongly each colour is lit. 1 is a free place in the middle of a room.
   measure(p, n, lift = 0.8, rays = this.rays) {
     const at = add(p, n, lift),
-      k = 0.1 + 0.9 * this.open(at, n, rays) ** 1.15,
+      k = this.soft * (0.1 + 0.9 * this.open(at, n, rays) ** 1.15),
       out = [k, k * 0.985, k * 0.965]
     for (const { at: from, tone, power, dir, beam = 1 } of this.lamps) {
       const way = [from[0] - at[0], from[1] - at[1], from[2] - at[2]],

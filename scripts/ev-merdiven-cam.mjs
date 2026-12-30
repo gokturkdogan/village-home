@@ -7,10 +7,10 @@ import { OAK } from './ev-esya.mjs'
 import { bake } from './ev-isik.mjs'
 import { Parts, blank, carry, every, pieces, recut } from './ev-parca.mjs'
 
-// The openings end in the gaps between two slats of the front. Both start 12 cm above the landing
-// and end 24 cm below the ceiling. Over the attic stairs that is the sloping roof.
+// The openings end in the gaps between two slats of the front. Both start 12 cm above the landing.
+// The lower one ends 24 cm below the ceiling, the upper one below the eaves of the roof.
 export const PANE = { x: [505.85, 610.85], z: [165, 566] },
-  TOP = { x: PANE.x.map((v) => v - STAIR), z: [471, 702] }
+  TOP = { x: PANE.x.map((v) => v - STAIR), z: [471, 585] }
 const WALL = [930, 962],
   // The inner face of the wall, open between the two storeys, and the walls beside the stairs.
   FACE = 935,
@@ -19,10 +19,8 @@ const WALL = [930, 962],
   // Over the attic landing the wall of the roof stands 1 cm further in. All of it does now.
   INNER = 934,
   LANDING = 459,
-  // The slats around the upper pane: the first one, the roof of the porch and the eaves.
-  BAND = { x: SIDES[0] - STAIR + 16, count: 33, z: [262, 714] },
-  // The boards of the front end here. The wall of the roof stands 6 cm behind them.
-  BOARDS = 621,
+  // The slats around the upper pane: the first one, the roof of the porch and the soffit.
+  BAND = { x: SIDES[0] - STAIR + 16, count: 33, z: [262, 592] },
   // Plaster beside the stairs in the light of the lamps.
   PLAIN = [140, 113, 77],
   // The window that was there.
@@ -198,25 +196,9 @@ export function topPane(nodes) {
   )
   const kit = new Kit()
   glaze(kit, TOP, INNER)
-  // Above the boards of the front a frame of its own carries the slats.
-  const [x0, x1] = [BAND.x, BAND.x + BAND.count * 5 - 0.3],
-    dark = OAK.map((v) => v * 0.7),
-    plain = { cell: 60, shade: false }
-  for (const [x, z] of [
-    [
-      [x0, TOP.x[0]],
-      [BOARDS - 6, BAND.z[1]],
-    ],
-    [
-      [TOP.x[1], x1],
-      [BOARDS - 6, BAND.z[1]],
-    ],
-    [TOP.x, [TOP.z[1], BAND.z[1]]],
-  ])
-    kit.box('Meşe', x, [951, 957], z, dark, plain)
   nodes.push({ name: 'Çatı merdiveni penceresi', origin: undefined, parts: bake(kit, day).parts })
 }
-// Copies of a slat beside the lower pane. Below the eaves they lie in the shade of the roof.
+// Copies of a slat beside the lower pane.
 function slats(upper) {
   const wood = upper.parts.get('Meşe'),
     one = pieces(wood).find(
@@ -231,14 +213,7 @@ function slats(upper) {
       y,
       z0 + ((z - one.low[2]) / (one.high[2] - one.low[2])) * (z1 - z0),
     ])
-  const shade = [BOARDS, 655, 685],
-    lit = (z) => 1 - 0.42 * Math.min(1, Math.max(0, (z - BOARDS) / (z1 - BOARDS))) ** 1.4
-  const done = recut(
-    all,
-    () => shade.map((z) => [2, z]),
-    (q) => q.map((v) => v.map((c, k) => (k > 4 && k < 8 ? c * lit(v[2]) : c))),
-  )
-  carry(done, every(done), wood, [0, 0, 0])
+  carry(all, every(all), wood, [0, 0, 0])
 }
 // A flat piece of wall across y that faces `way`. Inside it gets its light with the walls around it
 // in scripts/ev-merdiven-led.mjs.

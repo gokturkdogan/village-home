@@ -194,13 +194,14 @@ const at = (k, way, side = 0) => {
     )
   return { ...s, door: s.gates.all[k], past: () => ((turned ? s.p.x : s.p.y) - line) * way }
 }
-test('Evin on kapısı kapalıyken durdurur, ziyaretçiden uzağa açılır, yeniden kapanır', () => {
+test('Evin on iki kapısı kapalıyken durdurur, ziyaretçiden uzağa açılır, yeniden kapanır', () => {
   assert.deepEqual(
     house.map((d) => d.name),
     [
       ...['Giriş kapısı', 'Teras kapısı', 'WC kapısı', 'Garaj kapısı', 'Vestiyer kapısı'],
       ...['Çocuk odası kapısı', 'Ebeveyn odası kapısı', 'Giyinme odası kapısı'],
       ...['Ebeveyn banyosu kapısı', 'Ortak banyo kapısı'],
+      ...['Çalışma odası kapısı', 'Sinema odası kapısı'],
     ],
   )
   for (const [k, { name, floor }] of house.entries())
@@ -276,8 +277,9 @@ test('Açık duran hiçbir ev kapısı bir odanın yolunu kapatmaz', () => {
     }
     return seen
   }
-  const all = { 0: reach(0), 306: reach(306) }
+  const all = { 0: reach(0), 306: reach(306), 612: reach(612) }
   assert(all[0].size > 20000 && all[306].size > 20000, [all[0].size, all[306].size].join())
+  assert(all[612].size > 9000, 'çatı katı ' + all[612].size)
   for (const [k, { floor, name }] of house.entries())
     for (const swing of [1.5, -1.5]) {
       const door = new Gates().all[k]
@@ -302,6 +304,21 @@ const LAUNDRY = [
   ['Kurutma makinesi kapağı', 470],
   ['Sağ dolap kapağı', 417],
 ]
+test('Çatı odalarından çıkınca merdivene dümdüz inilir, açık kanat araya girmez', () => {
+  const [head, foot] = [399, 604]
+  for (const [node, x] of [
+    ['kapi-calisma', 372],
+    ['kapi-sinema', 572],
+  ])
+    for (const swing of [1.5, -1.5]) {
+      const yaw = (Math.atan2(head - x, 480 - foot) * 180) / Math.PI,
+        s = setup(x, 480, 612, yaw, 0),
+        gate = s.gates.all[house.findIndex((d) => d.node === node)]
+      gate.swing = gate.goal = swing
+      go(s, 45)
+      assert(s.p.y > 590, [node, swing, s.p.x, s.p.y].join(' '))
+    }
+})
 test('Çamaşır bölümünün dört kapağı bağımsızdır, bakılan kapak açılır', () => {
   const s = setup(110, 502, 306, -90, -6),
     doors = s.gates.all.slice(house.length + 5)

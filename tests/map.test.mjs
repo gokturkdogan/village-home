@@ -25,13 +25,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'b9299d96c98271bd4bd3b761fad34c28074294a2ba2100679b3a762dfef3dcb2')
+  assert.equal(lock.model.sha256, 'c7bf1a9a52e924815c4b9e18f56be59b34803a4bc37c8e81c67ff3ed54eef64a')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 65)
-  assert.equal(json.nodes.length, 66)
+  assert.equal(json.meshes.length, 69)
+  assert.equal(json.nodes.length, 70)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -202,11 +202,11 @@ const reaching = (nodes, box) =>
     }),
   )
 for (const [name, title, { x, z }, landing, ceiling] of [
-  ['Merdiven penceresi', 'Merdivenin camı', PANE, 153, 590],
-  // Where the sloping roof meets the wall.
-  ['Çatı merdiveni penceresi', 'Çatı merdiveninin camı', TOP, 459, 726],
+  ['Merdiven penceresi', 'Merdivenin camı sahanlıktan tavana', PANE, 153, 590],
+  // The soffit of the roof.
+  ['Çatı merdiveni penceresi', 'Çatı merdiveninin camı sahanlıktan saçağa', TOP, 459, 592],
 ])
-  test(title + ' sahanlıktan tavana kadar tek parçadır, önünden çıta veya duvar geçmez', () => {
+  test(title + ' kadar tek parçadır, önünden çıta veya duvar geçmez', () => {
     const { nodes } = open(input),
       window = nodes.find((node) => node.name === name),
       glass = window.parts.get('Cam')
@@ -250,6 +250,76 @@ test('Çatı merdiveninin camı alttakiyle aynı ende ve aynı latalar arasında
   assert.equal(slats.length, 33)
   for (const { high } of slats.filter(({ mid }) => mid[0] > TOP.x[0] && mid[0] < TOP.x[1]))
     assert(Math.abs(high[2] - TOP.z[0]) < 0.1)
+})
+test('Çatı kırmadır, dört yanında birer güvercinlik vardır, merdivenin başı çıkıntısızdır', () => {
+  const { nodes } = open(input),
+    roof = nodes.find(({ name }) => name === 'Çatı | Kiremit ve güvercinlikler').parts,
+    reach = (k, from) => {
+      const { p } = roof.get('Kiremit')
+      let [low, high] = [1e9, -1e9]
+      for (let v = 0; v < p.length; v += 3)
+        if (p[v + 2] > from) {
+          low = Math.min(low, p[v + k])
+          high = Math.max(high, p[v + k])
+        }
+      return [low, high]
+    }
+  // The tiles reach over the walls on every side. Above the dormers, which end at 852, all four
+  // slopes run together: the long ones at 0.7, the short ones at 0.9.
+  const [x, y] = [0, 1].map((k) => reach(k, 0))
+  assert(x[0] < -125 && x[1] > 1125 && y[0] < -135 && y[1] > 985, 'saçaklar ' + [x, y])
+  for (const [k, low, high, steep] of [
+    [0, -100, 1100, 0.9],
+    [1, -100, 950, 0.7],
+  ])
+    for (const z of [870, 920, 970]) {
+      const inward = (z - 640) / steep,
+        now = reach(k, z)
+      assert(Math.abs(now[0] - low - inward) < 25, 'eğim ' + [k, z, now])
+      assert(Math.abs(high - inward - now[1]) < 25, 'eğim ' + [k, z, now])
+    }
+  // One window in each slope, in the middle of its room or of the stairs.
+  const windows = new Set(
+    pieces(roof.get('Cam')).map(({ mid }) =>
+      [mid[0], mid[1]].map((v) => Math.round(v / 20) * 20).join(),
+    ),
+  )
+  assert.equal(windows.size, 4, [...windows].join(' '))
+  // On the way from the last step to both doors nothing stands out of the walls.
+  for (const box of [
+    [
+      [360, 590],
+      [398, 540],
+      [616, 845],
+    ],
+    [
+      [360, 440],
+      [540, 612],
+      [616, 845],
+    ],
+  ])
+    assert.deepEqual(reaching(nodes, box), [], 'sahanlık ' + box)
+})
+test('Çalışma odası: kod yazan üç ekran, dizüstü, ışıklı klavye ve kasa, dört hoparlör', () => {
+  const { nodes } = open(input),
+    { parts } = nodes.find(({ name }) => name === 'Çatı | Yazılım çalışma odası'),
+    shine = pieces(parts.get('Renk')),
+    count = ([x0, x1, y0, y1, z0, z1]) =>
+      shine.filter(
+        ({ mid: [x, y, z] }) => x > x0 && x < x1 && y > y0 && y < y1 && z > 612 + z0 && z < 612 + z1,
+      ).length
+  // Letters are pieces of their own: some hundred on every screen.
+  for (const [name, box, least] of [
+    ['sol ekran', [76, 134, 172, 206, 86, 124], 300],
+    ['orta ekran', [135, 195, 174, 177, 86, 124], 900],
+    ['sağ ekran', [196, 254, 172, 206, 86, 124], 200],
+    ['dizüstü', [20, 68, 168, 200, 76, 100], 400],
+    ['klavye', [148, 184, 200, 220, 74, 78], 150],
+    ['kasa', [295, 328, 156, 208, 74, 126], 60],
+  ])
+    assert(count(box) > least, [name, count(box)].join(' '))
+  // Views of the mountains on the right screen and on the laptop.
+  assert.equal(pieces(parts.get('Ekran')).length, 2)
 })
 test('Evin iki merdiveninde her basamağın ön kenarının altında görünen bir LED çizgisi var', () => {
   const { nodes } = open(input)
@@ -453,7 +523,7 @@ test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
     [],
   )
 })
-test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) => {
+test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
   const oldSelf = globalThis.self,
     oldBitmap = globalThis.createImageBitmap
@@ -474,7 +544,14 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
   }
   const gltf = await new GLTFLoader().parseAsync(new Uint8Array(input).buffer, '')
   assert.equal(gltf.animations[0].duration, 195)
-  assert.equal(count, 21)
+  // The two pictures of the old monitor stay in the file, but the new screens are drawn.
+  const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12))),
+    shown = new Set(json.meshes.flatMap(({ primitives }) => primitives.map(({ material }) => material)))
+  assert.deepEqual(
+    json.materials.filter((_, i) => !shown.has(i)).map(({ name }) => name),
+    ['Monitör', 'Yardımcı ekran'],
+  )
+  assert.equal(count, 19)
   let primitives = 0,
     triangles = 0,
     mapCount = 0
@@ -490,8 +567,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 259)
-  assert.equal(triangles, 2145830)
+  assert.equal(primitives, 269)
+  assert.equal(triangles, 2217300)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
@@ -654,6 +731,10 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     ['Ebeveyn banyosu', 4.66, 3.31, 306],
     ['Ortak banyo', 4.66, 3.31, 306],
     ['Üst kat | Koridor ve çamaşır dolabı', 4.66, 3.31, 306],
+    // And that of the attic.
+    ['Çatı | Sahanlık', 7.72, 6.37, 612],
+    ['Çatı | Yazılım çalışma odası', 7.72, 6.37, 612],
+    ['Çatı | Sinema', 7.72, 6.37, 612],
   ]) {
     const root = gltf.scene.children.find((o) => o.userData.name === name)
     let points = 0

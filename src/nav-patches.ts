@@ -119,6 +119,21 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Ebeveyn havluluğu', x: [673, 684], y: [734, 786], z: 306 },
   { name: 'Bornozlar', x: [855, 936], y: [645, 668], z: 306 },
   { name: 'Çamaşır sepeti', at: [965, 669], r: 21, z: 306 },
+  { name: 'Çatı sahanlığının rafı', x: [344, 371], y: [216, 392], z: 612 },
+  { name: 'Çatı sahanlığının tablosu', x: [592, 600], y: [196, 376], z: 612 },
+  { name: 'Çatı sahanlığının bitkisi', at: [566, 580], r: 24, z: 612 },
+  { name: 'Çalışma masası', x: [24, 328], y: [150, 231], z: 612 },
+  { name: 'Çalışma koltuğu', at: [226, 282], r: 34, z: 612 },
+  { name: 'Çalışma odasının rafları', x: [297, 332], y: [246, 414], z: 612 },
+  { name: 'Sunucu dolabı', x: [268, 326], y: [560, 603], z: 612 },
+  { name: 'Plaklar ve hoparlörler', x: [54, 226], y: [716, 760], z: 612 },
+  { name: 'Plak köşesinin armut koltuğu', at: [82, 636], r: 41, z: 612 },
+  { name: 'Sinema hoparlörü, sol', x: [614, 641], y: [170, 207], z: 612 },
+  { name: 'Sinema hoparlörü, sağ', x: [912, 940], y: [170, 207], z: 612 },
+  { name: 'Sinema sehpası', at: [782, 470], r: 44, z: 612 },
+  { name: 'Sinema koltuğu, sol', at: [672, 594], r: 46, z: 612 },
+  { name: 'Sinema koltuğu, arka', at: [782, 652], r: 46, z: 612 },
+  { name: 'Sinema koltuğu, sağ', at: [888, 566], r: 46, z: 612 },
 ]
 // Upstairs the walls between the children's room and the suite of the parents moved. What the old
 // grid knew at the height of that floor is taken out here and laid anew below. Its other end
@@ -128,6 +143,10 @@ export const rebuilt: Patch[] = [
   { name: 'Giyinme odası ve ebeveyn banyosu', x: [661, 1100], y: [395, 950], z: 306 },
   { name: 'Koridorun yeni ucu', x: [639, 661], y: [395, 598], z: 306 },
   { name: 'Ortak banyo', x: [-100, 236], y: [598, 950], z: 306 },
+  // The attic is new up to its stairs, scripts/ev-cati-olcu.mjs has its measures.
+  { name: 'Çatı odaları', x: [-100, 1100], y: [-100, 612], z: 612 },
+  { name: 'Çatı, merdivenin solu', x: [-100, 236], y: [612, 950], z: 612 },
+  { name: 'Çatı, merdivenin sağı', x: [452, 1100], y: [612, 950], z: 612 },
 ]
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
@@ -154,6 +173,18 @@ export const patches: Patch[] = [
   { name: 'Çamaşır bölümünün önü', x: [24, 60], y: [420, 588], z: 306 },
   { name: 'Üst kat holünün zemini', x: [128, 636], y: [420, 516], z: 306, over: true },
   { name: 'Üst kat holünün yolluğu', x: [108, 548], y: [460, 544], z: 307, over: true },
+  // The attic. Under the slopes the floor ends where a tall visitor would have to bend, in the
+  // dormers it runs on up to the seats.
+  { name: 'Çatı sahanlığı', x: [366, 578], y: [152, 592], z: 612 },
+  { name: 'Çatı sahanlığının penceresi', x: [416, 528], y: [68, 152], z: 612 },
+  { name: 'Çatı merdiveninin başı', x: [374, 424], y: [592, 616], z: 612 },
+  { name: 'Çalışma odasının kapısı', x: [308, 368], y: [453, 507], z: 612 },
+  { name: 'Çalışma odası', x: [98, 310], y: [172, 581], z: 612 },
+  { name: 'Çalışma odasının penceresi', x: [40, 98], y: [369, 481], z: 612 },
+  { name: 'Plak köşesi', x: [98, 210], y: [581, 698], z: 612 },
+  { name: 'Sinema odasının kapısı', x: [576, 636], y: [453, 507], z: 612 },
+  { name: 'Sinema odası', x: [634, 902], y: [192, 698], z: 612 },
+  { name: 'Sinema odasının penceresi', x: [902, 968], y: [369, 481], z: 612 },
   // The longer front garden. The wall stands on Y 1720 and only the gates cross it. The path runs
   // straight from the garden gate to the steps. Grass grows where it lay before, with its lamps.
   { name: 'Eski giriş yolu', x: [440, 700], y: [1168, 1440], z: -49, over: true },

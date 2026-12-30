@@ -32,8 +32,8 @@ export const stops: Stop[] = [
   ['Ebeveyn banyosu', 2, 792, 700, 306, 138, -13],
   ['Çamaşır dolabı', 2, 160, 502, 306, -90, -9],
   ['Çatı sahanlığı', 3, 470, 471, 612, 0, -6],
-  ['Çalışma odası', 3, 70, 420, 612, 34, -11],
-  ['Sinema odası', 3, 794, 521, 612, 11, -6],
+  ['Çalışma odası', 3, 112, 384, 612, 22, -10],
+  ['Sinema odası', 3, 782, 561, 612, 0, -6],
 ]
 // The opening view in the living room. Also the safe place to return to.
 export const home = [560, 560, 0, 38, -8] as const
@@ -63,7 +63,7 @@ export function room(x: number, y: number, z: number): [number, string] {
     if (z < 310 && x >= 450 && x < 667) return [1, 'Merdiven']
     if (z >= 310 && x >= 235 && x < 452) return [2, 'Merdiven']
   }
-  if (z > 475) return [3, x < 370 ? 'Çalışma odası' : x > 605 ? 'Sinema odası' : 'Çatı sahanlığı']
+  if (z > 475) return [3, x < 338 ? 'Çalışma odası' : x > 606 ? 'Sinema odası' : 'Çatı sahanlığı']
   if (z > 220) {
     if (x < 268 && y < 390) return [2, 'Çocuk odası']
     // The bed of the parents stands in a recess beside their dressing room.
