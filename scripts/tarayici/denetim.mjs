@@ -343,7 +343,7 @@ const groups = {
     }
     const failed = async (p, name, text) => {
       ok(
-        await p.until(() => !document.getElementById('retry').hidden),
+        await p.until(() => document.getElementById('retry')?.hidden === false),
         name + ': yeniden deneme çıkmadı',
       )
       const [msg, focus, actions] = await p.eval(() => [
