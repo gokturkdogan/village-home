@@ -109,13 +109,14 @@ function profile(axis, at, [from, to]) {
   return [...new Set(knots)].sort((a, b) => a - b).map((s) => [s, lining(...place(s))])
 }
 // A wall at `at`, across x (axis 0) or y (axis 1), that faces `way`. Openings are [s0, s1, high].
+// `kit.cell` splits walls and ceilings of a room finer than usual, for light that falls off quickly.
 function wall(kit, look, axis, at, span, way, { gaps = [], from = FLOOR, material = 'Sıva' } = {}) {
   const line = profile(axis, at, span),
     put = ([s, z]) => (axis ? [s, at, z] : [at, s, z]),
     n = [0, 0, 0]
   n[axis] = way
   sheet(kit, material, [[span[1], from], [span[0], from], ...line].map(put), n, look, {
-    cell: 24,
+    cell: kit.cell ?? 24,
     holes: gaps.map(([a, b, high = 1e3]) => [
       [a, from - 1],
       [b, from - 1],
@@ -165,8 +166,14 @@ function roof(kit, room, { wood, plaster, wide = 13, seed = 1 }, dormers = []) {
       unit(n),
       side ? wood : plaster,
       side
-        ? { holes, cell: 44, planks: { along, wide, gap: 0.5, tone: 0.18 }, seed, gloss: 0.005 }
-        : { cell: 32 },
+        ? {
+            holes,
+            cell: 2 * (kit.cell ?? 22),
+            planks: { along, wide, gap: 0.5, tone: 0.18 },
+            seed,
+            gloss: 0.005,
+          }
+        : { cell: kit.cell ?? 32 },
     )
     // What the gaps between the boards show.
     if (side)
@@ -198,7 +205,7 @@ function dormer(kit, one, { wall: tint, wood, seed = 1 }, deep) {
         [...low, [inner, cheek], [ends(half), cheek]].map(([d, z]) => [way * half, d, z]),
         [-way, 0, 0],
         tint,
-        { cell: 20 },
+        { cell: kit.cell ?? 20 },
       )
       const own = [
         [way * half, inner, cheek],
@@ -242,7 +249,7 @@ function dormer(kit, one, { wall: tint, wood, seed = 1 }, deep) {
       ].map(([o, h]) => [o, inner, h]),
       [0, 1, 0],
       tint,
-      { cell: 20, holes: [pane] },
+      { cell: kit.cell ?? 20, holes: [pane] },
     )
     // An oak frame around the window and a board below it.
     pane.forEach((p, n) => {
@@ -259,8 +266,9 @@ function dormer(kit, one, { wall: tint, wood, seed = 1 }, deep) {
     })
   })
 }
-// A line of light where the slopes end, around the flat ceiling of a room.
-export function cove(kit, lamps, { x, y }, { tone, tint = SHINE, power = 0.12 }) {
+// A line of light where the slopes end, around the flat ceiling of a room. `tint` may give a colour
+// for each place, then `tone` turns it into the light of the lamps. They stand `step` apart.
+export function cove(kit, lamps, { x, y }, { tone, tint = SHINE, power = 0.12, step = 60 }) {
   const X = [Math.max(x[0], a0), Math.min(x[1], a1)],
     Y = [Math.max(y[0], b0), Math.min(y[1], b1)]
   for (const [u, v] of [
@@ -284,23 +292,26 @@ export function cove(kit, lamps, { x, y }, { tone, tint = SHINE, power = 0.12 })
     const level = u[0] === v[0],
       long = level ? v[1] - u[1] : v[0] - u[0],
       // Where a wall ends the ceiling the line lies right beside it.
-      at = level ? (u[0] === X[0] ? 1.4 : -1.4) : u[1] === Y[0] ? 1.4 : -1.4
-    kit.box(
-      'Renk',
-      level ? [u[0] + at - 1.1, u[0] + at + 1.1] : [u[0] + 0.3, v[0] - 0.3],
-      level ? [u[1] + 0.3, v[1] - 0.3] : [u[1] + at - 1.1, u[1] + at + 1.1],
-      [FLAT - 0.9, FLAT - 0.1],
-      tint,
-      { gloss: -1, shade: false, cell: 400 },
-    )
-    const count = Math.max(1, Math.round(long / 60))
+      at = level ? (u[0] === X[0] ? 1.4 : -1.4) : u[1] === Y[0] ? 1.4 : -1.4,
+      count = Math.max(1, Math.round(long / step)),
+      many = typeof tint === 'function'
+    // In one colour the line is one piece.
+    for (let k = 0; k < (many ? count : 1); k++) {
+      const [a, b] = many ? [k, k + 1].map((n) => (n / count) * long) : [0, long],
+        run = (from) => [from + Math.max(a, 0.3), from + Math.min(b, long - 0.3)]
+      kit.box(
+        'Renk',
+        level ? [u[0] + at - 1.1, u[0] + at + 1.1] : run(u[0]),
+        level ? run(u[1]) : [u[1] + at - 1.1, u[1] + at + 1.1],
+        [FLAT - 0.9, FLAT - 0.1],
+        many ? tint(level ? [u[0], u[1] + (a + b) / 2] : [u[0] + (a + b) / 2, u[1]]) : tint,
+        { gloss: -1, shade: false, cell: 400 },
+      )
+    }
     for (let k = 0; k < count; k++) {
-      const s = ((k + 0.5) / count) * long
-      lamps.push({
-        at: [u[0] + (level ? at * 4 : s), u[1] + (level ? s : at * 4), FLAT - 5],
-        tone,
-        power,
-      })
+      const s = ((k + 0.5) / count) * long,
+        place = [u[0] + (level ? at * 4 : s), u[1] + (level ? s : at * 4), FLAT - 5]
+      lamps.push({ at: place, tone: many ? tone(tint(place)) : tone, power })
     }
   }
 }

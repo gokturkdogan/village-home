@@ -540,54 +540,6 @@ function rack(kit, lamps) {
   })
 }
 
-// A tall speaker with three cones.
-export function tall(kit, [x, y], lamps) {
-  kit.at([x, y, 0], UP, () => {
-    kit.box('Renk', [-13, 13], [-16, 16], [0, 2], MATT, slim)
-    kit.box('Renk', [-11, 11], [-15, 14], [2, 98], COAL, { ...slim, soft: 1.2, cell: 16 })
-    wood(kit, [-11.3, -10.9], [-14, 13], [3, 97], WALNUT, { grain: 'z', soft: 0 })
-    wood(kit, [10.9, 11.3], [-14, 13], [3, 97], WALNUT, { grain: 'z', soft: 0 })
-    solid(kit, [-11, 11], [-15, 14], [0, 98])
-    for (const [z, r] of [
-      [28, 8.6],
-      [50, 8.6],
-      [70, 6.4],
-      [87, 3.4],
-    ])
-      kit.at([0, 14, z], OUT, () =>
-        kit.lathe(
-          'Renk',
-          [
-            [r + 1, 0],
-            [r + 1, 0.6],
-            [r, 0.8],
-            [r, 0.8],
-            [r * 0.86, 1.1],
-            [r * 0.78, 0.6],
-            [r * 0.78, 0.6],
-            [r * 0.3, 0.15],
-            [r * 0.3, 0.15],
-            [r * 0.2, 0.7],
-            [0, 0.9],
-          ],
-          (a) => (a < 3 ? SILVER : a < 6 ? [6, 6, 7] : a < 8 ? paint(214, 170, 84) : [12, 12, 14]),
-          { around: 28, gloss: 0.07 },
-        ),
-      )
-    glowing(
-      kit,
-      [
-        [-10, 14.1, 4],
-        [10, 14.1, 4],
-      ],
-      0.8,
-      blend,
-      [0, 1, 0],
-      6,
-    )
-    lamps.push({ at: kit.place([0, 19, 5]), tone: tone(VIOLET), power: 0.02 })
-  })
-}
 // A low chest under the slope beside the window seat.
 function chest(kit, lamps) {
   facingWall(kit, 'west', [X0, 326], () => {

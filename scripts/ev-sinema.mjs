@@ -1,117 +1,85 @@
-// The cinema right of the stairs. Screen, projector, bean bags, posters and lamps are the old ones,
-// a little smaller and closer together below the new slopes. New are the tall speakers, the carpet
-// and the light behind the screen. Sizes are plan centimetres.
+// The cinema right of the stairs: where everything stands. The screen hangs on the garden side, two
+// bean bags look at it, the sound comes from all around and the snack bar fills the dormer below its
+// window. What stands here is drawn in the files beside this one, scripts/ev-sinema-*.mjs. Walls and
+// ceiling are in scripts/ev-cati-kabuk.mjs. Sizes are plan centimetres.
 import { paint } from './avlu-sekil.mjs'
-import { CINEMA, FLOOR } from './ev-cati-olcu.mjs'
-import { wash } from './ev-cati-esya.mjs'
-import { tall } from './ev-calisma.mjs'
-import { PINK, VIOLET, tone } from './ev-calisma-masa.mjs'
-import { facingWall } from './ev-ebeveyn-ortak.mjs'
-import { put, take } from './ev-esya.mjs'
+import { CINEMA, FLAT, FLOOR } from './ev-cati-olcu.mjs'
+import { facingWall, UP } from './ev-ebeveyn-ortak.mjs'
+import { buffet } from './ev-sinema-bufe.mjs'
+import { glow, sconce, skirting, stars } from './ev-sinema-led.mjs'
+import { stand } from './ev-sinema-oyun.mjs'
+import { AWAY, RISE, beam, projector, rack, screen } from './ev-sinema-perde.mjs'
+import { beanBag, table } from './ev-sinema-puf.mjs'
+import { bass, hung, overhead, stood, tower } from './ev-sinema-ses.mjs'
 
-const BLUE = paint(60, 160, 255),
-  [X0, X1] = CINEMA.x,
+const [X0, X1] = CINEMA.x,
   [Y0, Y1] = CINEMA.y,
+  HIGH = FLAT - FLOOR,
   // The middle of the screen. Right of it the roof comes down.
-  MID = 768,
-  SIZE = 0.8
+  MID = 774,
+  // The projector and the round speakers in the flat part of the ceiling.
+  BEAMER = [MID, 486, 246],
+  ABOVE = [
+    [648, 322],
+    [764, 322],
+    [648, 536],
+    [764, 548],
+  ]
 
-export function furnish(kit, cloth, lamps, made, { cinema: old }) {
-  // What stays behind: a tall board beside the posters that had covered a seam of the old wall,
-  // and the old lines of light, which did not close around the screen.
-  const gone = (_, { low, high }) =>
-      (high[0] < 640 && high[2] - low[2] > 160) ||
-      (high[1] < 92 && high[2] - low[2] < 34 && low[0] < 690 && high[2] > 616),
-    at = (box, from, to, options) => put(made, take(old, box, from, gone), to, options)
-  // The screen with its frame and the picture on it, light all around: pink left, blue right.
-  at([676, 1020, 74, 90, 612, 805], [848, 76, 612], [MID, Y0 + 0.6, FLOOR + 14], {
-    size: [SIZE, 1, SIZE],
+export function furnish(kit, cloth, lamps) {
+  facingWall(kit, 'rear', [MID, Y0], () => {
+    screen(kit, lamps, glow)
+    rack(kit, lamps, glow)
   })
-  facingWall(kit, 'rear', [0, Y0], () => {
-    const [w, z0, z1] = [138, 15, 168]
-    for (const [way, tint] of [
-      [-1, PINK],
-      [1, BLUE],
-    ]) {
-      const x = (a, b) => [MID + way * a, MID + way * b].sort((p, q) => p - q),
-        line = { gloss: -1, shade: false, cell: 400 }
-      for (const z of [z0, z1]) kit.box('Renk', x(0, w), [2, 3.6], [z - 0.8, z + 0.8], tint, line)
-      kit.box('Renk', x(w - 1.6, w), [2, 3.6], [z0, z1], tint, line)
-      for (const [a, y, z, power] of [
-        [w + 6, 12, 60, 0.16],
-        [w + 6, 12, 120, 0.12],
-        [40, 14, 176, 0.1],
-        [100, 14, 176, 0.1],
-        [100, 24, 8, 0.12],
-        [50, 24, 8, 0.12],
-        [95, 90, 40, 0.3],
-        [80, 200, 70, 0.3],
-      ])
-        lamps.push({ at: kit.place([MID + way * a, y, z]), tone: tone(tint), power })
-    }
-  })
-  for (const x of [X0 + 16, MID + 158]) tall(kit, [x, Y0 + 20], lamps)
-  // Bean bags in two rows, the table with popcorn between them.
-  for (const [mid, to, turn] of [
-    [[679, 562], [672, 594], -8],
-    [[848, 640], [782, 652], 0],
-    [[1014, 562], [888, 566], 6],
+  // Towers beside the screen, clear of the picture from every seat. The others go around the room.
+  tower(kit, [MID - 144, Y0 + 18])
+  tower(kit, [MID + 144, Y0 + 18])
+  bass(kit, [X1 - 24, 288], 92)
+  bass(kit, [X0 + 28, Y1 - 28], -142)
+  facingWall(kit, 'west', [X0, 606], () => hung(kit, 104))
+  stood(kit, [950, 582], 96, 84)
+  for (const [x, turn] of [
+    [664, 14],
+    [886, -14],
   ])
-    at(
-      [mid[0] - 40, mid[0] + 40, mid[1] - 40, mid[1] + 40, 610, 700],
-      [...mid, FLOOR],
-      [...to, FLOOR],
-      { turn, size: 0.88 },
-    )
-  at([800, 895, 420, 515, 611, 720], [847, 468, FLOOR], [782, 470, FLOOR], { size: 0.94 })
-  // The projector hangs from the flat ceiling.
-  at([808, 872, 548, 602, 830, 925], [840, 575, 920], [MID, 512, 926])
-  at([611, 621, 280, 350, 680, 790], [612, 315, 612], [X0, 250, FLOOR], { bright: 1.1 })
-  at([611, 621, 360, 428, 680, 790], [612, 394, 612], [X0, 332, FLOOR], { bright: 1.9 })
-  for (const [from, y] of [
-    [103, 382],
-    [382, 572],
-  ]) {
-    at([612, 630, from - 12, from + 12, 770, 830], [612, from, 612], [X0, y, FLOOR])
-    lamps.push({ at: [X0 + 12, y, FLOOR + 183], tone: [1, 0.74, 0.5], power: 0.1 })
-  }
-  // The sideboard stands in the dormer now, below its window.
-  at([1036, 1090, 345, 586, 611, 710], [1086, 465.5, 612], [1040.4, 425, FLOOR], {
-    size: [0.96, 0.78, 0.94],
+    facingWall(kit, 'front', [x, Y1], () => hung(kit, 108, turn))
+  for (const at of ABOVE) overhead(kit, at, HIGH)
+  stand(kit, lamps, [956, 201], 10)
+
+  // `y` of the projector points at the screen, like that of the bags.
+  kit.turn(BEAMER, 180, () => {
+    projector(kit, lamps, HIGH - BEAMER[2])
+    beam(kit, [0, BEAMER[1] - Y0 - AWAY - 2, RISE - BEAMER[2]])
   })
-  wash(kit, lamps, [1000, 340, 8], [1000, 510, 8], 3, 0.05, () => VIOLET)
+  beanBag(cloth, [726, 552], 176, 1)
+  beanBag(cloth, [854, 552], 187, 2.6)
+  table(kit, [96, 56, 28], [790, 520])
   cloth.box('Döşemelik', [X0 + 14, 936], [246, Y1 - 6], [0.05, 1.3], paint(74, 58, 92), {
-    cell: 26,
+    cell: 9,
     shade: false,
     skip: '-z',
     scale: 0.03,
   })
   cloth.box('Döşemelik', [X0 + 18, 932], [250, Y1 - 10], [1.3, 1.36], paint(88, 70, 108), {
-    cell: 26,
+    cell: 9,
     shade: false,
     skip: '-z',
     scale: 0.03,
   })
-  // Light along the foot of both side walls.
-  for (const [x, tint] of [
-    [X0 + 1.6, PINK],
-    [X1 - 1.6, VIOLET],
+  facingWall(kit, 'east', [1041, 331], () => buffet(kit, lamps))
+
+  for (const y of [382, 562]) sconce(kit, lamps, y, 183)
+  skirting(kit, lamps, [
+    ['west', 276, 424],
+    ['west', 536, Y1 - 1],
+    ['front', X0 + 1, X1 - 1],
+    ['east', 228, 328],
+    ['east', 522, Y1 - 1],
   ])
-    for (const [a, b] of x < 700
-      ? [
-          [246, 424],
-          [536, Y1 - 4],
-        ]
-      : [
-          [Y0 + 50, 328],
-          [522, Y1 - 4],
-        ]) {
-      kit.box('Renk', [x - 0.5, x + 0.5], [a, b], [5.2, 6.2], tint, {
-        gloss: -1,
-        shade: false,
-        cell: 200,
-      })
-      const off = x < 700 ? 6 : -6
-      wash(kit, lamps, [x + off, a, 9], [x + off, b, 9], Math.round((b - a) / 60), 0.045, () => tint)
-    }
+  kit.at([0, 0, 0], UP, () =>
+    stars(kit, [X0 + 6, 796], [289, 561], HIGH - 0.12, [
+      ...ABOVE.map(([x, y]) => [x, y, 13]),
+      [BEAMER[0], BEAMER[1], 14],
+    ]),
+  )
 }

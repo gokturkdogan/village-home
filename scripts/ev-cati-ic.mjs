@@ -7,7 +7,8 @@ import * as shell from './ev-cati-kabuk.mjs'
 import { furnish as hall } from './ev-cati-sahanlik.mjs'
 import { furnish as study } from './ev-calisma.mjs'
 import { furnish as cinema } from './ev-sinema.mjs'
-import { VIOLET, tone } from './ev-calisma-masa.mjs'
+import { tint } from './ev-sinema-led.mjs'
+import { tone } from './ev-calisma-masa.mjs'
 import { relight } from './ev-ic.mjs'
 import { Rooms, WARM, bake } from './ev-isik.mjs'
 import { Parts, blank, carry, pieces } from './ev-parca.mjs'
@@ -22,7 +23,7 @@ function clear(nodes) {
   if (old.length !== 3 || !lamps.i.length) throw new Error('Eski çatı bulunamadı')
   for (const node of old) nodes.splice(nodes.indexOf(node), 1)
   const named = (end) => old.find(({ name }) => name.endsWith(end))
-  return { lamps, study: named('çalışma odası'), cinema: named('Sinema') }
+  return { lamps, study: named('çalışma odası') }
 }
 const inside =
   (...boxes) =>
@@ -30,7 +31,7 @@ const inside =
     n[2] > 0.9 && z > FLOOR && boxes.some((b) => x > b.x[0] && x < b.x[1] && y > b.y[0] && y < b.y[1])
 
 export function attic(nodes) {
-  const { lamps, study: before, cinema: seats } = clear(nodes),
+  const { lamps, study: before } = clear(nodes),
     rooms = [
       {
         floor: [LANDING],
@@ -77,9 +78,12 @@ export function attic(nodes) {
       {
         floor: [CINEMA, { x: [982, 1041], y: [330, 520] }],
         soft: 0.3,
+        // Its light runs along lines, so walls, carpet and bean bags are measured closely.
+        fine: true,
         draw(kit, lamps) {
+          kit.cell = 11
           shell.cinema(kit, shell.LOOKS.cinema)
-          shell.cove(kit, lamps, CINEMA, { tone: tone(VIOLET), tint: VIOLET, power: 0.1 })
+          shell.cove(kit, lamps, CINEMA, { tone, tint, power: 0.036, step: 20 })
         },
         furnish: cinema,
         name: 'Çatı | Sinema',
@@ -90,7 +94,7 @@ export function attic(nodes) {
       room.draw(kit, lamps)
       const goods = [new Kit(), new Kit()],
         made = new Parts()
-      shell.above(goods, (kits) => room.furnish(...kits, lamps, made, { study: before, cinema: seats }))
+      shell.above(goods, (kits) => room.furnish(...kits, lamps, made, { study: before }))
       return { ...room, kit, goods, lamps, made }
     }),
     solids = rooms.flatMap(({ kit, goods }) => [kit, ...goods].flatMap(({ solids }) => solids)),
@@ -108,10 +112,10 @@ export function attic(nodes) {
     [...LANDING.y, ...STUDY.y, STUDY.corner.y[1], ...CINEMA.y, 330, 520],
     [],
   ]
-  for (const { name, kit, goods, lamps, made, soft, floor } of rooms) {
+  for (const { name, kit, goods, lamps, made, soft, fine, floor } of rooms) {
     const light = new Rooms(solids, lamps, 32, soft)
     body.join(bake(kit, light))
-    for (const kit of goods) made.join(bake(kit, light, { small: true }))
+    for (const one of goods) made.join(bake(one, light, { small: !fine || one !== goods[1] }))
     nodes.push({ name, origin: undefined, parts: made.parts })
     upper.parts.set(
       'Meşe döşeme',

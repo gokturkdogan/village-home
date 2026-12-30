@@ -12,6 +12,7 @@ import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
 import { widen } from '../scripts/ev-genis.mjs'
+import { Shadows } from '../scripts/avlu-isik.mjs'
 import { tiles } from '../scripts/ev-cati-olcu.mjs'
 import { GLASS } from '../scripts/ev-ebeveyn.mjs'
 import { PANE, TOP } from '../scripts/ev-merdiven-cam.mjs'
@@ -26,7 +27,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'eba6eddc355dd4e1d2bc57290a295c95b4502ee5caeb731a71bd678ee9e7135e')
+  assert.equal(lock.model.sha256, '68c98465b210132ee97fd79ff2cc4074c07cb7533524d8ab66ba2d7e63e005cd')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -381,6 +382,121 @@ test('Çalışma odası: üç büyük ekran, büyük kasa, tuz lambası ve duvar
   const clear = pieces(parts.get('Cam')).filter(({ mid: [, y] }) => y > 655)
   assert.equal(clear.length, 17 + 10, 'on yedi şişe, on bardak')
 })
+test('Sinema odası: iki puf, perdeyi kapatmayan hoparlörler, PS5 standı, camın altında mısır makinesi ve dolu buzdolabı, tablo yok', () => {
+  const { nodes } = open(input),
+    { parts } = nodes.find(({ name }) => name === 'Çatı | Sinema'),
+    found = new Map([...parts].map(([material, part]) => [material, pieces(part)])),
+    // Pieces whose middle lies in a box, with z from the floor of the room.
+    within = (material, [x0, x1, y0, y1, z0, z1]) =>
+      found
+        .get(material)
+        .filter(
+          ({ mid: [x, y, z] }) => x > x0 && x < x1 && y > y0 && y < y1 && z > 612 + z0 && z < 612 + z1,
+        )
+  // No print hangs on a wall.
+  assert(!parts.has('Poster'), 'afiş')
+  // Two bean bags as large as an armchair, and nothing else to sit on.
+  const bags = found.get('Döşemelik').filter(({ low, high }) => high[2] - low[2] > 40)
+  assert.deepEqual(bags.map(({ mid }) => Math.round(mid[0] / 20) * 20).sort(), [720, 860], 'puflar')
+  for (const { low, high } of bags)
+    assert(high[0] - low[0] > 80 && high[1] - low[1] > 85 && high[2] - low[2] > 75, 'puf boyu')
+  // The picture keeps its shape, and from every place where one stands or sits all of it is free.
+  const [picture] = found.get('Perde'),
+    [w, h] = [0, 2].map((k) => picture.high[k] - picture.low[k])
+  assert.equal(found.get('Perde').length, 1)
+  assert(Math.abs(w / h - 960 / 508) < 0.01, 'perde oranı ' + w / h)
+  const points = []
+  for (const [material, { p, i }] of parts)
+    if (!['Cam', 'Perde'].includes(material))
+      for (const v of i) points.push(...p.slice(v * 3, v * 3 + 3))
+  const rays = new Shadows(
+    Array.from({ length: points.length / 3 }, (_, k) => points.slice(k * 3, k * 3 + 3)),
+  )
+  for (const eye of [
+    [726, 540, 715],
+    [854, 540, 715],
+    [786, 692, 765],
+    [646, 640, 765],
+    [890, 640, 765],
+    [646, 320, 765],
+    [890, 340, 765],
+  ])
+    for (let a = 0; a <= 8; a++)
+      for (let b = 0; b <= 4; b++) {
+        const to = [
+            picture.low[0] + 1 + ((w - 2) * a) / 8,
+            picture.low[1] + 0.2,
+            picture.low[2] + 1 + ((h - 2) * b) / 4,
+          ],
+          way = to.map((v, k) => v - eye[k]),
+          far = Math.hypot(...way)
+        assert(
+          rays.hit(...eye, ...way.map((v) => v / far), far - 2.5, true) >= far - 2.5,
+          'perdenin önü kapalı ' + [eye, to.map(Math.round)],
+        )
+      }
+  // Sound from all around: spun cones of copper in front, at the sides, behind and overhead.
+  for (const [name, box, least] of [
+    ['sol kule', [614, 646, 174, 210, 0, 110], 30],
+    ['sağ kule', [902, 934, 174, 210, 0, 110], 30],
+    ['orta hoparlör', [744, 804, 170, 210, 8, 31], 20],
+    ['sağ bas', [930, 982, 262, 314, 0, 46], 10],
+    ['sol bas', [612, 668, 664, 720, 0, 46], 10],
+    ['sol yan', [612, 634, 590, 622, 100, 136], 10],
+    ['sağ yan', [934, 966, 566, 598, 80, 114], 10],
+    ['arka, sol', [650, 680, 696, 720, 104, 138], 10],
+    ['arka, sağ', [870, 902, 696, 720, 104, 138], 10],
+    ['tavan', [630, 780, 300, 560, 271, 272], 400],
+  ])
+    assert(within('Renk', box).length > least, name + ' ' + within('Renk', box).length)
+  // The console stands upright between its white wings, higher than wide, right of the screen.
+  const wings = within('Renk', [930, 980, 176, 226, 61, 104]).filter(
+    ({ low, high }) => high[2] - low[2] > 38,
+  )
+  assert.equal(wings.length, 2, 'PS5 kanatları')
+  // The snack bar in the dormer: popcorn behind glass, bottles and cans in the lit fridge.
+  assert(within('Renk', [990, 1042, 332, 368, 84, 100]).length > 300, 'patlamış mısır')
+  assert(within('Renk', [990, 1036, 397, 452, 20, 72]).length > 90, 'içecekler')
+  // The four panes of the machine are one piece, the door of the fridge has a sheet of its own.
+  assert(within('Cam', [990, 1042, 332, 368, 84, 112]).length >= 1, 'makinenin camı')
+  assert(within('Cam', [988, 1000, 390, 460, 20, 70]).length >= 1, 'dolabın camı')
+  assert.deepEqual(
+    reaching(
+      nodes.filter(({ name }) => name === 'Çatı | Sinema'),
+      [
+        [990, 1040],
+        [368, 482],
+        [703, 764],
+      ],
+    ),
+    [],
+    'pencerenin önü',
+  )
+  // From the door one walks to the seats, to the screen and to the snack bar.
+  const { grid } = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer))),
+    walk = new Walk(grid),
+    seen = new Set(),
+    open4 = [[640, 480]]
+  while (open4.length) {
+    const [x, y] = open4.pop(),
+      key = x + ',' + y
+    if (seen.has(key) || x < 612 || walk.ground(x, y, 612) !== 612) continue
+    seen.add(key)
+    for (const [a, b] of [
+      [4, 0],
+      [-4, 0],
+      [0, 4],
+      [0, -4],
+    ])
+      open4.push([x + a, y + b])
+  }
+  for (const at of [
+    [784, 692],
+    [776, 240],
+    [960, 424],
+  ])
+    assert(seen.has(at.join()), 'sinemada ulaşılamayan yer ' + at)
+})
 test('Evin iki merdiveninde her basamağın ön kenarının altında görünen bir LED çizgisi var', () => {
   const { nodes } = open(input)
   assert.equal(lines.length, 36)
@@ -627,8 +743,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 269)
-  assert.equal(triangles, 2238487)
+  assert.equal(primitives, 270)
+  assert.equal(triangles, 2372810)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

@@ -127,12 +127,13 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Çalışma koltuğu', at: [222, 284], r: 34, z: 612 },
   { name: 'Sunucu dolabı', x: [268, 326], y: [560, 603], z: 612 },
   { name: 'Bar', x: [18, 232], y: [658, 760], z: 612 },
-  { name: 'Sinema hoparlörü, sol', x: [614, 641], y: [170, 207], z: 612 },
-  { name: 'Sinema hoparlörü, sağ', x: [912, 940], y: [170, 207], z: 612 },
-  { name: 'Sinema sehpası', at: [782, 470], r: 44, z: 612 },
-  { name: 'Sinema koltuğu, sol', at: [672, 594], r: 46, z: 612 },
-  { name: 'Sinema koltuğu, arka', at: [782, 652], r: 46, z: 612 },
-  { name: 'Sinema koltuğu, sağ', at: [888, 566], r: 46, z: 612 },
+  { name: 'Sinema kuleleri ve ses dolabı', x: [612, 934], y: [170, 208], z: 612 },
+  { name: 'PS5 standı', x: [932, 982], y: [178, 222], z: 612 },
+  { name: 'Sinema bas hoparlörü, sağ', x: [936, 982], y: [266, 310], z: 612 },
+  { name: 'Sinema bas hoparlörü, sol', at: [640, 692], r: 28, z: 612 },
+  { name: 'Sinema sehpası', at: [790, 520], r: 20, z: 612 },
+  { name: 'Sinema pufu, sol', at: [726, 552], r: 45, z: 612 },
+  { name: 'Sinema pufu, sağ', at: [854, 552], r: 45, z: 612 },
 ]
 // Upstairs the walls between the children's room and the suite of the parents moved. What the old
 // grid knew at the height of that floor is taken out here and laid anew below. Its other end

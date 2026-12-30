@@ -33,7 +33,7 @@ export const stops: Stop[] = [
   ['Çamaşır dolabı', 2, 160, 502, 306, -90, -9],
   ['Çatı sahanlığı', 3, 470, 471, 612, 0, -6],
   ['Çalışma odası', 3, 112, 384, 612, 22, -10],
-  ['Sinema odası', 3, 782, 561, 612, 0, -6],
+  ['Sinema odası', 3, 786, 692, 612, 0, -10],
 ]
 // The opening view in the living room. Also the safe place to return to.
 export const home = [560, 560, 0, 38, -8] as const
