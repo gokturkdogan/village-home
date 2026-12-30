@@ -12,7 +12,7 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `masaustu` | Fare kilidi, altı çıkış yolu, kilit reddi |
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
 | `hibrit` | Fare kilitliyken dokunma |
-| `kapi-*` | Bahçe ve araç kapısı: kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
+| `kapi-*` | Bahçe ve araç kapısı, garaj kepengi: kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
 | `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `yukleme` | 8 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
 | `tur-*` | Beş yürüyüş rotası, dururken çizimin bitmesi |

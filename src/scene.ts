@@ -4,10 +4,12 @@ import {
   Mesh,
   Object3D,
   PerspectiveCamera,
+  Plane,
   Scene,
   ShaderMaterial,
   SphereGeometry,
   TextureLoader,
+  Vector3,
   WebGLRenderer,
   SRGBColorSpace,
 } from 'three'
@@ -16,7 +18,7 @@ import { Gunzip } from 'fflate'
 import lock from '../world.lock.json'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
-import { Gates } from './gates.ts'
+import { Gates, Shutter } from './gates.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
@@ -105,6 +107,15 @@ export function settle(root: Object3D) {
     material.polygonOffsetUnits = 4
   })
 }
+// The shutter winds up in the box over the garage door. What rises past the lower edge of the
+// box, 2.06 m above the ground floor, is not drawn.
+function roll(root: Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    o.material = (o.material as Material).clone()
+    o.material.clippingPlanes = [new Plane(new Vector3(0, -1, 0), 2.06)]
+  })
+}
 
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
@@ -133,17 +144,19 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 1003058) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== 1211570) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
   scene.add(house.scene)
   const leaves = gates.all.flatMap((gate) =>
-    gate.leaves.map(({ node, way }) => {
+    gate.nodes.map((node, i) => {
       const mesh = house.scene.getObjectByName(node)
       if (!mesh) throw new Error('Beklenen ev modeli doğrulanamadı.')
-      return () => (mesh.rotation.y = -way * gate.swing)
+      if (gate instanceof Shutter) roll(mesh)
+      return () => gate.pose(mesh, i)
     }),
   )
+  renderer.localClippingEnabled = true
   const horizon = new Mesh(
     new SphereGeometry(72, 48, 24),
     new ShaderMaterial({

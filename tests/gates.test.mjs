@@ -11,7 +11,7 @@ const setup = (...at) => {
     gates = new Gates()
   p.stops = (x, y, from) => gates.stops(x, y, from)
   p.spawn(...at)
-  return { p, gates, garden: gates.all[0], car: gates.all[1] }
+  return { p, gates, garden: gates.all[0], car: gates.all[1], shutter: gates.all[2] }
 }
 // Uneven frames, including the 80 ms ceiling applied after a stall.
 const stalls = [1 / 60, 0.08, 1 / 60, 1 / 120, 0.08]
@@ -77,6 +77,58 @@ test('Kanat yolda duranı bekler, içinden geçmez', () => {
     }
   }
 })
+test('Garaj kepengi kapalıyken iki yönde durdurur, kalkınca altından geçilir', () => {
+  for (const way of [1, -1])
+    for (const x of [-520, -381, -240]) {
+      const label = [way, x].join(),
+        s = setup(x, way > 0 ? 770 : 960, -44, way > 0 ? 180 : 0, 0),
+        past = () => (s.p.y - 831) * way
+      go(s, 90)
+      assert(past() < -16 && past() > -24, label + ' kapalı ' + past())
+      assert.equal(s.gates.near(s.p), s.shutter, label)
+      s.shutter.toggle(s.p)
+      // It starts to rise at once but there is no room for a head yet.
+      go(s, 30)
+      assert(s.shutter.lift > 20 && past() < -16, label + ' yarı açık ' + past())
+      go(s, 200)
+      assert.equal(s.shutter.lift, s.shutter.goal, label)
+      assert(past() > 60, label + ' açık ' + past())
+      s.shutter.toggle(s.p)
+      go(s, 200, 0)
+      assert.equal(s.shutter.lift, 0, label + ' kapanmadı')
+      s.p.yaw += Math.PI
+      go(s, 200)
+      assert(past() > 16, label + ' geri ' + past())
+    }
+})
+test('Kepenk altında duranın üstüne inmez, çekilince kapanır', () => {
+  for (const y of [816, 831, 846]) {
+    const s = setup(-381, y, -44, 0, 0),
+      { shutter, gates, p } = s
+    shutter.lift = shutter.goal = 238
+    shutter.toggle(p)
+    for (let i = 0; i < 300; i++) gates.update(1 / 60, p)
+    assert(shutter.lift >= 188 && shutter.lift < 238, 'bekleme yüksekliği ' + shutter.lift)
+    assert.equal(gates.update(1 / 60, p), false, 'beklerken çizim sürmez')
+    // It never traps the visitor. Both ways out stay open.
+    go(s, 60)
+    assert(p.y < 790, 'altından çıkılmadı ' + p.y)
+    go(s, 200, 0)
+    assert.equal(shutter.lift, 0)
+  }
+  let seed = 11
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  for (let round = 0; round < 40; round++) {
+    const s = setup(-520 + 280 * random(), random() < 0.5 ? 780 : 890, -44, 360 * random(), 0)
+    for (let i = 0; i < 400; i++) {
+      if (i % 50 === 0) s.shutter.toggle(s.p)
+      s.p.yaw += (random() - 0.5) * 0.6
+      go(s, 1)
+      if (s.shutter.away(s.p.x, s.p.y) < 14)
+        assert(s.shutter.lift >= 188, [round, i, s.p.x, s.p.y, s.shutter.lift].join())
+    }
+  }
+})
 test('Duvar kesintisizdir, bahçeden dışarı yalnız açık kapıdan çıkılır', () => {
   const reach = (open) => {
     const { gates, garden, car } = setup(566, 1260, 0)
@@ -121,6 +173,20 @@ test('Kapı düğmesi yalnız yakında ve kapıya bakarken çıkar', () => {
     [[-396, 1330, 0, 180, 0], 'Araç kapısı'],
     [[-396, 1100, 0, 180, 0], undefined],
     [[475, 462, 0, 180, 0], undefined],
+    // The shutter answers in the garage and on the drive, not in the rooms around them.
+    [[-229, 766, -44, 200, 0], 'Garaj kepengi'],
+    [[-229, 766, -44, 0, 0], undefined],
+    // Straight ahead at one end of a wide opening counts too, not only toward its middle.
+    [[-240, 760, -44, 180, 0], 'Garaj kepengi'],
+    [[-540, 940, -46, 0, 0], 'Garaj kepengi'],
+    [[-590, 1520, -46, 180, 0], 'Araç kapısı'],
+    [[-520, 600, -44, 160, 0], 'Garaj kepengi'],
+    [[-240, 300, -44, 180, 0], undefined],
+    [[-396, 1050, -46, 0, 0], 'Garaj kepengi'],
+    [[-396, 1050, -46, 180, 0], undefined],
+    [[-396, 1230, -46, 0, 0], undefined],
+    [[40, 655, 0, 240, 0], undefined],
+    [[-700, 700, -49, 120, 0], undefined],
   ]) {
     const { p, gates } = setup(...at)
     assert.equal(gates.near(p)?.name, want, at.join())
@@ -170,7 +236,7 @@ test('Araç yolundan serenderin içine, oradan sebze bahçesinin sonuna yürün�
   go(s, 120)
   assert(s.p.x > -1440 && s.p.x < -1420, 'sol duvar ' + s.p.x)
 })
-test('Bahçe eşyalarının ve ağaçların içine hiçbir yönden girilmez', () => {
+test('Garaj ve bahçe eşyalarının, ağaçların içine hiçbir yönden girilmez', () => {
   for (const area of blocks) {
     const [cx, cy] = area.at ?? [(area.x[0] + area.x[1]) / 2, (area.y[0] + area.y[1]) / 2],
       reach = area.at ? area.r : Math.hypot(area.x[1] - cx, area.y[1] - cy)

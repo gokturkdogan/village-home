@@ -98,7 +98,7 @@ async function init() {
   let offer = ''
   function reach() {
     const gate = gates.near(walker),
-      text = gate ? gate.name + (gate.goal ? 'nı kapat' : 'nı aç') : ''
+      text = gate ? gate.object + (gate.goal ? ' kapat' : ' aç') : ''
     if (text === offer) return
     offer = text
     action.hidden = !text

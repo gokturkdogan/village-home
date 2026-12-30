@@ -25,7 +25,7 @@ camera.rotation.set(pitch, -yaw, 0, 'YXZ')
 | Alan | Yürüyüş Z | Yerleşim |
 | --- | ---: | --- |
 | Bahçe | yaklaşık −49 cm | Arka bahçe Y < 0. Kamelya ve ateş çukuru +X tarafında, sauna ve sıcak havuz −X tarafında |
-| Garaj | −44 cm | X < 0. Mavi araç ve atölye, iç bağlantı Y ≈ 655 |
+| Garaj | −44 cm | X < 0. Mavi araç, atölye ve yıkama köşesi, iç bağlantı Y ≈ 655. Penceresi yok |
 | Giriş | 0 cm | X ≈ 0–1000, Y ≈ 0–850. Mutfak, salon, hol, portmanto ve duşsuz WC |
 | Üst kat | 306 cm | Çocuk ve ebeveyn odaları, giyinme, ebeveyn ve ortak banyo, kapalı çamaşır dolabı |
 | Çatı | 612 cm | X < 370 çalışma alanı, X > 605 sinema. Sahanlık ortada |
@@ -69,6 +69,22 @@ Arka bahçe, yan bahçe, odunluk, sebze bahçesi ve ardiye listede yoktur. Bural
 Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, sebzeler `scripts/avlu-bostan.mjs`, serender `scripts/avlu-serender.mjs`, çizim araçları `scripts/avlu-sekil.mjs` içindedir. Yeri değişen eşyanın `src/nav-patches.ts` içindeki `blocks` kaydını da değiştir, `tests/map.test.mjs` yürünen yerde duran eşyayı bulur.
 
 Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
+
+## Garaj
+
+| Parça | Yer (cm) |
+| --- | --- |
+| İç yüzler | X −597…−8, Y 75…838, zemin Z −44, tavan Z 284, kirişler Z 262–278 |
+| Kepenk | X −560…−202, Y 831, açıklığın üstü Z 203. Kutusu Z 203–250, düğmesi (−176, 844) |
+| Araç | BMW 218i Gran Coupe, 452,6 × 180 × 142, ortası X −382, burnu Y 711'de yola bakar. Plaka 53 LAZ 53 |
+| Floresanlar | X −512, −252, −112 boyunca, Y 116–784, kirişlerin arasına gömülü |
+| Atölye | Sağ tezgâh X −81…−8, Y 161–549. Arka tezgâh X −593…−83, Y 76–148. Tabure (−110, 354) |
+| Yıkama köşesi | Sol duvar: süpürgeler Y 206–282, ray Y 300–640, kovalar Y 430–466, hortum Y 706, elektrik süpürgesi (−572, 744), yıkama makinesi (−572, 800) |
+| Kış lastikleri, yangın tüpü | X −176…−34, Y 813–844 ve (−20, 742) |
+
+Özgün garajdan zemin, basamaklar, tavan, kirişler ve kapı dikmeleri durur. Kalanı `scripts/avlu-garaj.mjs` ve yanındaki dosyalar kurar. Malzemeler ışıksızdır, floresan ışığı ve gölgeler `scripts/avlu-isik.mjs` içinde köşe renklerine işlenir. Yeni düğümler: `Garaj düzeni`, `BMW 218i Gran Coupe`, `garaj-kepenk`.
+
+Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçince altından yürünür, altında biri varken bu boyda bekler. Z 206'nın üstünde kalan bölümünü `src/scene.ts` çizmez, çünkü kutunun içine sarılır.
 
 ## Hareket ızgarası
 

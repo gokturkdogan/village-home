@@ -18,8 +18,8 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 | --- | --- |
 | `src/world.ts` | Kat, 23 konum, `room`, `Place` (ekrandaki ad), `Walk` (çarpışma, hareket) |
 | `src/nav-patches.ts` | Yürüyüş ağına yerel düzeltmeler ve ön bahçe uzantısı |
-| `src/gates.ts` | Bahçe ve araç kapısı: açılma, çarpışma, yakınlık |
-| `scripts/avlu.mjs` | Özgün GLB'den yayındaki modeli üretir. Eşyalar `avlu-esya.mjs`, lambalar `avlu-lamba.mjs`, sebzeler `avlu-bostan.mjs`, serender `avlu-serender.mjs`, çizim araçları `avlu-sekil.mjs` |
+| `src/gates.ts` | Bahçe ve araç kapısı, garaj kepengi: açılma, çarpışma, yakınlık |
+| `scripts/avlu.mjs` | Özgün GLB'den yayındaki modeli üretir. Eşyalar `avlu-esya.mjs`, lambalar `avlu-lamba.mjs`, sebzeler `avlu-bostan.mjs`, serender `avlu-serender.mjs`, çizim araçları `avlu-sekil.mjs`. Garaj `avlu-garaj.mjs`, atölye `avlu-atolye.mjs`, yıkama köşesi `avlu-yikama.mjs`, araç `avlu-araba.mjs`, bunların çizimi ve ışığı `avlu-kati.mjs`, `avlu-isik.mjs` |
 | `src/scene.ts` | İndirme, SHA, GLTF, ufuk, çözünürlük, çizim |
 | `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
 | `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |

@@ -73,6 +73,79 @@ async function gateWalk({ ok }, i, x, name) {
   ok((await p.eval(gateState, i)).text === '', 'uzakta düğme açık')
   return p
 }
+// The garage shutter from inside: it holds while closed, E raises it, W walks out below it.
+async function shutterWalk({ ok, note }) {
+  const p = await browser.page()
+  const look = () =>
+    p.eval(() => {
+      const { lift, goal } = window.ev.gates.all[2],
+        node = window.ev.scene.getObjectByName('garaj-kepenk'),
+        act = document.getElementById('act')
+      return {
+        lift,
+        goal,
+        height: Math.round(node.position.y * 100),
+        text: act.checkVisibility() ? act.innerText.replace(/\s+/g, ' ').trim() : '',
+      }
+    })
+  const settled = () =>
+    p.until(
+      () => {
+        const g = window.ev.gates.all[2]
+        return g.lift === g.goal
+      },
+      [],
+      6000,
+    )
+  const stand = (...at) =>
+    p.eval(
+      (...v) => {
+        window.ev.walker.spawn(...v)
+        window.dispatchEvent(new Event('resize'))
+      },
+      ...at,
+    )
+  await p.click('#start')
+  await stand(-240, 770, -44, 180, -2)
+  await wait(150)
+  let g = await look()
+  ok(g.text === 'E Garaj kepengini aç' && !g.lift, 'içeride: ' + JSON.stringify(g))
+  if (photo) await p.photo('kepenk-kapali')
+  await p.key('down', 'KeyW')
+  await wait(500)
+  ok((await p.state()).y < 816, 'kapalıyken geçildi')
+  const start = Date.now()
+  await p.press('KeyE')
+  ok(await p.until(() => window.ev.walker.y > 900, [], 8000), 'açıkken geçilmedi')
+  note('açılıp geçme ' + ((Date.now() - start) / 1000).toFixed(1) + ' sn')
+  await p.key('up', 'KeyW')
+  ok(await settled(), 'açılmadı')
+  await stand(-396, 1080, -46, 0, 0)
+  await wait(150)
+  g = await look()
+  ok(g.text === 'E Garaj kepengini kapat' && g.height === 238, 'dışarıda: ' + JSON.stringify(g))
+  if (photo) await p.photo('kepenk-acik')
+  // Someone below it keeps it up. Stepping away lets it come down.
+  await stand(-396, 831, -44, 0, 0)
+  await p.press('KeyE')
+  await wait(1200)
+  g = await look()
+  ok(g.lift === 188 && g.height === 188, 'altında biri varken: ' + JSON.stringify(g))
+  await stand(-396, 1080, -46, 0, 0)
+  await p.eval(() => window.ev.gates.all[2].toggle())
+  await wait(50)
+  await p.press('KeyE')
+  ok(await settled(), 'kapanmadı')
+  g = await look()
+  ok(g.lift === 0 && g.height === 0, 'kapanış: ' + JSON.stringify(g))
+  if (photo) await p.photo('kepenk-disaridan')
+  await wait(300)
+  const count = () => p.eval(() => window.ev.renderer.info.render.frame),
+    before = await count()
+  await wait(250)
+  ok((await count()) === before, 'kapandıktan sonra çizim sürüyor')
+  return p
+}
 
 // ok(condition, what was measured) and note(short fact for the summary line)
 const groups = {
@@ -276,6 +349,7 @@ const groups = {
   },
   'kapi-bahce': (t) => gateWalk(t, 0, 568, 'Bahçe kapısını'),
   'kapi-arac': (t) => gateWalk(t, 1, -396, 'Araç kapısını'),
+  'kapi-garaj': shutterWalk,
   // A second finger opens the gate while the left thumb keeps walking.
   async 'kapi-telefon'({ ok }) {
     const p = await browser.page(phone)
@@ -392,8 +466,8 @@ const groups = {
         await see('konum')
         await p.eval(pick, 'Garaj ve atölye')
         await see('oyun')
-        await p.eval(() => window.ev.walker.spawn(-396, 1500, 0, 180, 0))
-        // The open gate has the longest label.
+        await p.eval(() => window.ev.walker.spawn(-396, 1050, 0, 0, 0))
+        // The open shutter has the longest label.
         await p.until(() => document.getElementById('act').checkVisibility())
         await p.eval(() => document.getElementById('act').click())
         await see('kapı')

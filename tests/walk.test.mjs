@@ -175,10 +175,10 @@ test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez'
   const raw = readFileSync('assets/walk.bin')
   const before = new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2)
   let opened = 0
-  // Every change inside the house. The garden has its own tests below.
+  // Every change inside the house. The garage and the garden have their own tests.
   for (let k = 0; k < 3; k++)
     for (let j = 0; j < 413; j++)
-      for (let x = -616; x < 1000; x += 4) {
+      for (let x = 0; x < 1000; x += 4) {
         const now = grid[(k * ROWS + j) * COLUMNS + (x - WEST) / 4]
         if (now !== before[(k * 600 + j) * 720 + (x + 1000) / 4]) opened++
       }

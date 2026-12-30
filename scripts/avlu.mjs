@@ -1,16 +1,30 @@
 // Builds assets/Dag-Evi-2.glb from the original model: the longer front garden, its wall,
-// both gates, the turned wood store, the moved trees and the garden things. The original
-// file is only read. Everything that is
+// both gates, the turned wood store, the moved trees, the garden things and the garage with
+// its car. The original file is only read. Everything that is
 // not named here keeps its bytes. Run: npm run model. Then update world.lock.json by hand.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
-import { Shape, GROUND, SCALE, OAK, RAIL, STONE, CAP, STEEL } from './avlu-sekil.mjs'
+import {
+  Shape,
+  GROUND,
+  SCALE,
+  OAK,
+  RAIL,
+  STONE,
+  CAP,
+  STEEL,
+  add as plus,
+  cross,
+  unit,
+} from './avlu-sekil.mjs'
+import { sub as minus } from './avlu-kati.mjs'
 import { lantern, wallLamp } from './avlu-lamba.mjs'
 import { bostan } from './avlu-bostan.mjs'
 import { SERENDER, serender } from './avlu-serender.mjs'
 import { furnish } from './avlu-esya.mjs'
+import { HANG, KEPT, PLASTER, ROOM, garage, relight } from './avlu-garaj.mjs'
 
 export const SOURCE = 'assets/Dag-Evi.glb',
   TARGET = 'assets/Dag-Evi-2.glb'
@@ -108,18 +122,20 @@ export function build(input) {
   const plan = ([x, y, z]) => [x * 100 + 470, z * 100 + 425, y * 100],
     world = ([x, y, z]) => [(x - 470) / 100, z / 100, (y - 425) / 100]
 
-  const yard = json.meshes[json.nodes.find((n) => n.name === 'Cephe ve giriş avlusu').mesh]
-  const parts = Object.fromEntries(
-    yard.primitives.map((p) => {
-      const position = open(p.attributes.POSITION),
-        index = open(p.indices)
-      const at = Array.from({ length: position.a.count }, (_, i) => plan(position.get(i)))
-      const triangles = Array.from({ length: index.a.count / 3 }, (_, i) =>
-        [0, 1, 2].map((k) => index.get(i * 3 + k)[0]),
-      )
-      return [json.materials[p.material].name, { p, position, index, at, triangles }]
-    }),
-  )
+  const meshOf = (name) => json.meshes[json.nodes.find((n) => n.name === name).mesh]
+  const partsOf = (mesh) =>
+    Object.fromEntries(
+      mesh.primitives.map((p) => {
+        const position = open(p.attributes.POSITION),
+          index = open(p.indices)
+        const at = Array.from({ length: position.a.count }, (_, i) => plan(position.get(i)))
+        const triangles = Array.from({ length: index.a.count / 3 }, (_, i) =>
+          [0, 1, 2].map((k) => index.get(i * 3 + k)[0]),
+        )
+        return [json.materials[p.material].name, { p, position, index, at, triangles }]
+      }),
+    )
+  const parts = partsOf(meshOf('Cephe ve giriş avlusu'))
   const inside = (part, [x0, y0, z0], [x1, y1, z1]) =>
     part.triangles.filter((t) =>
       t.every((i) => {
@@ -482,6 +498,160 @@ export function build(input) {
   hinge('kapi-bahce', 1, PATH[0] + 2, 130, 71, [], -40)
   hinge('kapi-arac-sol', 1, DRIVE[0] + 2, 216, 118, [36], 39)
   hinge('kapi-arac-sag', -1, DRIVE[1] - 2, 216, 118, [36], 39)
+
+  // 10. The garage. Floor, steps, ceiling, beams and door posts stay and get the new light.
+  // Walls without windows, lamps, shutter, workshop, wash corner and car are new.
+  const old = meshOf('Garaj ve atölye'),
+    shop = partsOf(old),
+    house = partsOf(meshOf('Zemin | Yapı'))
+  const plaster = shop['Sıva'],
+    plasterColour = open(plaster.p.attributes.COLOR_0)
+  // Plan coordinates mirror the model, so the winding runs the other way here.
+  const normalOf = (part, t) => {
+    const [a, b, c] = t.map((i) => part.at[i])
+    return cross(minus(c, a), minus(b, a))
+  }
+  // Colours of the old outer wall faces, without the shaded edges of their windows.
+  const outer = (axis, at, [a0, a1], [z0, z1]) => {
+    const seen = new Set(),
+      other = 1 - axis
+    for (const t of plaster.triangles) {
+      if (t.some((i) => Math.abs(plaster.at[i][axis] - at) > 0.2)) continue
+      for (const i of t) {
+        const p = plaster.at[i]
+        if (p[other] < a0 || p[other] > a1 || p[2] < z0 || p[2] > z1) seen.add(i)
+      }
+    }
+    const points = [...seen].map((i) => [plaster.at[i][other], plaster.at[i][2], plasterColour.get(i)])
+    assert(points.length > 30, 'dış duvar renkleri')
+    return (p) => {
+      const near = points
+        .map(([a, z, c]) => [Math.hypot(a - p[other], z - p[2]), c])
+        .sort((a, b) => a[0] - b[0])
+        .slice(0, 6)
+      if (near[0][0] < 0.5) return near[0][1].slice(0, 3)
+      const all = near.reduce((s, [d]) => s + 1 / d ** 2, 0)
+      return [0, 1, 2].map((k) => near.reduce((s, [d, c]) => s + c[k] / d ** 2, 0) / all)
+    }
+  }
+  const built = garage({
+    left: outer(0, -615, [238, 533], [24, 212]),
+    rear: outer(1, 53, [-456, -170], [65, 205]),
+    front: outer(1, 855, [-300, 0], [44, 198]),
+  })
+  const board = shop['Meşe'],
+    sill = new Set(inside(board, [-193.5, 839, 57.5], [-21.5, 860, 63]))
+  board.triangles = board.triangles.filter(
+    (t) =>
+      !sill.has(t) &&
+      (t.every((i) => board.at[i][2] > 261.9) || t.every((i) => board.at[i][1] > 837.9)),
+  )
+  assert.equal(board.triangles.length, 9616 + 8 * 156 + 696 + 580 + 356, 'garaj ahşabı')
+  // The floor around the car is cut three times finer, so the shadow below it has an edge.
+  const tiles = shop.Karo,
+    uv = open(tiles.p.attributes.TEXCOORD_0),
+    tilesUv = new Map(tiles.triangles.flat().map((i) => [i, uv.get(i)])),
+    around = new Set(inside(tiles, [-508, 236, -45], [-252, 762, -43]))
+  assert(around.size > 1000, 'garaj zemini')
+  tiles.triangles = tiles.triangles.filter((t) => !around.has(t))
+  // Points without a triangle repeat a used one, so they pack to almost nothing.
+  for (const part of Object.values(shop)) {
+    const stays = part === board || part === shop.Karo,
+      used = new Set(stays ? part.triangles.flat() : []),
+      first = [...used][0] ?? 0
+    for (const { get, set, a } of ['POSITION', 'TEXCOORD_0', 'COLOR_0'].map((k) =>
+      open(part.p.attributes[k]),
+    )) {
+      const blank = get(first).map((v) => (stays ? v : 0))
+      for (let i = 0; i < a.count; i++) if (!used.has(i)) set(i, blank)
+      if (a.min) {
+        a.min = blank.map((_, k) =>
+          [...used].reduce((m, i) => Math.min(m, get(i)[k]), stays ? Infinity : 0),
+        )
+        a.max = blank.map((_, k) =>
+          [...used].reduce((m, i) => Math.max(m, get(i)[k]), stays ? -Infinity : 0),
+        )
+      }
+    }
+    const order = stays ? part.triangles.flat() : []
+    for (let i = 0; i < part.index.a.count; i++) part.index.set(i, [order[i] ?? 0])
+    if (stays) part.index.a.count = order.length
+  }
+  old.primitives = old.primitives.filter((p) => p === board.p || p === shop.Karo.p)
+  const light = (part, tint, belongs) => {
+    const normals = new Map(),
+      colour = open(part.p.attributes.COLOR_0)
+    for (const t of part.triangles) {
+      const n = normalOf(part, t)
+      for (const i of t) normals.set(i, plus(normals.get(i) ?? [0, 0, 0], n))
+    }
+    let count = 0
+    for (const [i, sum] of normals) {
+      const p = part.at[i],
+        n = unit(sum),
+        front = plus(p, n, 3)
+      if (!belongs(p, n) || front.some((v, k) => v < ROOM[0][k] - 1 || v > ROOM[1][k] + (k ? 1 : 6)))
+        continue
+      colour.set(i, relight(built.light, p, n, tint(p)))
+      count++
+    }
+    return count
+  }
+  const indoors = (p) => p[1] > 58 && p[1] < 838.5
+  light(shop.Karo, () => KEPT.floor, indoors)
+  light(
+    board,
+    ([, y, z]) => (z > 283.5 ? KEPT.ceiling : z > 261 && y < 836 ? KEPT.beam : KEPT.post),
+    indoors,
+  )
+  assert(
+    light(
+      house['Sıva'],
+      () => PLASTER,
+      (p, n) => Math.abs(p[0] + 8) < 0.1 && n[0] < -0.9 && indoors(p),
+    ) > 500,
+  )
+  assert(
+    light(
+      house['Kaba taş'],
+      () => KEPT.stone,
+      (p, n) => Math.abs(p[0]) < 0.1 && n[0] < -0.9 && indoors(p),
+    ) > 100,
+  )
+  const layout = new Shape(),
+    fine = layout.part('Karo'),
+    placed = new Map()
+  for (const t of around) {
+    const corner = t.map((i) => [...tiles.at[i], ...tilesUv.get(i)]),
+      spot = (a, b) => {
+        const v = corner[0].map((c, k) => c + ((corner[1][k] - c) * a + (corner[2][k] - c) * b) / 3),
+          key = v.map((c) => c.toFixed(2)).join()
+        if (!placed.has(key)) {
+          placed.set(key, fine.p.length / 3)
+          fine.p.push(...v.slice(0, 3))
+          fine.t.push(...v.slice(3))
+          fine.c.push(...relight(built.light, v.slice(0, 3), [0, 0, 1], KEPT.floor), 255)
+        }
+        return placed.get(key)
+      }
+    for (let a = 0; a < 3; a++)
+      for (let b = 0; a + b < 3; b++) {
+        fine.i.push(spot(a, b), spot(a + 1, b), spot(a, b + 1))
+        if (a + b < 2) fine.i.push(spot(a + 1, b), spot(a + 1, b + 1), spot(a, b + 1))
+      }
+  }
+  for (const kit of [built.room, built.goods])
+    for (const [name, { p, t, c, i }] of kit.parts) {
+      const out = layout.part(name),
+        from = out.p.length / 3
+      for (const v of p) out.p.push(v)
+      for (const v of t) out.t.push(v)
+      for (const v of c) out.c.push(v)
+      for (const v of i) out.i.push(v + from)
+    }
+  node('Garaj düzeni', layout)
+  node('BMW 218i Gran Coupe', built.car)
+  node('garaj-kepenk', built.shutter, HANG)
 
   json.buffers[0].byteLength = total
   let text = Buffer.from(JSON.stringify(json))
