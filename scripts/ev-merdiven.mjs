@@ -400,7 +400,17 @@ export function rearrange(nodes) {
   house(named('Zemin'), named('Üst kat | Yapı'))
   yard(named('Cephe'))
   hall(named('Üst kat | Koridor'), named('Zemin'))
-  // The picture and the lamp above the landing came with the roof but hang beside the stairs.
+  // The lamp above the landing came with the roof but hangs beside the stairs.
   const roof = named('Çatı | Taşıyıcılar')
   join(roof, pull(roof, inBox([425, 446, 770, 935, 220, 345])), [STAIR, 0, 0])
+  bare(roof)
+}
+// No pictures hang beside the stairs: one stood over each landing, one more over the old window.
+export function bare(roof) {
+  for (const box of [
+    [654, 660, 776, 877, 248, 340],
+    [439, 445, 776, 877, 542, 634],
+    [299, 393, 927, 933, 540, 625],
+  ])
+    pull(roof, inBox(box))
 }

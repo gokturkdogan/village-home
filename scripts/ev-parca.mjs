@@ -131,6 +131,37 @@ export function facing(part, t) {
     l = Math.hypot(...n) || 1
   return { n: n.map((v) => v / l), at: a.map((v, k) => (v + b[k] + c[k]) / 3) }
 }
+// Rebuilds chosen triangles. `pick` gets the three corners and the way they face, and returns the
+// cuts as [axis, at], or nothing to leave the triangle alone. `paint` gets each piece and returns
+// it with new corners, or null to drop it. A corner holds x y z, u v and four colour bytes.
+export function recut(part, pick, paint) {
+  const out = blank(),
+    keep = []
+  for (const t of every(part)) {
+    const q = [0, 1, 2].map((k) => corner(part, part.i[t + k])),
+      { n } = facing(part, t),
+      cuts = pick(q, n)
+    if (!cuts) {
+      keep.push(t)
+      continue
+    }
+    let polys = [q]
+    for (const [axis, at] of cuts) polys = polys.flatMap((v) => split(v, axis, at).filter(Boolean))
+    for (const poly of polys) {
+      const made = paint(poly, n)
+      if (!made) continue
+      const first = out.p.length / 3
+      for (const v of made) {
+        out.p.push(...v.slice(0, 3))
+        out.t.push(v[3], v[4])
+        out.c.push(...v.slice(5).map(Math.round))
+      }
+      for (let k = 2; k < made.length; k++) out.i.push(first, first + k - 1, first + k)
+    }
+  }
+  carry(part, keep, out, [0, 0, 0])
+  return out
+}
 // Cuts at every knot and at `cuts`. Between them the stretch is even, so nothing else is cut.
 const planes = (knots, cuts) => [...new Set([...cuts, ...knots.map(([v]) => v)])].sort((a, b) => a - b)
 // Stretches triangles over the knots `pick(t, facing)` returns: { X, Y, cuts, lift }. The picture
