@@ -1,5 +1,6 @@
-// The entrance hall and the side entrance from the garage. Nothing stands in front of the mirror:
-// the console below it carries low things only. Sizes are plan centimetres.
+// The cloakroom behind the front door and the garage door, and the hall between stairs and guest
+// WC. Nothing stands in front of the mirrors: the console in the hall carries low things only.
+// Sizes are plan centimetres.
 import { random } from './avlu-sekil.mjs'
 import { circle, write } from './avlu-kati.mjs'
 import {
@@ -34,7 +35,7 @@ const UP = [
   ],
   WHITE = [186, 168, 142]
 // The glass of the mirror: middle and radius.
-const MIRROR = { at: [758, 929.4, 158], r: 50 }
+const MIRROR = { at: [780, 929.4, 158], r: 50 }
 
 // A coat on a hook: shoulders, folds and an open front.
 function coat(kit, [x, y, z], wide, long, tint, seed) {
@@ -145,7 +146,7 @@ function shoes(kit, [x, y, z], tint, turn = 0) {
 }
 
 function mirrorWall(kit, lamps) {
-  // Local x 0 is the wall of the guest WC, 247 the frame of the front door.
+  // Local x 0 is the wall of the guest WC, 211 that of the stairs.
   against(kit, 'front', 885, () => {
     const M = 885 - MIRROR.at[0],
       Z = MIRROR.at[2],
@@ -217,7 +218,7 @@ function mirrorWall(kit, lamps) {
       })
     }
     // Floating console, slim and low, with two slatted drawers.
-    const [a, b] = [M - 74, M + 74],
+    const [a, b] = [M - 66, M + 66],
       [low, high, deep] = [44, 68, 32]
     kit.box('Meşe', [a, b], [2.4, deep], [high - 3, high], OAK, {
       grain: 'x',
@@ -323,8 +324,8 @@ function mirrorWall(kit, lamps) {
       lamps.push({ at: kit.place([x, 16, Z]), tone: WARM, power: 0.14 })
     }
   })
-  // A slim tall plant in the corner beside the mirror, an umbrella stand beside the door.
-  kit.at([864, 912, 0], UP, () => {
+  // A slim tall plant in the corner beside the mirror.
+  kit.at([867, 914, 0], UP, () => {
     kit.lathe(
       'Renk',
       [
@@ -365,7 +366,9 @@ function mirrorWall(kit, lamps) {
       )
     }
   })
-  kit.at([652, 916, 0], UP, () => {
+}
+function umbrellas(kit, at) {
+  kit.at(at, UP, () => {
     kit.lathe(
       'Renk',
       [
@@ -416,32 +419,40 @@ function mirrorWall(kit, lamps) {
   })
 }
 
-// Wardrobe beside the front door. It ends before the door swings.
+// The wardrobe along the stairs: closed cupboards at both ends, in the middle an open bay with
+// hooks, a seat and drawers for the coats of the day.
 function wardrobe(kit, lamps) {
-  against(kit, 'hall', 800, () => {
-    const [L, D, H] = [156, 56, 262]
+  against(kit, 'stairs', 628.2, () => {
+    const [L, D, H] = [306, 56, 262],
+      [a, b] = [99, 207]
     for (const x of [
       [0, 2.6],
-      [55, 57.6],
+      [a, a + 2.6],
+      [b - 2.6, b],
       [L - 2.6, L],
     ])
       kit.box('Meşe', x, [0, D], [0, H], FRONT, { cell: 28, soft: 0.3 })
     kit.box(
       'Meşe',
-      [-0.4, L + 0.4],
+      [-0.1, L + 0.4],
       [0, D + 1],
       [H, H + 5],
       WALNUT.map((v) => v * 0.9),
-      { grain: 'x', soft: 0.4 },
+      { grain: 'x', soft: 0.4, cell: 40 },
     )
-    // Open bay: a seat with drawers, hooks, a shelf for hats.
-    slats(kit, [2.6, 55], 0.8, [47, 206], { tint: OAK })
-    kit.box('Meşe', [2.6, 55], [0, D - 1], [206, 209], FRONT, { grain: 'x', cell: 18 })
-    strip(kit, [6, 52], 4, 205.8, lamps, { power: 0.22, tone: LINE, step: 24 })
-    kit.box('Meşe', [2.6, 55], [0, D], [40, 43.4], OAK, { grain: 'x', soft: 0.4, cell: 16 })
+    const [p, q] = [a + 2.6, b - 2.6],
+      M = (p + q) / 2
+    slats(kit, [p, q], 0.8, [47, 206], { tint: OAK })
+    for (const z of [
+      [206, 209],
+      [238, 240.4],
+    ])
+      kit.box('Meşe', [p, q], [0, D - 1], z, FRONT, { grain: 'x', cell: 18 })
+    strip(kit, [p + 3, q - 3], 4, 205.8, lamps, { power: 0.24, tone: LINE, step: 24 })
+    kit.box('Meşe', [p, q], [0, D], [40, 43.4], OAK, { grain: 'x', soft: 0.4, cell: 16 })
     kit.box(
       'Yün',
-      [4, 53.6],
+      [p + 1.4, q - 1.4],
       [3, D - 1],
       [43.4, 48],
       CREAM.map((v) => v * 1.2),
@@ -449,21 +460,26 @@ function wardrobe(kit, lamps) {
     )
     kit.box(
       'Meşe',
-      [2.6, 55],
+      [p, q],
       [0, D - 3],
       [6, 40],
       FRONT.map((v) => v * 0.4),
       { cell: 30 },
     )
-    board(kit, [2.6, 55], D - 3, [6, 40], {
-      seed: 31,
-      grain: 'x',
-      pull: { x: 28.8, z: 33, long: 20, flat: true },
-    })
-    for (const x of [13, 28.8, 44.6]) hook(kit, x, 172, 2.4)
-    coat(kit, [15, 13, 170], 27, 92, [70, 40, 20], 3)
-    coat(kit, [43, 13, 170], 25, 78, [26, 34, 24], 5)
-    kit.at([28, 26, 209], UP, () => {
+    for (const [x0, x1, seed] of [
+      [p, M, 31],
+      [M, q, 32],
+    ])
+      board(kit, [x0, x1], D - 3, [6, 40], {
+        seed,
+        grain: 'x',
+        pull: { x: (x0 + x1) / 2, z: 33, long: 20, flat: true },
+      })
+    for (let k = 0; k < 5; k++) hook(kit, p + 11 + k * 20, 172, 2.4)
+    coat(kit, [p + 12, 13, 170], 27, 96, [70, 40, 20], 3)
+    coat(kit, [p + 51, 13, 170], 27, 84, [22, 30, 42], 11)
+    coat(kit, [p + 91, 13, 170], 25, 78, [26, 34, 24], 5)
+    kit.at([p + 24, 26, 209], UP, () => {
       kit.lathe(
         'Keten',
         [
@@ -476,7 +492,7 @@ function wardrobe(kit, lamps) {
           [0, 11],
         ],
         [124, 84, 46],
-        { around: 28, uv: (p) => [p[0] * 0.03, p[1] * 0.03] },
+        { around: 28, uv: (v) => [v[0] * 0.03, v[1] * 0.03] },
       )
       kit.lathe(
         'Renk',
@@ -488,76 +504,213 @@ function wardrobe(kit, lamps) {
         { around: 28 },
       )
     })
-    kit.box('Meşe', [2.6, 55], [0, D - 1], [238, 240.4], FRONT, { grain: 'x', cell: 18 })
-    // Two tall doors with their upper cupboards.
-    kit.box('Renk', [57, L - 2], [0, D - 6], [0, 7], BLACK, { skip: '-y' })
+    basket(kit, [p + 78, 28, 209], 14, 21)
+    // Tall doors with their upper cupboards.
+    for (const [x0, x1, seed] of [
+      [2.6, a, 33],
+      [b, L - 2.6, 43],
+    ]) {
+      kit.box('Renk', [x0, x1], [0, D - 6], [0, 7], BLACK, { skip: '-y' })
+      kit.box(
+        'Meşe',
+        [x0, x1],
+        [0, D - 1],
+        [7, H],
+        FRONT.map((v) => v * 0.4),
+        { cell: 60, skip: '-y' },
+      )
+      const m = (x0 + x1) / 2
+      for (const [c, d, s] of [
+        [x0, m, 1],
+        [m, x1, -1],
+      ]) {
+        board(kit, [c, d], D - 1, [7, 208], {
+          seed: seed + s,
+          pull: { x: m - s * 5, z: 108, long: 46 },
+        })
+        board(kit, [c, d], D - 1, [208.6, H], { seed: seed + 3 + s })
+      }
+    }
+  })
+}
+// Low cupboard whose fronts tilt out, two rows of shoes behind each.
+function shoeCupboard(kit, lamps) {
+  against(kit, 'cloakroom', -78, () => {
+    const [L, D, H] = [268, 31, 104],
+      count = 4
+    kit.box('Renk', [1, L - 1], [0, D - 5], [0, 7], BLACK, { skip: '-y' })
+    for (const x of [
+      [0, 2.4],
+      [L - 2.4, L],
+    ])
+      kit.box('Meşe', x, [0, D], [0, H], FRONT, { cell: 24, soft: 0.3 })
     kit.box(
       'Meşe',
-      [57.6, L - 2.6],
+      [2.4, L - 2.4],
       [0, D - 1],
       [7, H],
       FRONT.map((v) => v * 0.4),
       { cell: 60, skip: '-y' },
     )
-    const m = (57.6 + L - 2.6) / 2
-    for (const [x0, x1, s] of [
-      [57.6, m, 1],
-      [m, L - 2.6, -1],
-    ]) {
-      board(kit, [x0, x1], D - 1, [7, 208], { seed: 33 + s, pull: { x: m - s * 5, z: 108, long: 46 } })
-      board(kit, [x0, x1], D - 1, [208.6, H], { seed: 36 + s })
-    }
+    kit.box('Meşe', [-0.6, L + 0.6], [0, D + 2.4], [H, H + 3.2], OAK, {
+      grain: 'x',
+      soft: 0.4,
+      cell: 20,
+      gloss: 0.03,
+    })
+    const w = (L - 4.8) / count
+    for (let k = 0; k < count; k++)
+      for (const [row, z] of [
+        [0, [7, 55]],
+        [1, [55.6, 103.6]],
+      ])
+        board(kit, [2.4 + k * w, 2.4 + (k + 1) * w], D - 1, z, {
+          seed: 80 + k * 2 + row,
+          grain: 'x',
+          pull: { x: 2.4 + (k + 0.5) * w, z: z[1] - 6, long: 22, flat: true },
+        })
+    const top = H + 3.2,
+      on = (x, y, draw) => kit.at([x, y, top], UP, draw)
+    // A tray for keys, a lamp, books and a basket for gloves.
+    on(44, 17, () => {
+      kit.lathe(
+        'Keten',
+        [
+          [0, 0],
+          [7, 0],
+          [8.6, 5],
+          [8, 11],
+          [3, 16],
+          [1.2, 17],
+          [1.2, 24],
+        ],
+        CLAY.map((v) => v * 1.7),
+        { around: 24, uv: (v, m, n) => [n * 0.1, v[2] * 0.03] },
+      )
+      kit.lathe(
+        'Keten',
+        [
+          [12.4, 21],
+          [9, 38],
+        ],
+        [255, 208, 138],
+        { around: 26, gloss: -1, uv: (v, m, n) => [n * 0.14, v[2] * 0.03] },
+      )
+    })
+    lamps.push({ at: kit.place([44, 17, top + 20]), tone: WARM, power: 0.1 })
+    lamps.push({ at: kit.place([44, 17, top + 42]), tone: WARM, power: 0.14, dir: [0, 0, 1] })
+    on(86, 16, () => pile(kit, 3, 61))
+    on(134, 17, () => {
+      kit.lathe(
+        'Meşe',
+        [
+          [0, 0],
+          [12, 0],
+          [13, 2],
+          [12.2, 2],
+          [11.4, 0.8],
+          [0, 0.8],
+        ],
+        WALNUT,
+        { around: 30, uv: (v) => [v[0] * 0.00719, v[1] * 0.00719] },
+      )
+      kit.box('Renk', [-5, -1], [-3, 4], [0.8, 2.2], BLACK, { soft: 0.5, gloss: 0.06 })
+      kit.tube(
+        'Renk',
+        circle(1.7, 14).map(([v, n]) => [v + 4, n, 1.3]),
+        0.18,
+        BRASS,
+        { closed: true, around: 5, gloss: 0.18 },
+      )
+    })
+    basket(kit, [226, 17, top], 13, 18)
+    kit.at([134, 0, 138], UP, () => art(kit, 'Manzara', 74, 52))
+    kit.at([54, 0, 146], UP, () => art(kit, 'Orman', 46, 40))
+    kit.at([214, 0, 146], UP, () => art(kit, 'Orman', 46, 40, 0.24))
   })
 }
+// A picture on a wall, in a narrow frame with a light mount. `shift` shows another part of it.
+function art(kit, picture, w, h, shift = 0) {
+  kit.box('Meşe', [-w / 2, w / 2], [0.2, 3], [0, h], WALNUT, { soft: 0.3, skip: '-y', cell: 40 })
+  const e = Math.min(w, h) * 0.12
+  kit.box('Renk', [-w / 2 + 1.6, w / 2 - 1.6], [3, 3.1], [1.6, h - 1.6], WHITE, {
+    skip: '-y',
+    shade: false,
+  })
+  const [a, b, c, d] = [-w / 2 + e, w / 2 - e, e, h - e],
+    // The lower part of the forest picture shows a lamp in front of it.
+    [u0, u1, v0, v1] = picture === 'Orman' ? [0.04 + shift, 0.7 + shift, 0.1, 0.62] : [0, 1, 0.1, 0.9]
+  kit.face(
+    picture,
+    [
+      [a, 3.2, c],
+      [b, 3.2, c],
+      [b, 3.2, d],
+      [a, 3.2, d],
+    ],
+    [0, 1, 0],
+    [150, 130, 110],
+    { uv: ([x, , z]) => [u0 + ((x - a) / (b - a)) * (u1 - u0), v0 + ((d - z) / (d - c)) * (v1 - v0)] },
+  )
+}
+// A mirror from the floor to above the head, on the free wall between window and front door.
+function tallMirror(kit, lamps) {
+  against(kit, 'front', 156, () => {
+    const [w, z0, z1] = [31, 14, 196]
+    kit.box('Renk', [-w - 1.6, w + 1.6], [1.4, 4.4], [z0 - 1.6, z1 + 1.6], IRON, {
+      soft: 0.5,
+      gloss: 0.1,
+      cell: 40,
+    })
+    kit.box('Renk', [-w, w], [4.4, 4.6], [z0, z1], [92, 95, 92], {
+      skip: '-y',
+      shade: false,
+      gloss: 0.03,
+      cell: 30,
+    })
+    strip(kit, [-w, w], 3, z1 + 1.7, lamps, { power: 0.07, tone: LINE, step: 32, dir: [0, 0, 1] })
+  })
+}
+// The frame of the glass door to the living area, as wide as those of the other doors.
+function doorway(kit) {
+  const [a, b] = [221, 321],
+    [y0, y1, high] = [614, 628, 228],
+    side = { cell: 30, soft: 0.25, shade: false }
+  for (const x of [
+    [a, a + 4],
+    [b - 4, b],
+  ])
+    kit.box('Meşe', x, [y0 - 1, y1 + 1], [0, high - 4], OAK, side)
+  kit.box('Meşe', [a, b], [y0 - 1, y1 + 1], [high - 4, high], OAK, { ...side, grain: 'x' })
+  for (const y of [
+    [y0 - 2, y0],
+    [y1, y1 + 2],
+  ]) {
+    for (const x of [
+      [a - 6, a + 2],
+      [b - 2, b + 6],
+    ])
+      kit.box('Meşe', x, y, [0, high + 5], OAK, side)
+    kit.box('Meşe', [a + 2, b - 2], y, [high - 3, high + 5], OAK, { ...side, grain: 'x' })
+  }
+}
 
-function sideEntrance(kit, made, old, lamps) {
+function cloakroom(kit, made, old, lamps) {
+  wardrobe(kit, lamps)
+  shoeCupboard(kit, lamps)
+  tallMirror(kit, lamps)
+  doorway(kit)
+  umbrellas(kit, [357, 917, 0])
   // The old bench under the window, with its shoes.
   put(made, take(old, [28, 208, 775, 830, -2, 60], [0, 0, 0]), [-100, 105, 0])
-  // Broom cupboard beside it, up to the wall of the stairs.
-  against(kit, 'front', 228, () => {
-    const [L, D, H] = [106, 57, 262]
-    kit.box('Renk', [0, L], [0, D - 6], [0, 7], BLACK, { skip: '-y' })
-    kit.box(
-      'Meşe',
-      [0, L],
-      [0, D - 1],
-      [7, H],
-      FRONT.map((v) => v * 0.9),
-      { cell: 26, skip: '-y' },
-    )
-    for (const [x0, x1, s] of [
-      [0, L / 2, 1],
-      [L / 2, L, -1],
-    ]) {
-      board(kit, [x0, x1], D - 1, [7, 208], {
-        seed: 70 + s,
-        pull: { x: L / 2 - s * 5, z: 108, long: 40 },
-      })
-      board(kit, [x0, x1], D - 1, [208.6, H], { seed: 73 + s })
-    }
-    kit.box(
-      'Meşe',
-      [-0.4, L + 0.4],
-      [0, D + 2],
-      [H, H + 5],
-      WALNUT.map((v) => v * 0.9),
-      { grain: 'x', soft: 0.4 },
-    )
-  })
-  // Rail with hooks and a shoe shelf between kitchen and garage door.
-  against(kit, 'west', 672, () => {
-    const L = 136
-    kit.box('Meşe', [0, L], [0, 2], [160, 174], OAK, { grain: 'x', soft: 0.4, cell: 22 })
-    kit.box('Meşe', [0, L], [0, 24], [196, 199.4], OAK, { grain: 'x', soft: 0.4, cell: 22 })
-    for (const x of [14, L - 14])
-      kit.box('Renk', [x - 1, x + 1], [0, 20], [193.4, 196], BLACK, { shade: false })
-    strip(kit, [4, L - 4], 3, 195.8, lamps, { power: 0.12, tone: LINE, step: 40 })
-    for (let k = 0; k < 6; k++) hook(kit, 14 + k * 21.6, 167, 2)
-    coat(kit, [14, 13, 165], 27, 84, [22, 30, 42], 11)
-    coat(kit, [57.2, 12, 165], 24, 70, [96, 40, 12], 12)
-    // A garden bag and a straw hat.
-    kit.at([100.4, 10, 118], UP, () => {
-      kit.box('Keten', [-15, 15], [-6, 7], [0, 30], [80, 66, 38], { soft: 2.4, cell: 10 })
+  // Two hooks between bench and garage door for the bag and the hat of the garden.
+  against(kit, 'west', 878, () => {
+    const L = 58
+    kit.box('Meşe', [0, L], [0, 2], [160, 172], OAK, { grain: 'x', soft: 0.4, cell: 22 })
+    for (const x of [15, 43]) hook(kit, x, 166, 2)
+    coat(kit, [15, 12, 164], 24, 70, [96, 40, 12], 12)
+    kit.at([43, 10, 117], UP, () => {
+      kit.box('Keten', [-13, 13], [-6, 7], [0, 30], [80, 66, 38], { soft: 2.4, cell: 10 })
       for (const s of [-8, 8])
         kit.tube(
           'Keten',
@@ -571,35 +724,39 @@ function sideEntrance(kit, made, old, lamps) {
           { around: 7 },
         )
     })
-    basket(kit, [26, 12, 199.4], 10.4, 18)
-    basket(kit, [56, 12, 199.4], 10.4, 18)
-    kit.at([100, 12, 199.4], UP, () => pile(kit, 3, 55))
-    for (const z of [8, 28])
-      kit.box('Meşe', [2, L - 2], [0, 30], [z, z + 2.6], OAK, { grain: 'x', soft: 0.3, cell: 20 })
-    kit.box(
-      'Yün',
-      [2, L - 2],
-      [1, 32],
-      [44, 48],
-      CREAM.map((v) => v * 1.2),
-      { soft: 1.2, cell: 14, scale: 0.012 },
-    )
-    kit.box('Meşe', [0, L], [0, 33], [41, 44], OAK, { grain: 'x', soft: 0.4, cell: 20 })
-    for (const x of [0, L - 3]) kit.box('Meşe', [x, x + 3], [0, 32], [0, 41], OAK, { cell: 20 })
-    for (const [x, z, tint] of [
-      [18, 10.6, [60, 22, 8]],
-      [48, 10.6, [12, 12, 13]],
-      [80, 10.6, [150, 130, 104]],
-      [112, 10.6, [20, 30, 16]],
-    ])
-      shoes(kit, [x, 15, z], tint)
-    for (const [x, tint] of [
-      [34, [96, 60, 30]],
-      [96, [30, 34, 44]],
-    ])
-      shoes(kit, [x, 15, 30.6], tint)
   })
+  // Below them a tray for wet shoes.
+  kit.box('Renk', [-78, -44], [820, 878], [0, 1], IRON, { soft: 0.3, gloss: 0.05, skip: '-z' })
+  shoes(kit, [-61, 835, 1], [60, 22, 8], 90)
+  shoes(kit, [-61, 862, 1], [20, 30, 16], 90)
   mat(kit, [-46, 757], 90, 52, 90)
+  mat(kit, [271, 896], 100, 54, 0, 'DAĞ EVİ')
+}
+// On the kitchen side of the new wall: the broom cupboard ends the row of tall cupboards.
+function kitchenSide(kit) {
+  against(kit, 'west', 613.4, () => {
+    const [L, D, H] = [96.6, 60, 266]
+    kit.box('Renk', [0, L], [0, D - 6], [0, 9], BLACK, { skip: '-y' })
+    kit.box(
+      'Meşe',
+      [0, L],
+      [0, D - 1],
+      [9, H],
+      FRONT.map((v) => v * 0.6),
+      { cell: 26, skip: '-y' },
+    )
+    for (const [x0, x1, s] of [
+      [0, L / 2, 1],
+      [L / 2, L, -1],
+    ]) {
+      board(kit, [x0, x1], D - 1, [9, 208], {
+        seed: 70 + s,
+        pull: { x: L / 2 - s * 5, z: 108, long: 40 },
+      })
+      board(kit, [x0, x1], D - 1, [208.6, H], { seed: 73 + s })
+    }
+  })
+  against(kit, 'kitchen', 98, () => kit.at([0, 0, 112], UP, () => art(kit, 'Orman', 118, 84)))
 }
 // Coir mat with a dark border.
 function mat(kit, [x, y], long, wide, turn, text) {
@@ -647,10 +804,9 @@ function mat(kit, [x, y], long, wide, turn, text) {
 export function entrance(kit, made, before, lamps) {
   const old = before.hall
   mirrorWall(kit, lamps)
-  wardrobe(kit, lamps)
-  sideEntrance(kit, made, old, lamps)
-  mat(kit, [571, 900], 100, 54, 0, 'DAĞ EVİ')
-  put(made, take(old, [500, 670, 555, 785, -2, 3], [583, 669.5, 0]), [704, 748, 0], { turn: 90 })
-  put(made, take(old, [560, 615, 665, 720, 100, 290], [587, 692, 0]), [704, 748, 0])
-  lamps.push({ at: [704, 748, 190], tone: WARM, power: 0.42 })
+  cloakroom(kit, made, old, lamps)
+  kitchenSide(kit)
+  put(made, take(old, [500, 670, 555, 785, -2, 3], [583, 669.5, 0]), [780, 756, 0])
+  put(made, take(old, [560, 615, 665, 720, 100, 290], [587, 692, 0]), [780, 756, 0])
+  lamps.push({ at: [780, 756, 190], tone: WARM, power: 0.42 })
 }

@@ -12,6 +12,7 @@ import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
 import { widen } from '../scripts/ev-genis.mjs'
+import { pieces } from '../scripts/ev-parca.mjs'
 const input = readFileSync('assets/Dag-Evi-2.glb')
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))
 test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => {
@@ -20,13 +21,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '0f5688a02d9ebd76828451fd674e16ac2dcfb87a32b161f72d6023d9f8db0d9a')
+  assert.equal(lock.model.sha256, '7559a585d60a9693ae5639c46ad171e78a658d0c4e269ff2cc0a2ac5f9ebf99a')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 49)
-  assert.equal(json.nodes.length, 50)
+  assert.equal(json.meshes.length, 50)
+  assert.equal(json.nodes.length, 51)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -96,6 +97,27 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
     was.forEach((v, k) => assert(Math.abs(v - is[k]) < 0.05, [name, 'uzaklığı', was, is].join(' ')))
   }
 })
+test('Merdiven duvarındaki tablo ve lamba merdivenle taşındı, üst katlardan vestiyere parça sarkmıyor', () => {
+  const all = open(input)
+    .nodes.filter(({ name }) => /^(Çatı|Üst kat)/.test(name))
+    .flatMap(({ parts }) =>
+      [...parts].flatMap(([material, part]) => pieces(part).map((q) => [material, q])),
+    )
+  const beside = all.filter(
+    ([
+      ,
+      {
+        mid: [x, y, z],
+      },
+    ]) => x > 640 && x < 660 && y > 770 && z > 220 && z < 340,
+  )
+  assert(beside.some(([material]) => material === 'Manzara') && beside.length > 4)
+  for (const [material, { low, high }] of all)
+    assert(
+      low[2] > 280 || high[0] < -82 || low[0] > 446 || high[1] < 627 || low[1] > 936,
+      [material, low, high].join(' '),
+    )
+})
 test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
   const oldSelf = globalThis.self,
@@ -133,8 +155,8 @@ test('Three.js geometriyi, renkleri ve 21 JPEG dokuyu okuyabiliyor', async (t) =
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 204)
-  assert.equal(triangles, 1664884)
+  assert.equal(primitives, 210)
+  assert.equal(triangles, 1685006)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

@@ -6,6 +6,7 @@ import { MORE, bend, garage, outdoorX, outdoorY, outdoors, roomAt } from '../src
 import { open, save } from './ev-glb.mjs'
 import { Parts, blank, carry, every, pieces, split, stretch, trim } from './ev-parca.mjs'
 import { interior } from './ev-ic.mjs'
+import { rearrange } from './ev-merdiven.mjs'
 import { upper } from './ev-ust.mjs'
 
 const still = (d) => [[0, d]],
@@ -583,6 +584,7 @@ export function widen(input) {
   const front = nodes.find((n) => n.name.startsWith('Cephe'))
   front.parts = new Parts().join(front).join(front.extra).parts
   delete front.extra
+  rearrange(nodes)
   interior(nodes, glb.nodes)
   upper(nodes)
   return save(glb, nodes)

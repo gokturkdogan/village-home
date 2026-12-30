@@ -18,25 +18,32 @@ const run = (name, start, path) =>
     }
   })
 const stairs = [
-  [288, 886, 153],
-  [396, 886, 153],
-  [396, 555, 306],
+  [503, 886, 153],
+  [611, 886, 153],
+  [611, 555, 306],
   [288, 555, 306],
   [288, 886, 459],
   [396, 886, 459],
   [396, 555, 612],
 ]
-run('İki merdiven ve sahanlıklar yukarı', [288, 550, 0], stairs)
+run('İki merdiven ve sahanlıklar yukarı', [503, 550, 0], stairs)
 run(
   'İki merdiven ve sahanlıklar aşağı',
   [396, 555, 612],
-  [...stairs.slice(0, 6).reverse(), [288, 550, 0]],
+  [...stairs.slice(0, 6).reverse(), [503, 550, 0]],
 )
 run(
-  'Ön bahçe → hol → ön bahçe',
+  'Ön bahçe → vestiyer → salon → ön bahçe',
   [568, 1350, 0],
   [
-    [568, 662, 0],
+    [568, 1214, -46],
+    [272, 1214, -47],
+    [272, 700, 0],
+    [272, 560, 0],
+    [560, 560, 0],
+    [272, 560, 0],
+    [272, 1214, -47],
+    [568, 1214, -46],
     [568, 1350, -46],
   ],
 )
@@ -49,7 +56,7 @@ run(
   ],
 )
 run(
-  'Garaj → hol → garaj',
+  'Garaj → vestiyer → garaj',
   [-284, 751, 0],
   [
     [143, 751, 0],
@@ -141,7 +148,7 @@ test('23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const visited = new Uint8Array(grid.length),
     queue = new Int32Array(grid.length)
   const cell = (x, y) => Math.round((x - WEST) / 4) + W * Math.round((y - NORTH) / 4)
-  const root = cell(568, 950)
+  const root = cell(272, 952)
   assert.equal(grid[root], 0)
   let n = 1
   queue[0] = root
@@ -177,9 +184,9 @@ test('Hızlı harekette tezgâhı, evi ve merdiven korkuluğunu geçemez', () =>
   p.spawn(351, 350, 0)
   p.slide(-600, 0)
   assert(p.x > 226 && p.x < 248)
-  p.spawn(288, 760, 102)
+  p.spawn(503, 760, 102)
   p.slide(400, 0)
-  assert(p.x < 342 && p.x > 295)
+  assert(p.x < 557 && p.x > 510)
   p.spawn(602, 468, 306)
   p.slide(500, 0)
   assert(p.x < 712 && p.x > 630)
@@ -198,8 +205,13 @@ test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
     ['kanepe arkası konsolu', 540, 300, 0, 90, 'x', 590, 610],
     ['televizyon ünitesi', 960, 560, 0, 90, 'x', 998, 1018],
     ['soba', 940, 100, 0, 90, 'x', 934, 954],
-    ['ayna konsolu', 758, 780, 0, 180, 'y', 865, 885],
-    ['portmanto', 620, 720, 0, -90, 'x', 534, 554],
+    ['ayna konsolu', 780, 760, 0, 180, 'y', 865, 885],
+    ['gardırop', 200, 780, 0, 90, 'x', 348, 368],
+    ['ayakkabılık', 60, 800, 0, 0, 'y', 682, 702],
+    ['boy aynası', 156, 780, 0, 180, 'y', 895, 915],
+    ['vestiyer duvarı, mutfak yanı', 60, 480, 0, 180, 'y', 574, 594],
+    ['yeni merdiven boşluğunun korkuluğu', 510, 480, 306, 180, 'y', 572, 592],
+    ['çamaşır dolabı', 130, 497, 306, -90, 'x', 18, 40],
     ['ortak banyo camı', 142, 660, 306, 180, 'y', 811, 831],
     ['ebeveyn banyosu camı', 920, 700, 306, 180, 'y', 742, 762],
     ['salonun arka duvarı', 604, 60, 0, 0, 'y', -66, -46],
@@ -256,9 +268,10 @@ test('Saunanın arkasındaki geçitten bir kişi iki yönde yürür', () => {
       assert(way > 0 ? p.y < -1710 : p.y > -780, [way, drift, p.x, p.y].join())
     }
 })
-test('11 kapıdan pervazlara çapraz yürüyerek iki yönde geçilir', () => {
+test('12 kapıdan pervazlara çapraz yürüyerek iki yönde geçilir', () => {
   for (const [name, x, y, z, axis] of [
-    ['ön kapı', 572, 950, 0, 'y'],
+    ['ön kapı', 272, 950, 0, 'y'],
+    ['vestiyer', 271, 621, 0, 'y'],
     ['arka kapı', 512, -105, 0, 'y'],
     ['garaj', -104, 755, 0, 'x'],
     ['misafir WC', 892, 770, 0, 'x'],
@@ -294,7 +307,7 @@ test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez'
       const x = (to % COLUMNS) * 4 + WEST,
         y = Math.floor(to / COLUMNS) * 4 + NORTH
       if (seen.has(to) || x < -90 || x > 1090 || y < -90 || y > 940) continue
-      if (x > 235 && x < 345 && y > 611) continue
+      if (x > 450 && x < 560 && y > 611) continue
       const next = [0, 1, 2]
         .map((k) => grid[to + k * L])
         .find((v) => v > -2000 && Math.abs(v - h) < 22.5)
@@ -304,41 +317,41 @@ test('Merdiven altına salondan girilir, yandan basamağa veya duvara geçilmez'
       queue.push([to, next])
     }
   }
-  assert(seen.has(cell(396, 740)) && seen.has(cell(930, 751)) && seen.has(cell(20, 700)))
+  assert(seen.has(cell(611, 740)) && seen.has(cell(930, 751)) && seen.has(cell(20, 700)))
   assert.throws(() => patch(new Int16Array(grid)), /Yürüyüş verisi okunamadı/)
   const p = new Walk(grid)
-  p.spawn(396, 570, 0)
+  p.spawn(611, 570, 0)
   p.slide(0, 170)
   assert.deepEqual([Math.round(p.y), p.z], [740, 0])
   assert.deepEqual(room(p.x, p.y, p.z), [1, 'Merdiven'])
   for (const yaw of [90, -90, 180, 135, -135]) {
-    p.spawn(396, 700, 0, yaw, 0)
+    p.spawn(611, 700, 0, yaw, 0)
     hold(p, 120)
-    assert(p.z === 0 && p.x > 350 && p.x < 438 && p.y < 762, [yaw, p.x, p.y, p.z].join())
+    assert(p.z === 0 && p.x > 565 && p.x < 653 && p.y < 762, [yaw, p.x, p.y, p.z].join())
   }
-  p.slide(396 - p.x, 0)
+  p.slide(611 - p.x, 0)
   p.slide(0, 570 - p.y)
   assert.equal(Math.round(p.y), 570)
   // The flight directly above keeps its own height.
-  assert.equal(p.ground(396, 704, 255), 255)
+  assert.equal(p.ground(611, 704, 255), 255)
 })
 test('Merdivende kamera basamaklara yumuşak uyar ve tavana değmez', () => {
   for (const fps of [30, 60, 120])
     for (const [start, path] of [
       [
-        [288, 600, 0],
+        [503, 600, 0],
         [
-          [288, 886],
-          [396, 886],
-          [396, 555],
+          [503, 886],
+          [611, 886],
+          [611, 555],
         ],
       ],
       [
-        [396, 555, 306],
+        [611, 555, 306],
         [
-          [396, 886],
-          [288, 886],
-          [288, 580],
+          [611, 886],
+          [503, 886],
+          [503, 580],
         ],
       ],
     ]) {
@@ -361,6 +374,23 @@ test('Merdivende kamera basamaklara yumuşak uyar ve tavana değmez', () => {
       assert.equal(p.eye, p.z + 153)
     }
 })
+test('Yavaş yürüyüş yalnız basamaklarda, vestiyerde değil', () => {
+  const speed = (x, y, z, yaw) => {
+    const p = new Walk(grid)
+    p.spawn(x, y, z, yaw, 0)
+    hold(p, 30)
+    return Math.hypot(p.vx, p.vy)
+  }
+  assert(speed(272, 860, 0, 0) > 175, 'vestiyer')
+  assert(speed(780, 600, 0, 180) > 175, 'hol')
+  for (const [x, y, z, yaw] of [
+    [503, 660, 34, 180],
+    [611, 640, 306, 180],
+    [288, 640, 323, 180],
+    [396, 640, 595, 180],
+  ])
+    assert(Math.abs(speed(x, y, z, yaw) - 143) < 3, [x, y, z].join())
+})
 test('Farklı kare hızlarında aynı yön ve yaklaşık aynı mesafe', () => {
   const distances = [30, 60, 120].map((fps) => {
     const p = new Walk(grid)
@@ -376,15 +406,15 @@ test('30, 60 ve 120 Hz hızlanma, durma, çapraz ve analog hız', () => {
   const open = new Int16Array(3 * ROWS * COLUMNS).fill(-2000).fill(0, 0, ROWS * COLUMNS)
   const go = (fps, right, forward, fast, low) => {
     const p = new Walk(open)
-    p.spawn(500, 900, 0, 0, 0)
+    p.spawn(500, 500, 0, 0, 0)
     assert.equal(p.eye - p.z, 153)
     p.update(1 / fps, right, forward, fast, low, false)
     const first = p.travel
     for (let i = 1; i < fps; i++) p.update(1 / fps, right, forward, fast, low, false)
-    const distance = Math.hypot(p.x - 500, p.y - 900)
+    const distance = Math.hypot(p.x - 500, p.y - 500)
     for (let i = 0; i < fps; i++) p.update(1 / fps, 0, 0, false, low, false)
     assert.equal(p.vx + p.vy, 0)
-    return { first, distance, stop: Math.hypot(p.x - 500, p.y - 900) - distance }
+    return { first, distance, stop: Math.hypot(p.x - 500, p.y - 500) - distance }
   }
   const spread = (list) => Math.max(...list) - Math.min(...list)
   for (const input of [
@@ -458,38 +488,58 @@ test('Konum adı sınırda titremez, durunca kesin koordinatı gösterir', () =>
     names.length = 0
   }
   // Pacing over the living room and hall border.
-  reset(600, 598, 0)
-  assert.deepEqual([room(600, 598, 0)[1], room(600, 614, 0)[1]], ['Salon', 'Giriş holü'])
-  for (let i = 0; i < 40; i++) walk(600, i % 2 ? 598 : 614)
+  reset(780, 598, 0)
+  assert.deepEqual([room(780, 598, 0)[1], room(780, 614, 0)[1]], ['Salon', 'Hol'])
+  for (let i = 0; i < 40; i++) walk(780, i % 2 ? 598 : 614)
   assert.deepEqual(names, ['Salon'])
   // Passing a viewpoint on the way outside.
   reset(556, 540, 0)
   walk(556, 200)
   assert.deepEqual(names, ['Salon'])
   // Really entering the hall renames it within 60 cm.
-  reset(600, 580, 0)
-  walk(600, 680)
-  assert.deepEqual(names, ['Salon', 'Giriş holü'])
+  reset(780, 580, 0)
+  walk(780, 680)
+  assert.deepEqual(names, ['Salon', 'Hol'])
   // Stopping just past the border settles on the exact name.
-  reset(600, 598, 0)
-  walk(600, 614)
+  reset(780, 598, 0)
+  walk(780, 614)
   assert.equal(place.at[1], 'Salon')
   p.vx = p.vy = 0
   for (let i = 0; i < 16; i++) place.update(1 / 60)
   assert.deepEqual(place.at, room(p.x, p.y, p.z))
-  assert.equal(place.at[1], 'Giriş holü')
+  assert.equal(place.at[1], 'Hol')
   for (const [i, [name, floor]] of stops.entries()) {
     p.goto(i)
     assert.deepEqual(place.settle(), [floor, name])
   }
-  // The door sill between the garage and the hall belongs to the house.
+  // The door sill between the garage and the cloakroom belongs to the house.
   assert.deepEqual(
     [-104, -100, -96].map((x) => room(x, 700, 0)[1]),
-    ['Garaj ve atölye', 'Giriş holü', 'Giriş holü'],
+    ['Garaj ve atölye', 'Vestiyer', 'Vestiyer'],
   )
   p.spawn(...home)
   assert.deepEqual(place.settle(), [1, 'Salon'])
   assert.deepEqual([p.x, p.y, p.z], [560, 560, 0])
+})
+test('Kapanan merdiven boşluğunda üst kattan aşağı düşülmez, yeni boşluğa yandan girilmez', () => {
+  const p = new Walk(grid)
+  // Where the stairs were, only the flight to the attic leads on.
+  for (const [x, y] of [
+    [240, 700],
+    [288, 780],
+    [340, 860],
+  ]) {
+    assert.equal(p.ground(x, y, 0), 0, 'vestiyer zemini ' + [x, y])
+    assert.equal(p.ground(x, y, 153), -2000, 'eski sahanlık ' + [x, y])
+  }
+  for (const y of [560, 580, 600]) assert.equal(p.ground(396, y, 306), 306, 'hol ' + y)
+  // Nobody upstairs walks into the well from beside it.
+  for (const x of [470, 500, 530, 556])
+    for (const yaw of [150, 180, 210]) {
+      p.spawn(x, 540, 306, yaw, 0)
+      hold(p, 60)
+      assert(p.z >= 150 && (p.z === 306 || p.x > 585), [x, yaw, p.x, p.y, p.z].join())
+    }
 })
 test('Durunca bir saniye içinde çizim biter', () => {
   for (const [x, y, z] of [

@@ -251,7 +251,7 @@ export function leaves(door) {
       )
       return { name, origin: turned ? [line, at, floor] : [at, line, floor], parts: shade(kit, high) }
     }
-  if (door.look === 'glass') {
+  if (!hinge) {
     const half = (span[1] - span[0]) / 2
     return [
       make(node + '-sol', span[0], 1, half, (kit, long) => glassLeaf(kit, door, long, true)),
@@ -261,7 +261,7 @@ export function leaves(door) {
   const low = hinge === 'low'
   return [
     make(node, span[low ? 0 : 1], low ? 1 : -1, span[1] - span[0], (kit, long) =>
-      solidLeaf(kit, door, long),
+      door.look === 'glass' ? glassLeaf(kit, door, long, true) : solidLeaf(kit, door, long),
     ),
   ]
 }

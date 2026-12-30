@@ -58,10 +58,27 @@ const WALLS = {
     [-1, 0, 0],
     [0, -1, 0],
   ],
+  // The side of the stairs toward the hall and toward the cloakroom.
   hall: (v) => [
-    [459, v, 0],
+    [674, v, 0],
     [0, -1, 0],
     [1, 0, 0],
+  ],
+  stairs: (v) => [
+    [445, v, 0],
+    [0, 1, 0],
+    [-1, 0, 0],
+  ],
+  // The wall between cloakroom and kitchen, from inside the cloakroom and from the kitchen.
+  cloakroom: (v) => [
+    [v, 628, 0],
+    [1, 0, 0],
+    [0, 1, 0],
+  ],
+  kitchen: (v) => [
+    [v, 614, 0],
+    [-1, 0, 0],
+    [0, -1, 0],
   ],
   wc: (v) => [
     [v, 705, 0],

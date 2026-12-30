@@ -18,8 +18,8 @@ const visible = (id) => document.getElementById(id).checkVisibility({ checkOpaci
 const pick = (name) =>
   [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
 let browser
-// The four doors of the house come first in the list, then the garden gates.
-const HOUSE = 4
+// The five doors of the house come first in the list, then the garden gates.
+const HOUSE = 5
 const gateState = (i) => {
   const { swing, goal } = window.ev.gates.all[i],
     act = document.getElementById('act')
@@ -143,10 +143,11 @@ async function houseWalk({ ok }, ...which) {
   const p = await browser.page()
   await p.click('#start')
   for (const [i, name, axis, line, from] of [
-    [0, 'Giriş kapısını', 'y', 945, (way) => [571, 945 - way * 85, 0, way > 0 ? 180 : 0]],
+    [0, 'Giriş kapısını', 'y', 945, (way) => [271, 945 - way * 85, 0, way > 0 ? 180 : 0]],
     [1, 'Teras kapısını', 'y', -96, (way) => [513, -96 - way * 85, 0, way > 0 ? 180 : 0]],
     [2, 'WC kapısını', 'x', 891.5, (way) => [891.5 - way * 60, 768, 0, way * 90]],
     [3, 'Garaj kapısını', 'x', -97.5, (way) => [-97.5 - way * 85, 756, 0, way * 90]],
+    [4, 'Vestiyer kapısını', 'y', 621, (way) => [271, 621 - way * 85, 0, way > 0 ? 180 : 0]],
   ].filter(([i]) => which.includes(i)))
     for (const way of [1, -1]) {
       const label = name + ' ' + way + ' ',
@@ -179,9 +180,9 @@ async function houseWalk({ ok }, ...which) {
       ok((await p.eval(gateState, i)).swing === 0, label + 'aralık kaldı')
     }
   // Upstairs right above a door nothing answers.
-  await p.eval(() => window.ev.walker.spawn(560, 700, 306, 180, 0))
+  await p.eval(() => window.ev.walker.spawn(271, 560, 306, 180, 0))
   await wait(150)
-  ok((await p.eval(gateState, 0)).text === '', 'üst katta kapı düğmesi')
+  ok((await p.eval(gateState, 4)).text === '', 'üst katta kapı düğmesi')
   return p
 }
 // The garage shutter from inside: it holds while closed, E raises it, W walks out below it.
@@ -189,7 +190,7 @@ async function shutterWalk({ ok, note }) {
   const p = await browser.page()
   const look = () =>
     p.eval(() => {
-      const { lift, goal } = window.ev.gates.all[6],
+      const { lift, goal } = window.ev.gates.all[7],
         node = window.ev.scene.getObjectByName('garaj-kepenk'),
         act = document.getElementById('act')
       return {
@@ -202,7 +203,7 @@ async function shutterWalk({ ok, note }) {
   const settled = () =>
     p.until(
       () => {
-        const g = window.ev.gates.all[6]
+        const g = window.ev.gates.all[7]
         return g.lift === g.goal
       },
       [],
@@ -243,7 +244,7 @@ async function shutterWalk({ ok, note }) {
   g = await look()
   ok(g.lift === 188 && g.height === 188, 'altında biri varken: ' + JSON.stringify(g))
   await stand(-496, 1180, -46, 0, 0)
-  await p.eval(() => window.ev.gates.all[6].toggle())
+  await p.eval(() => window.ev.gates.all[7].toggle())
   await wait(50)
   await p.press('KeyE')
   ok(await settled(), 'kapanmadı')
@@ -461,7 +462,7 @@ const groups = {
   'kapi-bahce': (t) => gateWalk(t, HOUSE, 568, 'Bahçe kapısını'),
   'kapi-arac': (t) => gateWalk(t, HOUSE + 1, -496, 'Araç kapısını'),
   'kapi-ev-dis': (t) => houseWalk(t, 0, 1),
-  'kapi-ev-ic': (t) => houseWalk(t, 2, 3),
+  'kapi-ev-ic': (t) => houseWalk(t, 2, 3, 4),
   'kapi-garaj': shutterWalk,
   'kapi-sauna': saunaWalk,
   // A second finger opens the gate while the left thumb keeps walking.
@@ -670,15 +671,20 @@ const routes = {
     phone,
     [566, 1360, 0],
     [
-      [560, 790],
-      [540, 560],
-      [420, 570],
+      [560, 1214],
+      [271, 1214],
+      [271, 800],
+      // Around the open leaf of the glass door.
+      [271, 480],
+      [116, 480],
       [116, 562],
-      [288, 555],
-      [288, 620],
-      [288, 886],
-      [396, 886],
-      [396, 555],
+      [116, 480],
+      [420, 480],
+      [503, 555],
+      [503, 620],
+      [503, 886],
+      [611, 886],
+      [611, 555],
       [288, 555],
       [288, 886],
       [396, 886],
@@ -697,12 +703,12 @@ const routes = {
       [396, 886],
       [288, 886],
       [288, 555],
-      [396, 555],
-      [396, 886],
-      [288, 886],
-      [288, 570],
-      [396, 570],
-      [396, 730],
+      [611, 555],
+      [611, 886],
+      [503, 886],
+      [503, 570],
+      [611, 570],
+      [611, 730],
     ],
     'Giriş katı · Merdiven',
   ],
@@ -710,7 +716,10 @@ const routes = {
     {},
     [566, 1360, -46],
     [
-      [560, 790],
+      [560, 1214],
+      [271, 1214],
+      [271, 800],
+      [271, 560],
       [540, 560],
       [512, 60],
       [512, -160],
@@ -723,7 +732,9 @@ const routes = {
       [1296, -190],
       [1296, 1238],
       [560, 1238],
-      [560, 790],
+      [271, 1214],
+      [271, 800],
+      [271, 560],
       [540, 560],
     ],
     'Giriş katı · Salon',
@@ -777,14 +788,16 @@ const routes = {
     [-250, 755, -44],
     [
       [60, 752],
-      [150, 570],
-      [620, 570],
-      [620, 768],
+      [271, 740],
+      [271, 560],
+      [780, 570],
+      [780, 768],
       [932, 768],
       [930, 752],
-      [800, 768],
-      [560, 570],
-      [150, 570],
+      [780, 768],
+      [780, 570],
+      [271, 560],
+      [271, 740],
       [20, 752],
       [-250, 756],
     ],
@@ -812,7 +825,7 @@ const routes = {
       [690, 230],
       [590, 320],
       [584, 440],
-      [512, 652],
+      [160, 497],
       [490, 560],
       [332, 470],
     ],

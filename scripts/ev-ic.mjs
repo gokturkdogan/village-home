@@ -10,19 +10,21 @@ import { living } from './ev-salon.mjs'
 import { doors } from './ev-kapi.mjs'
 
 export const ROOF = 284
-// Points of the big room, its hall and the side entrance, without the stairs and the guest WC.
-const inside = ([x, y, z]) =>
+// Points of the big room, its hall and the cloakroom, without the stairs and the guest WC.
+const inside = ([x, y, z], n) =>
   x > -81.5 &&
   x < 1083.4 &&
   y > -86 &&
   y < 935 &&
   z > 0 &&
   z < 284 &&
-  !(x > 230 && x < 459 && y > 614) &&
+  // The stairs brought their own light along, but not the floor below them.
+  !(x > 445 && x < 674 && y > 614 && !(n[2] > 0.9 && z < 4 && x > 460 && x < 660)) &&
+  !(x < 445 && y > 614 && y < 628) &&
   !(x > 885 && y > 705)
 const EDGES = [
-    [-81.5, 230, 459, 885, 1083.4],
-    [-86, 614, 705, 935],
+    [-81.5, 445, 460, 660, 674, 885, 1083.4],
+    [-86, 614, 628, 705, 935],
     [0, ROOF],
   ],
   // Tints of the bare rooms in full light.
@@ -217,8 +219,8 @@ const BEAMS = [
     [[-87, 1086], 81],
     [[-87, 1086], 315],
     [[-87, 1086], 549],
-    [[-87, 230], 813],
-    [[459, 885], 827],
+    [[-87, 445], 773],
+    [[674, 885], 827],
   ],
   SPOTS = [
     [-2, 0],
@@ -243,15 +245,17 @@ const BEAMS = [
     [920, 440],
     [1030, 260],
     [1030, 480],
-    [60, 610],
-    [60, 740],
-    [170, 740],
-    [80, 880],
-    [560, 630],
-    [760, 630],
-    [800, 760],
-    [600, 885],
-    [758, 885],
+    [60, 566],
+    [271, 566],
+    [20, 700],
+    [165, 700],
+    [310, 700],
+    [20, 868],
+    [165, 868],
+    [310, 868],
+    [560, 566],
+    [780, 640],
+    [780, 890],
     [975, 630],
   ]
 function ceiling(kit) {

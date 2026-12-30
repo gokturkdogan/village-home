@@ -1,3 +1,4 @@
+import { STAIR } from './genis.ts'
 // The original model is authored in centimetres. Map Y points toward the road.
 export const floors = ['Bahçe', 'Giriş katı', 'Üst kat', 'Çatı katı']
 export type Stop = [
@@ -10,26 +11,26 @@ export type Stop = [
   pitch: number,
 ]
 export const stops: Stop[] = [
-  ['Ön bahçe', 0, 566, 1360, 0, 0, 6],
+  ['Ön bahçe', 0, 566, 1360, 0, -22, 5],
   ['Dağ manzarası', 0, 492, -1465, 0, 0, -4],
   ['Kamelya', 0, 1112, -380, 0, 130, -4],
   ['Ateş çukuru', 0, 1296, -938, 0, 52, -13],
   ['Sıcak havuz', 0, -428, -1248, 0, -44, -14],
   ['Sauna', 0, -480, -1100, 0, -100, -5],
-  ['Giriş holü', 1, 660, 610, 0, 178, -5],
+  ['Vestiyer', 1, 4, 700, 0, 112, -8],
   ['Salon', 1, 560, 540, 0, 62, -9],
   ['Mutfak', 1, 480, 440, 0, -62, -9],
   ['Yemek alanı', 1, 520, 330, 0, -40, -11],
   ['Misafir WC', 1, 930, 751, 0, 130, -20],
   ['Garaj ve atölye', 1, -329, 866, 0, -16, -6],
-  ['Merdiven', 1, 290, 546, 0, 180, 8],
+  ['Merdiven', 1, 505, 546, 0, 180, 8],
   ['Üst kat holü', 2, 602, 481, 306, -90, -6],
   ['Çocuk odası', 2, 219, 195, 306, -40, -12],
   ['Ortak banyo', 2, 142, 648, 306, 179, -11],
   ['Ebeveyn odası', 2, 776, 191, 306, -61, -12],
   ['Giyinme odası', 2, 874, 406, 306, 146, -7],
   ['Ebeveyn banyosu', 2, 878, 636, 306, 154, -13],
-  ['Çamaşır dolabı', 2, 513, 650, 306, 135, -4],
+  ['Çamaşır dolabı', 2, 160, 497, 306, -90, -4],
   ['Çatı sahanlığı', 3, 470, 471, 612, 0, -6],
   ['Çalışma odası', 3, 70, 420, 612, 34, -11],
   ['Sinema odası', 3, 794, 521, 612, 11, -6],
@@ -57,7 +58,11 @@ export function room(x: number, y: number, z: number): [number, string] {
     }
   }
   if (landmark) return landmark
-  if (x >= 235 && x < 452 && y > 611 && y < 940 && z > -12) return [z < 310 ? 1 : 2, 'Merdiven']
+  // The stairs to the attic do not stand above the lower ones.
+  if (y > 611 && y < 940 && z > -12) {
+    if (z < 310 && x >= 450 && x < 667) return [1, 'Merdiven']
+    if (z >= 310 && x >= 235 && x < 452) return [2, 'Merdiven']
+  }
   if (z > 475) return [3, x < 370 ? 'Çalışma odası' : x > 605 ? 'Sinema odası' : 'Çatı sahanlığı']
   if (z > 220) {
     if (y < 386) return [2, x < 451 ? 'Çocuk odası' : 'Ebeveyn odası']
@@ -70,7 +75,8 @@ export function room(x: number, y: number, z: number): [number, string] {
   if (x < (y < 100 ? -820 : -715) && y > 10 && y < 1030) return [0, 'Sebze bahçesi']
   if (x >= -100 && x < 1100 && y >= -100 && y <= 954) {
     if (x > 885 && y > 705) return [1, 'Misafir WC']
-    if (y >= 606) return [1, 'Giriş holü']
+    if (y >= 621 && x < 452) return [1, 'Vestiyer']
+    if (y >= 606 && x >= 667) return [1, 'Hol']
     if (x > 250 && x < 500 && y < 330) return [1, 'Yemek alanı']
     return [1, x < 330 ? 'Mutfak' : 'Salon']
   }
@@ -224,7 +230,14 @@ export class Walk {
   update(dt: number, right: number, forward: number, run: boolean, low: boolean, sway = true) {
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw),
-      leveling = this.x > 240 && this.x < 448 && this.y > 592 && this.y < 950
+      // Steps slow the walk. The stairs to the first floor stand left of those to the attic.
+      left = this.z < 306 || this.x > 448 ? STAIR : 0,
+      leveling =
+        this.x > 240 + left &&
+        this.x < 448 + left &&
+        this.y > 592 &&
+        this.y < 950 &&
+        (left === 0 || this.z < 307)
     const speed =
         (low ? 99 : leveling ? 143 : run ? 341 : 183) / Math.max(1, Math.hypot(right, forward)),
       k = exp(right || forward ? 17 : 26, dt)

@@ -3,7 +3,7 @@
 // floor is laid here. All bounds are design centimetres of the wide house. Each area must have a
 // real floor and headroom in the GLB (checked in tests/map.test.mjs). Never use this to bridge a
 // gap or a wall.
-import { bend, front, left, middle, rear, right, roomAt, rooms } from './genis.ts'
+import { ENTRY, STAIR, bend, front, left, middle, rear, right, roomAt, rooms } from './genis.ts'
 import type { Knots } from './genis.ts'
 import { COLUMNS, NORTH, WEST } from './world.ts'
 // `over` lifts the ground that is already there, for a floor laid on the old lawn.
@@ -18,19 +18,21 @@ export type Patch = {
 // the doors. Stairs and guest WC come from the old grid.
 export const ground: Patch[] = [
   { name: 'Mutfak ve salon', x: [-60, 1060], y: [-64, 592], z: 0 },
-  { name: 'Yan giriş', x: [-60, 208], y: [592, 912], z: 0 },
-  { name: 'Giriş holü', x: [484, 860], y: [592, 912], z: 0 },
+  { name: 'Vestiyer', x: [-60, 424], y: [648, 912], z: 0 },
+  { name: 'Vestiyer kapısının geçidi', x: [248, 292], y: [592, 648], z: 0 },
+  { name: 'Giriş holü', x: [696, 860], y: [592, 912], z: 0 },
   { name: 'Kitaplığın önü', x: [860, 1060], y: [592, 680], z: 0 },
-  { name: 'Merdiven önü', x: [256, 324], y: [592, 612], z: 0 },
-  { name: 'Merdiven altının önü', x: [352, 436], y: [592, 612], z: 0 },
-  { name: 'Giriş kapısının geçidi', x: [536, 608], y: [912, 980], z: 0 },
+  { name: 'Merdiven önü', x: [471, 539], y: [592, 612], z: 0 },
+  { name: 'Merdiven altının önü', x: [567, 651], y: [592, 612], z: 0 },
+  { name: 'Giriş kapısının geçidi', x: [236, 308], y: [912, 980], z: 0 },
   { name: 'Teras kapısının geçidi', x: [452, 576], y: [-132, -64], z: 0 },
   { name: 'Garaj kapısının geçidi', x: [-120, -60], y: [728, 784], z: 0 },
   { name: 'WC kapısının geçidi', x: [860, 912], y: [748, 792], z: 0 },
 ]
-// Its furniture as it stands. The room for the visitor is added below.
-type Box = { name: string; x: [number, number]; y: [number, number] }
-type Disc = { name: string; at: [number, number]; r: number }
+// Its furniture as it stands, and with a `z` what is new upstairs. The room for the visitor is
+// added below.
+type Box = { name: string; x: [number, number]; y: [number, number]; z?: number }
+type Disc = { name: string; at: [number, number]; r: number; z?: number }
 const ROOM = 20
 export const furniture: (Box | Disc)[] = [
   { name: 'Mutfak dolapları', x: [-82, -17], y: [-86, 516] },
@@ -52,21 +54,27 @@ export const furniture: (Box | Disc)[] = [
   { name: 'Orta sehpa', x: [831, 925], y: [306, 454] },
   { name: 'Televizyon ünitesi', x: [1036, 1084], y: [158, 638] },
   { name: 'Kitaplık', x: [884, 1084], y: [672, 706] },
-  { name: 'Portmanto', x: [459, 516], y: [644, 801] },
-  { name: 'Ayna konsolu', x: [684, 832], y: [903, 935] },
-  { name: 'Ayna yanındaki bitki', at: [864, 912], r: 17 },
-  { name: 'Şemsiyelik', at: [652, 916], r: 10 },
+  { name: 'Süpürge dolabı', x: [-82, -18], y: [516, 614] },
+  { name: 'Ayna konsolu', x: [714, 846], y: [903, 935] },
+  { name: 'Ayna yanındaki bitki', at: [867, 914], r: 17 },
+  { name: 'Gardırop', x: [388, 445], y: [628, 935] },
+  { name: 'Ayakkabılık', x: [-79, 191], y: [628, 662] },
+  { name: 'Şemsiyelik', at: [357, 917], r: 10 },
   { name: 'Yan giriş bankı', x: [-72, 108], y: [883, 935] },
-  { name: 'Yan giriş dolabı', x: [120, 230], y: [876, 935] },
-  { name: 'Ayakkabılık', x: [-82, -48], y: [534, 674] },
+  { name: 'Askı ve ayakkabı tepsisi', x: [-82, -44], y: [820, 880] },
+  { name: 'Yeni merdiven boşluğunun korkuluğu', x: [460, 565], y: [612, 619], z: 306 },
+  { name: 'Yeni merdivenin yanındaki duvar', x: [660, 703], y: [614, 935], z: 306 },
+  { name: 'Çamaşır dolabı', x: [-87, 0], y: [396, 598], z: 306 },
 ]
 export const patches: Patch[] = [
   // Open alcove under the upper stair flight, entered from the living area. It ends
   // where the soffit drops below 188 cm and stays clear of the lower flight's railing.
-  { name: 'Merdiven altı', x: [356, 432], y: [612, 756], z: 0 },
+  { name: 'Merdiven altı', x: [571, 647], y: [612, 756], z: 0 },
   // The house grew here, but the old grid only had the narrow shadow of a post and a cupboard.
   { name: 'Merdiven başındaki dikme', x: [328, 360], y: [544, 588], z: 306 },
   { name: 'Çocuk odası kapısının içi', x: [312, 360], y: [84, 368], z: 306 },
+  // From the main path to the steps of the front door.
+  { name: 'Kapıya dönen yol', x: [140, 504], y: [1168, 1260], z: -47, over: true },
   // The longer front garden. The wall stands on Y 1720 and only the gates cross it.
   { name: 'Giriş yolu', x: [504, 632], y: [1404, 1688], z: -47 },
   { name: 'Bahçe kapısı', x: [516, 620], y: [1688, 1752], z: -47 },
@@ -197,6 +205,7 @@ export const blocks: (Box | Disc)[] = [
   ...[472, 666].flatMap((x) =>
     [1451, 1586].map((y): Disc => ({ name: 'Yol lambası', at: [x, y], r: 18 })),
   ),
+  { name: 'Basamakların yanındaki lamba', at: [128, 1181], r: 18 },
 ]
 // Round steps up to the rim of the hot tub, open toward the road and closed on both sides by
 // a rail: the radii between the treads from the top down, and the height of each tread.
@@ -263,9 +272,23 @@ function spread(source: Int16Array) {
           k = Math.max(0, Math.min(1, (was + 640) / 640)),
           blend = atLeft + (between - atLeft) * k * k * (3 - 2 * k)
         copy(cell, was, y >= 113 ? y - 100 : Math.min(12, blend), NONE + 1, 220)
-      } else if (y >= 950) copy(cell, bend(frontX, x), y - 100, NONE + 1, 220)
-      else if (y < -100) copy(cell, bend(rearX, x), y + 100, NONE + 1, 220)
+      } else if (y >= 950) {
+        // The porch and the bushes changed places.
+        const swap = y < 1166 && x >= 100 && x < 740 ? (x < 440 ? -ENTRY : ENTRY) : 0
+        copy(cell, bend(frontX, x + swap), y - 100, NONE + 1, 220)
+      } else if (y < -100) copy(cell, bend(rearX, x), y + 100, NONE + 1, 220)
     }
+  }
+  // The lower stairs stand further to the left than in the old grid, the stairs to the attic do
+  // not. Heights up to the first floor belong to the lower ones: how far each part moves, which
+  // heights it holds, and the old x it starts at. The laundry corner made room for them.
+  const parts: Record<string, [number, number, number, number][]> = {
+    'Merdiven, giriş': [[STAIR, -20, 220, 0]],
+    'Merdiven, üst kat': [
+      [STAIR, 220, 306.5, 345],
+      [0, 306.5, 470, 0],
+    ],
+    'Üst kat holü, ön': [],
   }
   for (const room of rooms) {
     const [X, Y] = [back(room.X), back(room.Y)],
@@ -276,13 +299,14 @@ function spread(source: Int16Array) {
       ],
       [x0, x1] = span(room.X, room.x, -100, 1100),
       [y0, y1] = span(room.Y, room.y, -100, 950)
-    for (let j = Math.ceil((y0 - NORTH) / 4); j * 4 + NORTH < y1; j++)
-      for (let i = Math.ceil((x0 - WEST) / 4); i * 4 + WEST < x1; i++) {
-        const x = bend(X, i * 4 + WEST),
-          y = bend(Y, j * 4 + NORTH)
-        // Where outlines overlap, the first room in the list has it.
-        if (roomAt(x, y, room.z[0]) === room) copy(i + j * COLUMNS, x, y, room.z[0], room.z[1])
-      }
+    for (const [dx, low, high, from] of parts[room.name] ?? [[0, ...room.z, -1e5]])
+      for (let j = Math.ceil((y0 - NORTH) / 4); j * 4 + NORTH < y1; j++)
+        for (let i = Math.ceil((x0 + dx - WEST) / 4); i * 4 + WEST < x1 + dx; i++) {
+          const x = bend(X, i * 4 + WEST - dx),
+            y = bend(Y, j * 4 + NORTH)
+          // Where outlines overlap, the first room in the list has it.
+          if (x >= from && roomAt(x, y, room.z[0]) === room) copy(i + j * COLUMNS, x, y, low, high)
+        }
   }
   return grid
 }
@@ -314,7 +338,7 @@ export function patch(source: Int16Array) {
             y: [area.y[0] - ROOM, area.y[1] + ROOM],
           }
     for (const layers of cells(wide))
-      for (const k of layers) if (Math.abs(grid[k]) < 22.5) grid[k] = NONE
+      for (const k of layers) if (Math.abs(grid[k] - (area.z ?? 0)) < 22.5) grid[k] = NONE
   }
   const { at, half, r, z } = stairs
   for (const layers of cells({ name: '', at: [at[0], at[1]], r: r[3] + 16 })) {

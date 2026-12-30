@@ -8,19 +8,20 @@ import { relight } from './ev-ic.mjs'
 const FLOOR = 306,
   ROOF = 590,
   EDGES = [
-    [-87, 230, 445, 458, 703, 716, 1086],
-    [-86, 383, 396, 598, 609, 935],
+    [-87, 230, 245, 445, 458, 660, 703, 716, 1086],
+    [-86, 383, 396, 598, 609, 615, 935],
     [FLOOR, ROOF],
   ],
   TINTS = { floor: [100, 60, 28], roof: [134, 110, 83], wall: [124, 98, 70] }
-const inside = ([x, y, z]) =>
+const inside = ([x, y, z], n) =>
   x > -87 &&
   x < 1086 &&
   y > -86 &&
   y < 935 &&
   z > FLOOR &&
   z < ROOF &&
-  !(y > 609 && x < 458) &&
+  // Beside the stairs to the attic only the new boards below them ask for light.
+  !(y > 609 && x < 458 && !(n[2] > 0.9 && x > 245 && y > 615)) &&
   !(y > 598 && x > 703)
 
 // Lamps are found by the colours the model gives to whatever shines.
@@ -85,7 +86,9 @@ export function upper(nodes) {
           }
       }
     }
-  const light = new Rooms(solids, shining(here), 24)
+  // The lamp above the landing hangs below this floor, and its light fills the stairwell.
+  const landing = { at: [560, 790, 345], tone: WARM, power: 0.45 },
+    light = new Rooms(solids, [...shining(here), landing], 24)
   // The boards upstairs belong to the node of the ground floor.
   for (const { name, parts } of here)
     if (/ \| (Yapı|Bölmeler)$/.test(name))

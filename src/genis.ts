@@ -14,6 +14,11 @@ export const bend = (knots: Knots, v: number) => {
   return p + ((v - a) * (q - p)) / (b - a)
 }
 const move = (d: number): Knots => [[0, d]]
+// After that the lower stairs moved to the left, seen from inside, and the front door with its
+// porch to the other side of them. scripts/ev-merdiven.mjs does it in the model. The stairs to the
+// attic stay where they were.
+export const STAIR = 215,
+  ENTRY = -300
 
 // One storey is cut into rooms, listed by their old outline. Each keeps its own knots, so doors,
 // windows and furniture keep their size and only free wall and floor grow.

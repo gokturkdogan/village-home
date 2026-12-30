@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 51.388.668 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür ve giriş katı yeniden döşenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 52.686.400 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir ve giriş katı yeniden döşenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-0f5688a02d9ebd76828451fd674e16ac2dcfb87a32b161f72d6023d9f8db0d9a
+7559a585d60a9693ae5639c46ad171e78a658d0c4e269ff2cc0a2ac5f9ebf99a
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -26,7 +26,7 @@ camera.rotation.set(pitch, -yaw, 0, 'YXZ')
 | --- | ---: | --- |
 | Bahçe | yaklaşık −49 cm | Arka bahçe Y < −100, duvarı Y −1842'de. Kamelya ve ateş çukuru +X tarafında, sauna ve sıcak havuz −X tarafında. Sauna zemini −33 cm |
 | Garaj | −44 cm | X < −100. Mavi araç, atölye ve yıkama köşesi, iç bağlantı Y ≈ 756. Penceresi yok |
-| Giriş | 0 cm | X −100…1100, Y −100…950. Mutfak, yemek köşesi, salon, hol, yan giriş ve duşsuz WC |
+| Giriş | 0 cm | X −100…1100, Y −100…950. Mutfak, yemek köşesi, salon, kapılı vestiyer, hol ve duşsuz WC |
 | Üst kat | 306 cm | Çocuk ve ebeveyn odaları, giyinme, ebeveyn ve ortak banyo, kapalı çamaşır dolabı |
 | Çatı | 612 cm | X < 370 çalışma alanı, X > 605 sinema. Sahanlık ortada |
 
@@ -42,7 +42,7 @@ Altı görüş noktasının adı, bulunduğu bölgeden farklıdır. Noktadan 45 
 | Sauna | Arka bahçe |
 | Mutfak | Salon |
 | Yemek alanı | Salon |
-| Merdiven (giriş katı) | Mutfak |
+| Merdiven (giriş katı) | Salon |
 | Çamaşır dolabı | Üst kat holü |
 
 Arka bahçe, yan bahçe, odunluk, sebze bahçesi ve ardiye listede yoktur. Buralarda listede vurgu olmaz, pencerenin üstündeki "Buradasın" satırı bölgeyi yazar.
@@ -60,25 +60,28 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Mutfak ve yemek köşesi | `scripts/ev-mutfak.mjs`. Dolaplar −X duvarında, evye −Y duvarında, ada X 66–184 ve Y 62–378, masa (365, 150) |
 | Salon | `scripts/ev-salon.mjs`. Televizyon ünitesi ve ses sistemi X 1036–1084, Y 158–638. Kanepe X 666–852, Y 192–506. Kitaplık X 884–1084, Y 672–706 |
 | Soba | `scripts/ev-soba.mjs`. X 972–1084, Y −86…126 |
-| Giriş holü ve yan giriş | `scripts/ev-giris.mjs`. Ayna (758, 929), önü boş, altında 32 cm derin alçak konsol. Portmanto X 459–516 |
+| Vestiyer | `scripts/ev-giris.mjs`. X −81…445, Y 628…935. Gardırop ve açık askı X 388–445, ayakkabılık −X ucundan X 191'e kadar iç duvarda, boy aynası X 156 ön duvarda. Ana kapı, garaj kapısı ve salona açılan cam kapı buradadır |
+| Hol | `scripts/ev-giris.mjs`. X 674…885. Ayna (780, 929), önü boş, altında 32 cm derin alçak konsol. WC kapısı buradadır |
+| Merdiven, sundurma, ön cephe | `scripts/ev-merdiven.mjs`. Eski yerden kayma `src/genis.ts` içinde: merdiven `STAIR` = 215, ana kapı ve sundurma `ENTRY` = −300 |
 | Kapı kanatları | `scripts/ev-kapi.mjs`, ölçüleri `src/doors.ts` |
 
 Ortak eşyalar `scripts/ev-esya.mjs`, ışık `scripts/ev-isik.mjs`, kabuğun ışığı ve kirişler `scripts/ev-ic.mjs`, üst katın ışığı `scripts/ev-ust.mjs`, GLB okuma ve kesme `scripts/ev-glb.mjs` ile `scripts/ev-parca.mjs` içindedir. Yeri değişen eşyanın `src/nav-patches.ts` içindeki `furniture` kaydını da değiştir.
 
 | Kapı | Düğüm | Yer (cm) |
 | --- | --- | --- |
-| Giriş | `kapi-giris` | Y 945, X 511–631, menteşe X 511 |
+| Giriş | `kapi-giris` | Y 945, X 211–331, menteşe X 211 |
 | Teras, çift kanat | `kapi-teras-sol`, `kapi-teras-sag` | Y −96, X 426–601 |
 | WC | `kapi-wc` | X 891,5, Y 725–817, menteşe Y 817 |
 | Garaj | `kapi-garaj` | X −97,5, Y 706–807, menteşe Y 706 |
+| Vestiyer, cam | `kapi-vestiyer` | Y 621, X 225–317, menteşe X 225 |
 
-Dördü de kapalı başlar, ziyaretçiden uzağa açılır. `Gate.floor` kapının katıdır: üst kattaki biri alttaki kapıya çarpmaz ve düğmesini görmez. Üst katların kapıları henüz açılıp kapanmaz.
+Beşi de kapalı başlar, ziyaretçiden uzağa açılır. `Gate.floor` kapının katıdır: üst kattaki biri alttaki kapıya çarpmaz ve düğmesini görmez. Üst katların kapıları henüz açılıp kapanmaz.
 
 ## Ön avlu ve kapılar
 
 | Parça | Yer (cm) |
 | --- | --- |
-| Ön duvar | Y 1720. Ev kapısından bahçe kapısına 7,7 m |
+| Ön duvar | Y 1720. Ev kapısından bahçe kapısına 8,3 m |
 | Yan ve arka duvarlar | X −1564, X 1944 ve Y −1842. Hepsi ön duvarla aynı: taş, başlık, meşe dikme ve iki koyu ray |
 | Bahçe kapısı | X 500–635, tek kanat, menteşe X 502 |
 | Araç kapısı | X −715…−277, çift kanat, menteşeler X −713 ve X −279 |
@@ -146,8 +149,8 @@ Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçin
 
 - Sıra `[kat][satır][sütun]`. `walk.bin` üç katman × 600 × 720 adet little-endian Int16, toplam 2.592.000 bayt. `patch()` ağı bellekte geniş eve göre 980 satır × 895 sütuna yayar: ilk sütun X −1600, ilk satır Y −1900, son satır Y 2016. Aşağıdaki ofset ve sütun hesabı eski plandaki dosya içindir, bellekte kat adımı 877.100'dür. −2000 girilemeyen alanı gösterir.
 - Dosyada sütun `round((x + 1000) / 4)`, satır `round((y + 800) / 4)`. Ofset `kat * 432000 + satır * 720 + sütun`. Yükseklik santimetre olarak saklanır. En yakın izinli yüksekliğin farkı 22,5 cm'den küçük olmalıdır. Her alt adım en çok 1,7 cm.
-- Kapı geçitleri: girişte X 536–608, Y 912–980. Terasta X 452–576, Y −132…−64. Garajda X −120…−60, Y 728–784. WC'de X 860–912, Y 748–792. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
-- Merdiven ilk kolu X ≈ 288 ve Y 615→886. Sahanlıkta X ≈ 396'ya dön. Y 886→555 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven var. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
+- Kapı geçitleri: girişte X 236–308, Y 912–980. Vestiyerin cam kapısında X 248–292, Y 592–648. Terasta X 452–576, Y −132…−64. Garajda X −120…−60, Y 728–784. WC'de X 860–912, Y 748–792. Yerel boşluklar görsel GLB değiştirilmeden kapatıldı.
+- Giriş katından çıkan merdivenin ilk kolu X ≈ 503 ve Y 615→886. Sahanlıkta X ≈ 611'e dön. Y 886→555 ile üst kata geç. Üst kattan çatıya aynı düzende ikinci merdiven eski yerinde durur, kolları X ≈ 288 ve X ≈ 396. `Walk` iki merdivende de yürüyüşü yavaşlatır, merdiven taşınırsa oradaki bölge de taşınmalıdır. Ana katlar arası yükseklik 306 cm, ara sahanlık 153 cm, tek basamak yaklaşık 17 cm.
 - Ham yüzey katmanları statik geometri üzerinde düşey ve yatay ışınlarla çıkarıldı. Eşik, korkuluk, geçiş payı ve erişilebilirlik kontrolleri uygulanan sonuç bu pakete eklendi. Ağın yeniden üretilmesi gerekmez. Oturum sırasında kullanıcıyı katman indeksine sabitleme. Sahanlıklarda yükseklik sürekliliğini koru.
 - Yerel zemin düzeltmeleri `src/nav-patches.ts` içindedir ve yükleme sırasında bellekteki ağa eklenir. `walk.bin` değişmez. `ground` giriş katının döşemesini ve kapı geçitlerini, `furniture` buradaki eşyaları, `patches` öteki yeni yürünür alanları (merdiven altı, uzayan ön ve arka bahçe, eski çit, odunluk ve ağaç yerleri, sauna; `over` eski zeminin üstüne yeni döşeme yazar), `blocks` yeni engelleri, `stairs` sıcak havuzun basamaklarını tutar. Duvarın altı hiç açılmaz.
 - Genişliği ve engelleri ancak küçük testlerle değiştir. Görsel kayıtla hareket kısıtı farklı şeylerdir. Modeli veya ufku düzeltme amacıyla sahne dışına taşıma.

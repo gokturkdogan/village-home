@@ -194,10 +194,10 @@ const at = (k, way, side = 0) => {
     )
   return { ...s, door: s.gates.all[k], past: () => ((turned ? s.p.x : s.p.y) - line) * way }
 }
-test('Evin giriş katındaki dört kapı kapalıyken durdurur, ziyaretçiden uzağa açılır, yeniden kapanır', () => {
+test('Evin giriş katındaki beş kapı kapalıyken durdurur, ziyaretçiden uzağa açılır, yeniden kapanır', () => {
   assert.deepEqual(
     house.map((d) => d.name),
-    ['Giriş kapısı', 'Teras kapısı', 'WC kapısı', 'Garaj kapısı'],
+    ['Giriş kapısı', 'Teras kapısı', 'WC kapısı', 'Garaj kapısı', 'Vestiyer kapısı'],
   )
   for (const [k, { name }] of house.entries())
     for (const way of [1, -1])
@@ -224,8 +224,8 @@ test('Evin giriş katındaki dört kapı kapalıyken durdurur, ziyaretçiden uza
 test('Evin kapıları yolda duranı bekler, üst kattakini durdurmaz ve onun düğmesinde çıkmaz', () => {
   let seed = 3
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let round = 0; round < 48; round++) {
-    const s = at(round % 4, random() < 0.5 ? 1 : -1, 40 * random() - 20)
+  for (let round = 0; round < 60; round++) {
+    const s = at(round % house.length, random() < 0.5 ? 1 : -1, 40 * random() - 20)
     s.p.yaw = 2 * Math.PI * random()
     for (let i = 0; i < 300; i++) {
       if (i % 40 === 0) s.door.toggle(s.p)
