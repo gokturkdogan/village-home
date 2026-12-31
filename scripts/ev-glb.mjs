@@ -52,7 +52,23 @@ export function open(glb) {
         ...(up && { n: up.map((_, k) => up[k - (k % 3) + [0, 2, 1][k % 3]]) }),
       })
     }
-    nodes.push({ name: node.name, origin, parts })
+    // Things that stand in many places are drawn once: [x, y, z, turn, size, r, g, b] each.
+    const many = node.extensions?.EXT_mesh_gpu_instancing?.attributes
+    let copies
+    if (many) {
+      const [t, r, s, c] = ['TRANSLATION', 'ROTATION', 'SCALE', '_COLOR_0'].map((k) => read(many[k]))
+      copies = Array.from({ length: t.length / 3 }, (_, k) => [
+        t[k * 3] * 100 + 470,
+        t[k * 3 + 2] * 100 + 425,
+        t[k * 3 + 1] * 100,
+        -2 * Math.atan2(r[k * 4 + 1], r[k * 4 + 3]),
+        s[k * 3],
+        ...c.slice(k * 4, k * 4 + 3),
+      ])
+      for (const { p } of parts.values())
+        for (let k = 0; k < p.length; k++) p[k] -= [470, 425, 0][k % 3]
+    }
+    nodes.push({ name: node.name, origin, parts, ...(copies && { copies }) })
   }
   return { json, bin, nodes }
 }
@@ -78,7 +94,11 @@ export function save({ json: old, bin }, nodes) {
     }
     return moved.get(index)
   }
-  for (const image of json.images) image.bufferView = keep(image.bufferView)
+  // New pictures bring their own bytes.
+  for (const image of json.images) {
+    image.bufferView = image.bytes ? add(Buffer.from(image.bytes)) : keep(image.bufferView)
+    delete image.bytes
+  }
   const accessors = [],
     accessor = (index) =>
       accessors.push({ ...old.accessors[index], bufferView: keep(old.accessors[index].bufferView) }) - 1
@@ -98,8 +118,8 @@ export function save({ json: old, bin }, nodes) {
   json.meshes = []
   const rest = json.nodes.filter((n) => n.mesh === undefined)
   json.nodes = []
-  for (const { name, origin, parts } of nodes) {
-    const add3 = origin ? [0, 0, 0] : [470, 425, 0],
+  for (const { name, origin, parts, copies } of nodes) {
+    const add3 = origin || copies ? [0, 0, 0] : [470, 425, 0],
       primitives = []
     for (const [material, part] of parts) {
       if (!part.i.length) continue
@@ -145,6 +165,36 @@ export function save({ json: old, bin }, nodes) {
       ...(origin && {
         translation: [(origin[0] - 470) / 100, origin[2] / 100, (origin[1] - 425) / 100],
       }),
+      ...(copies && {
+        extensions: {
+          EXT_mesh_gpu_instancing: {
+            attributes: {
+              TRANSLATION: data(
+                Float32Array.from(
+                  copies.flatMap(([x, y, z]) => [(x - 470) / 100, z / 100, (y - 425) / 100]),
+                ),
+                'VEC3',
+              ),
+              // The plan mirrors the model, a turn runs the other way.
+              ROTATION: data(
+                Float32Array.from(
+                  copies.flatMap(([, , , a]) => [0, Math.sin(-a / 2), 0, Math.cos(a / 2)]),
+                ),
+                'VEC4',
+              ),
+              SCALE: data(Float32Array.from(copies.flatMap(([, , , , s]) => [s, s, s])), 'VEC3'),
+              _COLOR_0: data(
+                Uint8Array.from(
+                  copies.flatMap(([, , , , , r, g, b]) => [r, g, b, 255].map(Math.round)),
+                ),
+                'VEC4',
+                undefined,
+                { normalized: true },
+              ),
+            },
+          },
+        },
+      }),
     })
   }
   // The tour camera of the original file stays, with its animation.
@@ -152,6 +202,8 @@ export function save({ json: old, bin }, nodes) {
   for (const { channels } of json.animations) for (const c of channels) c.target.node = camera
   json.scenes[0].nodes = json.nodes.map((_, k) => k)
   Object.assign(json, { bufferViews: views, accessors })
+  if (nodes.some((n) => n.copies))
+    json.extensionsUsed = [...new Set([...json.extensionsUsed, 'EXT_mesh_gpu_instancing'])]
   json.buffers = [{ byteLength: total }]
   let text = Buffer.from(JSON.stringify(json))
   text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)])

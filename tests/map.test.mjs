@@ -8,7 +8,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Walk, stops } from '../src/world.ts'
 import { ground as floors, patch, patches, stairs } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
-import { knot, inLawn, land, meadow } from '../src/cevre.ts'
+import { NET, inLawn, land, meadow } from '../src/cevre.ts'
+import { houses, outline, paved, rails, trees, turned, wholeOf } from '../src/koy.ts'
 import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
@@ -28,15 +29,15 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '91c1862cb7cb17a53b8c317d566bebe2fa7a5005c011a75bb6ff8eba277568f0')
+  assert.equal(lock.model.sha256, '14089d1572e68658a92dab40671c78c024206af03508eed9057885328ce6b386')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 80)
-  assert.equal(json.nodes.length, 81)
-  assert.equal(json.materials.length, 23)
-  assert.equal(json.images.length, 21)
+  assert.equal(json.meshes.length, 132)
+  assert.equal(json.nodes.length, 133)
+  assert.equal(json.materials.length, 28)
+  assert.equal(json.images.length, 25)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
   assert(json.buffers.every((b) => !b.uri))
   assert.equal(json.cameras.length, 1)
@@ -101,7 +102,18 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
   assert(widen(yard).equals(input), 'npm run model çıktısı kayıtlı modelden farklı')
   const json = (glb) => JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))),
     [old, now] = [json(source), json(input)]
-  assert.deepEqual([now.materials, now.textures], [old.materials, old.textures])
+  // The village adds its own materials and pictures behind the old ones.
+  // The meadow shows the picture of the lawn, mirrored.
+  const own = ['Çayır', 'Asfalt', 'Çakıl', 'Yaprak', 'Ağaç'],
+    count = old.materials.length
+  assert.deepEqual(
+    now.materials.slice(count).map(({ name }) => name),
+    own,
+  )
+  assert.deepEqual(
+    [now.materials.slice(0, count), now.textures.slice(0, old.textures.length)],
+    [old.materials, old.textures],
+  )
   const pictures = (glb, { images, bufferViews }) => {
     const bin = 28 + glb.readUInt32LE(12)
     return images.map(({ name, bufferView }) => {
@@ -110,7 +122,7 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
       return name + ' ' + createHash('sha256').update(bytes).digest('hex')
     })
   }
-  assert.deepEqual(pictures(input, now), pictures(source, old))
+  assert.deepEqual(pictures(input, now).slice(0, -4), pictures(source, old))
   const box = (glb) => {
     const all = new Map()
     for (const { name, parts, origin = [0, 0, 0] } of open(glb).nodes) {
@@ -863,47 +875,101 @@ test('Dış cephe dört yanda ve garajda tek kaplamadır, eski sıva kalmaz, pen
       [],
     )
 })
-test('Çayır modelde yürünen yükseklikte ve deliksizdir, üstünde yalnız çevresinden dolaşılan şeyler durur', () => {
-  const nodes = open(input).nodes.filter(({ name }) => name.startsWith('Çevre | ')),
-    { p, i } = nodes.find(({ name }) => name === 'Çevre | Çayır').parts.get('Çim'),
-    seen = new Map()
-  for (let t = 0; t < i.length; t += 3) {
-    const [x, y, z] = [0, 1, 2].map(
-      (k) => (p[i[t] * 3 + k] + p[i[t + 1] * 3 + k] + p[i[t + 2] * 3 + k]) / 3,
+// The places of a thing that is drawn once and repeated.
+const spread = ({ parts, copies }) =>
+  (copies ?? [[0, 0, 0, 0, 1]]).flatMap(([x, y, z, turn, size]) => {
+    const [c, s] = [Math.cos(turn) * size, Math.sin(turn) * size]
+    return [...parts.values()].flatMap(({ p }) =>
+      Array.from({ length: p.length / 3 }, (_, k) => [
+        x + p[k * 3] * c - p[k * 3 + 1] * s,
+        y + p[k * 3] * s + p[k * 3 + 1] * c,
+        z + p[k * 3 + 2] * size,
+      ]),
     )
-    // The strip that closes the seam lies 3 cm below the edge of the lawn.
-    if (Math.abs(z + 52) < 0.01 && Math.abs(land(x, y) + 49) < 1) continue
-    assert(Math.abs(land(x, y) - z) < 0.1, 'zemin ' + [x, y, z, land(x, y)])
-    const key = [Math.floor(x / 100), Math.floor(y / 100)].join()
-    seen.set(key, (seen.get(key) ?? 0) + 1)
-  }
-  let count = 0
-  for (let a = -45; a < 80; a++)
-    for (let b = -45; b < 80; b++) {
-      const [low, high] = [knot(a, b), knot(a + 1, b + 1)]
-      if (inLawn(a, b) || meadow((low[0] + high[0]) / 2, (low[1] + high[1]) / 2) === -2000) continue
-      count++
-      // The middles of both triangles of a mesh.
-      for (const [u, v] of [
-        [2 / 3, 1 / 3],
-        [1 / 3, 2 / 3],
-      ]) {
-        const at = [low[0] + (high[0] - low[0]) * u, low[1] + (high[1] - low[1]) * v]
-        assert(seen.has(at.map((n) => Math.floor(n / 100)).join()), 'zeminde delik ' + at)
-      }
+  })
+test('Köyün zemini modelde yürünen yükseklikte ve deliksizdir', () => {
+  const { parts } = open(input).nodes.find(({ name }) => name === 'Çevre | Zemin ve yollar'),
+    seen = new Set()
+  assert.deepEqual([...parts.keys()].sort(), ['Asfalt', 'Avlu yolu', 'Çakıl', 'Çayır'].sort())
+  for (const [name, { p, i }] of parts)
+    for (let t = 0; t < i.length; t += 3) {
+      const at = [0, 1, 2].map((q) => [0, 1, 2].map((k) => p[i[t + q] * 3 + k])),
+        [x, y, z] = [0, 1, 2].map((k) => (at[0][k] + at[1][k] + at[2][k]) / 3)
+      // The strip that closes the seam at the gates lies 3 cm below the lawn.
+      if (Math.abs(z + 52) < 0.01 && y < 1770 && y > 1670) continue
+      assert(Math.abs(land(x, y) - z) < 0.2, name + ' ' + [x, y, z, land(x, y)])
+      // Half a metre is the finest mesh. Larger ones cover the places between their corners.
+      const n = Math.ceil(
+        Math.max(
+          ...[0, 1, 2].map((q) =>
+            Math.hypot(at[q][0] - at[(q + 1) % 3][0], at[q][1] - at[(q + 1) % 3][1]),
+          ),
+        ) / 40,
+      )
+      for (let u = 0; u <= n; u++)
+        for (let v = 0; v <= n - u; v++) {
+          const [a, b, c] = [u / n, v / n, (n - u - v) / n]
+          seen.add(
+            [0, 1].map((k) => Math.floor((at[0][k] * a + at[1][k] * b + at[2][k] * c) / 50)).join(),
+          )
+        }
     }
-  assert(count > 3000, 'göz sayısı ' + count)
-  // Grass and flowers are lower than this. Trees may lean over someone's head.
-  for (const { name, parts } of nodes)
-    for (const { p } of parts.values())
-      for (let k = 0; k < p.length; k += 3) {
-        const [x, y, z] = [p[k], p[k + 1], p[k + 2]],
-          high = z - land(x, y)
-        if (high > 45 && high < 175) assert.equal(meadow(x, y), -2000, name + ' yolda ' + [x, y, high])
-      }
-  assert.equal(nodes.length, 9)
+  let count = 0
+  for (let x = -12975; x < 12975; x += 150)
+    for (let y = -7975; y < 16200; y += 150) {
+      if (meadow(x, y) === -2000) continue
+      count++
+      assert(seen.has([x, y].map((v) => Math.floor(v / 50)).join()), 'zeminde delik ' + [x, y])
+    }
+  assert(count > 12000, 'yer sayısı ' + count)
 })
-test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor', async (t) => {
+test('Köyde duran her şeyin çevresinden dolaşılır, evin arkasında köyden hiçbir şey yoktur', () => {
+  const nodes = open(input).nodes.filter(
+      ({ name }) => /^(Köy|Çevre) \| /.test(name) && !name.includes('Zemin'),
+    ),
+    [wide, hits] = [new Set(), new Map()]
+  for (const node of nodes)
+    for (const [x, y, z] of spread(node)) {
+      if (/Evler|Bahçeler|Direkler/.test(node.name))
+        assert(y > -300, node.name + ' evin arkasında ' + [x, y])
+      if (inLawn(...[NET.x, NET.y].map((row, k) => row.findLastIndex((v) => v <= [x, y][k])))) {
+        assert.fail(node.name + ' bahçemizde ' + [x, y])
+      }
+      // Grass and flowers are lower than this. Trees may lean over someone's head.
+      const high = z - land(x, y)
+      if (high < 56 || high > 165) continue
+      const key = [Math.round(x / 6), Math.round(y / 6)].join()
+      if (wide.has(key)) continue
+      wide.add(key)
+      if (meadow(x, y) !== -2000)
+        hits.set(node.name, [...(hits.get(node.name) ?? []), [x, y, high].map(Math.round)])
+    }
+  assert.deepEqual(
+    [...hits].map(([name, at]) => [name, at.length, at.slice(0, 3)]),
+    [],
+  )
+})
+test('Evler, çitler ve ağaçlar yolların dışındadır', () => {
+  for (const { name, at, a, type } of houses) {
+    const [l, r, b] = wholeOf(type),
+      f = outline[type].body[3]
+    for (let u = 0; u <= 8; u++)
+      for (let v = 0; v <= 8; v++) {
+        const [x, y] = turned(at, a, l + ((r - l) * u) / 8, b + ((f - b) * v) / 8)
+        assert(Math.min(paved('asfalt', x, y), paved('taş', x, y)) > 40, name + ' yolda ' + [x, y])
+      }
+  }
+  for (const { from, to } of rails)
+    for (let k = 0; k <= 10; k++) {
+      const [x, y] = [0, 1].map((n) => from[n] + ((to[n] - from[n]) * k) / 10)
+      assert(paved('asfalt', x, y) > 40, 'çit yolda ' + [x, y])
+    }
+  for (const { at, kind } of trees) assert(paved('asfalt', ...at) > 40, kind + ' yolda ' + at)
+  // From the garden bench toward the mountains the view stays open.
+  for (const { at, kind } of trees)
+    if (at[1] < -1842) assert(Math.abs(at[0] - 492) > (-1465 - at[1]) * 0.9, kind + ' manzarada ' + at)
+})
+test('Three.js geometriyi, renkleri ve kullanılan 23 dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
   const oldSelf = globalThis.self,
     oldBitmap = globalThis.createImageBitmap
@@ -914,6 +980,11 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
   globalThis.self = globalThis
   let count = 0
   globalThis.createImageBitmap = async (blob) => {
+    if (blob.type === 'image/png') {
+      const bytes = Buffer.from(await blob.arrayBuffer())
+      count++
+      return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+    }
     const image = jpeg.decode(new Uint8Array(await blob.arrayBuffer()), {
       useTArray: true,
       tolerantDecoding: false,
@@ -931,7 +1002,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
     json.materials.filter((_, i) => !shown.has(i)).map(({ name }) => name),
     ['Monitör', 'Yardımcı ekran'],
   )
-  assert.equal(count, 19)
+  assert.equal(count, 23)
   let primitives = 0,
     triangles = 0,
     mapCount = 0
@@ -947,8 +1018,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 283)
-  assert.equal(triangles, 2778751)
+  assert.equal(primitives, 403)
+  assert.equal(triangles, 3134842)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

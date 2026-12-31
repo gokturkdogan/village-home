@@ -474,6 +474,9 @@ const LETTERS = {
 }
 LETTERS.Ç = [...LETTERS.C, [0.5, 0, 0.56, -0.16, 0.36, -0.24]]
 LETTERS.Ş = [...LETTERS.S, [0.5, 0, 0.56, -0.16, 0.36, -0.24]]
+LETTERS.G = LETTERS.Ğ.slice(0, 1)
+LETTERS.Ö = [...LETTERS.O, [0.24, 1.2, 0.34, 1.2], [0.66, 1.2, 0.76, 1.2]]
+LETTERS.Ü = [...LETTERS.U, [0.24, 1.2, 0.34, 1.2], [0.66, 1.2, 0.76, 1.2]]
 const SLIM = { I: 0.3, İ: 0.3, i: 0.3, 1: 0.55, ' ': 0.6, L: 0.8, E: 0.85, M: 1.25, W: 1.4 }
 // Writes centred text in the local x, y plane, from y = 0 up to `size`.
 export function write(kit, text, size, stroke, tint, thick = 0.1, ratio = 0.58) {

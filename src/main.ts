@@ -1,7 +1,7 @@
 import './style.css'
 import { createWorld } from './scene.ts'
 import { controls, tap } from './input.ts'
-import { floors, stops, home, Place } from './world.ts'
+import { floors, stops, home, storey, Place } from './world.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('world'),
@@ -64,7 +64,7 @@ async function init() {
   function label() {
     if (shown === here.at) return
     shown = here.at
-    const level = floors[shown[0]] + ' · '
+    const level = storey(shown)
     $('floor').textContent = level
     $('room').textContent = shown[1]
     spot.setAttribute('aria-label', 'Konum seç. Buradasın: ' + level + shown[1])
@@ -89,7 +89,7 @@ async function init() {
     const current = list.find((b) => b.textContent === name && b.dataset.level === String(level))
     for (const b of list) b.removeAttribute('aria-current')
     current?.setAttribute('aria-current', 'location')
-    $('here').textContent = 'Buradasın: ' + floors[level] + ' · ' + name
+    $('here').textContent = 'Buradasın: ' + storey(here.at) + name
     if (!dialog.open) dialog.showModal()
     ;(current ?? list[0]).focus()
   }

@@ -1,4 +1,5 @@
 import { meadow, outside } from './cevre.ts'
+import { onSquare } from './koy.ts'
 import { STAIR } from './genis.ts'
 // The original model is authored in centimetres. Map Y points toward the road.
 export const floors = ['Bahçe', 'Giriş katı', 'Üst kat', 'Çatı katı']
@@ -60,7 +61,7 @@ export function room(x: number, y: number, z: number): [number, string] {
     }
   }
   if (landmark) return landmark
-  if (z < 220 && outside(x, y)) return [0, 'Çayır']
+  if (outside(x, y)) return [0, y < 0 ? 'Çayır' : onSquare(x, y) < 0 ? 'Köy meydanı' : 'Köy']
   // The stairs to the attic do not stand above the lower ones.
   if (y > 611 && y < 940 && z > -12) {
     if (z < 310 && x >= 450 && x < 667) return [1, 'Merdiven']
@@ -98,6 +99,9 @@ export function room(x: number, y: number, z: number): [number, string] {
   }
   return [0, 'Yan bahçe']
 }
+// What stands before the name. The village is no part of the house.
+export const storey = ([level, name]: [number, string]) =>
+  name.startsWith('Köy') ? '' : floors[level] + ' · '
 // The displayed name. A new one must last 60 cm of travel, so borders and viewpoints
 // passed on the way do not flicker. A resting player always gets the exact name.
 export class Place {

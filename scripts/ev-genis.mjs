@@ -15,6 +15,7 @@ import { suite } from './ev-ebeveyn.mjs'
 import { common } from './ev-ortak.mjs'
 import { upper } from './ev-ust.mjs'
 import { surroundings } from './avlu-cevre.mjs'
+import { village } from './koy.mjs'
 
 const still = (d) => [[0, d]],
   // Floors and ceilings, with the stairwell at its new place.
@@ -601,6 +602,6 @@ export function widen(input) {
   topPane(nodes)
   stairLight(nodes)
   facade(nodes)
-  surroundings(nodes)
+  village(glb, nodes, surroundings(nodes))
   return save(glb, nodes)
 }

@@ -109,6 +109,19 @@ export function settle(root: Object3D) {
     material.polygonOffsetUnits = 4
   })
 }
+// Leaves are pictures with holes. Their edges are smoothed like those of everything else.
+export const leafy = ['Yaprak', 'Ağaç']
+function soften(root: Object3D) {
+  root.traverse((o) => {
+    if (o instanceof Mesh && leafy.includes((o.material as Material).name))
+      (o.material as Material).alphaToCoverage = true
+  })
+}
+// What stands inside our house and in its garden sheds. From the far end of the village it is too
+// small to see through the windows, so it is not drawn from there.
+export const FAR = 6000
+export const indoors =
+  /^(Mutfak ve|Salon$|Giriş holü|Üst kat \| Koridor|Ortak banyo|Ebeveyn (odası$|giyinme|banyosu)|Çocuk odası|Çatı \| (Sahanlık|Yazılım|Sinema)|(Sauna|Sıcak havuz|Ateş çukuru|Çardak) eşyaları)/
 // The shutter winds up in the box over the garage door. What rises past the lower edge of the
 // box, 2.06 m above the ground floor, is not drawn.
 function roll(root: Object3D) {
@@ -129,7 +142,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.outputColorSpace = SRGBColorSpace
-  const camera = new PerspectiveCamera(61, 1, 0.022, 300)
+  const camera = new PerspectiveCamera(61, 1, 0.022, 420)
   camera.rotation.order = 'YXZ'
   const scene = new Scene()
   const [model, grid, sky] = await Promise.all([
@@ -151,10 +164,12 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 2778751) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== 3134842) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
+  soften(house.scene)
   scene.add(house.scene)
+  const inner = house.scene.children.filter((o) => indoors.test(o.userData.name ?? o.name))
   const leaves = gates.all.flatMap((gate) =>
     gate.nodes.map((node, i) => {
       const mesh = house.scene.getObjectByName(node)
@@ -177,6 +192,9 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     vec3 d=normalize(direction);
     float u=1.-abs(fract((atan(d.x,-d.z)*.63661977+.5)*.5)*2.-1.);
     float y=.63-d.y*1.47;
+    // A leaf hangs into the left edge of the photo. Start right beside it up there.
+    float leaf=.027*(1.-smoothstep(.2,.32,y));
+    u=leaf+u*(1.-leaf);
     // Below the photo, mirror it instead of smearing its last row of pixels.
     vec3 c=texture2D(uSky,vec2(u,1.-clamp(y>1.?2.-y:y,0.,1.))).rgb;
     c=mix(c,vec3(.49,.68,.93),clamp(-y,0.,1.));
@@ -206,6 +224,8 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
       camera.near = near
       camera.updateProjectionMatrix()
     }
+    const seen = fromWalls(walker.x, walker.y) < FAR
+    for (const o of inner) o.visible = seen
     horizon.position.copy(camera.position)
     renderer.render(scene, camera)
   }

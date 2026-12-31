@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLUMNS, NORTH, WEST, Walk, Place, home, stops, room } from '../src/world.ts'
+import { COLUMNS, NORTH, WEST, Walk, Place, home, stops, storey, room } from '../src/world.ts'
 import { patch, ROWS } from '../src/nav-patches.ts'
-import { LAWN, behind, fromWalls, land, meadow, spruces } from '../src/cevre.ts'
+import { LAWN, behind, fromWalls, land, meadow } from '../src/cevre.ts'
+import { FENCE, houses, paved, roads, things, trees } from '../src/koy.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
 const run = (name, start, path) =>
@@ -241,7 +242,7 @@ test('Hızlı harekette tezgâhı, evi ve merdiven korkuluğunu geçemez', () =>
   p.spawn(602, 468, 306)
   p.slide(500, 0)
   assert(p.x < 712 && p.x > 630)
-  assert.equal(p.ground(-10000, 500, 0), -2000)
+  assert.equal(p.ground(-30000, 500, 0), -2000)
   assert.throws(() => new Walk(new Int16Array(0)))
 })
 // Uneven frames, including the 80 ms ceiling applied after a stall.
@@ -629,37 +630,49 @@ const out = (x, y) => {
   assert.deepEqual([p.x, p.y], [x, y])
   return p
 }
-test('Bahçe kapısından çıkınca evin dört yanında 55 m uzağa yürünür, çitte durulur', () => {
-  for (const [name, path, dx, dy] of [
-    // Off the line of the gate, which the way back would lead through.
+const go = (p, path, name) => {
+  for (const [x, y] of path) {
+    p.slide(x - p.x, y - p.y)
+    assert(Math.hypot(x - p.x, y - p.y) < 0.5, name + ' yolu ' + [x, y, p.x, p.y].map(Math.round))
+  }
+  return p
+}
+test('Bahçe kapısından çıkınca köyün ve çayırın ucuna yürünür, çitte durulur', () => {
+  for (const [name, path, dx, dy, label] of [
     [
       'ön',
       [
-        [271, 2400],
-        [900, 2400],
+        [271, 2560],
+        [-400, 2560],
+        [-400, 5000],
       ],
       0,
-      1,
+      0,
+      'Köy',
     ],
     [
       'sol',
       [
         [271, 2400],
         [-2100, 2400],
-        [-2100, 425],
+        [-2100, -500],
+        [-6000, -500],
       ],
       -1,
       0,
+      'Çayır',
     ],
     [
       'sağ',
       [
         [271, 2400],
-        [2400, 2400],
-        [2400, 425],
+        [2500, 2400],
+        [2500, -350],
+        [6000, -350],
       ],
       1,
       0,
+      'Çayır',
     ],
     [
       'arka',
@@ -671,22 +684,35 @@ test('Bahçe kapısından çıkınca evin dört yanında 55 m uzağa yürünür,
       ],
       0,
       -1,
+      'Çayır',
     ],
   ]) {
-    const p = out(271, 1860)
-    for (const [x, y] of path) {
-      p.slide(x - p.x, y - p.y)
-      assert(Math.hypot(x - p.x, y - p.y) < 0.5, name + ' yolu ' + [x, y, p.x, p.y])
-    }
+    const p = go(out(271, 1860), path, name)
     p.slide(dx * 20000, dy * 20000)
+    assert.equal(room(p.x, p.y, p.z)[1], label)
+    if (!dx && !dy) continue
     const e = behind(p.x, p.y)
     assert(fromWalls(p.x, p.y) > 5500, name + ' uzaklığı ' + fromWalls(p.x, p.y))
     assert(e < -44 && e > -110, name + ' çiti ' + e)
-    assert.equal(room(p.x, p.y, p.z)[1], 'Çayır')
     // From there the way back leads to the wall and no further.
     p.slide(-dx * 20000, -dy * 20000)
     assert(fromWalls(p.x, p.y) > 30 && fromWalls(p.x, p.y) < 36, name + ' duvarı ' + [p.x, p.y])
   }
+})
+test('Köyün bütün yolları baştan sona yürünür, şehir yolunda bariyer durdurur', () => {
+  for (const { name, line } of roads) {
+    if (name === 'Araç yolu' || name === 'Bahçe yolu') continue
+    const inner = line.filter(([x, y]) => behind(x, y) < -330),
+      p = go(out(...inner[0]), inner, name)
+    if (name !== 'Şehir yolu') continue
+    p.slide(4000, 700)
+    assert(behind(p.x, p.y) < -20, 'bariyer geçildi ' + [p.x, p.y])
+  }
+  // Over the square to the fountain, where the name changes.
+  const p = go(out(3500, 4500), [[3500, 6000]], 'meydan')
+  assert.deepEqual(room(p.x, p.y, p.z), [0, 'Köy meydanı'])
+  assert.equal(storey(room(p.x, p.y, p.z)), '')
+  assert.equal(storey(room(271, 1400, 0)), 'Bahçe · ')
 })
 test('Dört yandan 55 m uzakta ev zeminin arkasında kalmaz', () => {
   // The middle of each side, 1.6 m above the ground floor: windows and doors are in sight.
@@ -706,27 +732,43 @@ test('Dört yandan 55 m uzakta ev zeminin arkasında kalmaz', () => {
     }
   }
 })
-test('Çayır düz yürünür: sıçrama yok, çimle birleşir, ağaçların içine girilmez', () => {
+test('Köy düz yürünür: sıçrama yok, çimle birleşir, evlerin ve ağaçların içine girilmez', () => {
   let steep = 0,
+    road = 0,
     free = 0
-  for (let x = -9000; x < 9400; x += 130)
-    for (let y = -9200; y < 9200; y += 130) {
+  for (let x = -13000; x < 12800; x += 130)
+    for (let y = -8000; y < 16300; y += 130) {
       const h = meadow(x, y)
       if (h === -2000) continue
       free++
-      if (x > LAWN.x[0] && x < LAWN.x[1] && y > LAWN.y[0] && y < LAWN.y[1]) assert.equal(h, -49)
-      for (const [dx, dy] of [
-        [4, 0],
-        [0, 4],
-      ])
-        steep = Math.max(steep, Math.abs(land(x + dx, y + dy) - land(x, y)) / 4)
+      if (x > LAWN.x[0] && x < LAWN.x[1] && y > LAWN.y[0] && y < LAWN.y[1]) assert(Math.abs(h + 49) < 9)
+      const rise = Math.hypot(land(x + 4, y) - h, land(x, y + 4) - h) / 4
+      steep = Math.max(steep, rise)
+      if (paved('asfalt', x, y) < 0) road = Math.max(road, rise)
     }
-  assert(steep < 0.25, 'en dik yer ' + steep)
-  // About 17,000 m². The strip before was 70.
-  assert(free * 1.3 ** 2 > 15000, 'yürünen alan ' + free * 1.3 ** 2)
-  for (const { at, h } of spruces) {
-    const p = out(at[0] - 600, at[1])
-    p.slide(590, 0)
-    assert(Math.hypot(p.x - at[0], p.y - at[1]) > h * 0.24, 'ağaç ' + at)
+  assert(steep < 0.8, 'en dik yer ' + steep)
+  // 14 degrees, on the short climb behind the square.
+  assert(road < 0.26, 'en dik yol ' + road)
+  // About 39,000 m². The meadow before was 17,000.
+  assert(free * 1.3 ** 2 > 32000, 'yürünen alan ' + free * 1.3 ** 2)
+  // Someone who walks straight at a thing stops before it, from all four sides.
+  const near = (x, y, r, what) => {
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ])
+      for (let far = r; far < r + 900; far += 10) {
+        if (meadow(x - dx * far, y - dy * far) === -2000) continue
+        const p = out(x - dx * far, y - dy * far)
+        p.slide(dx * far, dy * far)
+        assert.notDeepEqual([p.x, p.y].map(Math.round), [x, y].map(Math.round), what + ' içine girildi')
+        break
+      }
   }
+  for (const { at, r, kind } of trees) near(...at, r, kind)
+  for (const { at, type, name } of houses) if (type !== 'serender') near(...at, 0, name)
+  for (const { at, name } of things) near(...at, 0, name)
+  for (const [x, y] of FENCE) assert.equal(meadow(x, y), -2000)
 })
