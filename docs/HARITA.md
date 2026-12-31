@@ -193,6 +193,8 @@ Kamelya `scripts/avlu-cardak.mjs`, mutfak ve mangal `scripts/avlu-cardak-mutfak.
 
 Özgün garajdan zemin, basamaklar, tavan, kirişler ve kapı dikmeleri durur. Kalanı `scripts/avlu-garaj.mjs` ve yanındaki dosyalar kurar. Malzemeler ışıksızdır, floresan ışığı ve gölgeler `scripts/avlu-isik.mjs` içinde köşe renklerine işlenir. Yeni düğümler: `Garaj düzeni`, `BMW 218i Gran Coupe`, `garaj-kepenk`.
 
+Araç `scripts/avlu-araba.mjs` ile yanındaki `avlu-araba-*.mjs` dosyalarında kurulur. Bu dosyalarda u burundan arkaya, y sürücünün soluna, z zeminden yukarı sayılır. Evdeki tek yansıtan düğüm odur: köşelerinde yön (NORMAL) taşır, doku koordinatı yerine kaplama kaydı (`COATS`: yansıtma, pürüz), renk saydamlığı yerine çevresinin açıklığı durur. `src/parlak.ts` garajı açılışta bir kez küp dokuya çeker ve bunları boya, cam ve krom olarak çizer. Garajın iç yüzleri veya floresanlar değişirse oradaki `ROOM`, `LINES`, `RUN` ve `BEAM` de değişir.
+
 Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçince altından yürünür, altında biri varken bu boyda bekler. Z 206'nın üstünde kalan bölümünü `src/scene.ts` çizmez, çünkü kutunun içine sarılır.
 
 ## Hareket ızgarası

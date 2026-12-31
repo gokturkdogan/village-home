@@ -4,7 +4,8 @@
 import { OAK, paint } from './avlu-sekil.mjs'
 import { Kit, circle, lerp, rounded } from './avlu-kati.mjs'
 import { Light, bake } from './avlu-isik.mjs'
-import { car, sheen, shell } from './avlu-araba.mjs'
+import { car, shell } from './avlu-araba.mjs'
+import { COATS } from './avlu-araba-sekil.mjs'
 import { workshop } from './avlu-atolye.mjs'
 import { washing } from './avlu-yikama.mjs'
 
@@ -337,7 +338,7 @@ export function garage(outside) {
     light,
     room: bake(room, light),
     goods: bake(goods, light),
-    car: bake(auto, light, { sheen }),
+    car: bake(auto, light, { coats: COATS }),
     shutter: bake(shut, light),
   }
 }

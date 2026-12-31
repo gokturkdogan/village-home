@@ -1,9 +1,9 @@
 {
   "model": {
     "source": "Dag-Evi-2.glb",
-    "sha256": "9121ee9a1bbc5049b267b99d7837ba7072315efafeb537922133bca055fc8a21",
-    "bytes": 71503700,
-    "packed": "ev-9121ee9a1bbc5049.bin"
+    "sha256": "97f4d74bb29bddbaed0ff5385113e28cd96c07492a0cbb0683308c193f650f2d",
+    "bytes": 78904044,
+    "packed": "ev-97f4d74bb29bddba.bin"
   },
   "grid": {
     "source": "walk.bin",

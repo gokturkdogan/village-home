@@ -4,6 +4,7 @@ const kinds = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Fl
   width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
 
 // Each part: p (plan centimetres), t (texture), c (four colour bytes per point), i (triangles).
+// What shines, the car, also has n (the direction each point faces).
 export function open(glb) {
   const size = glb.readUInt32LE(12),
     json = JSON.parse(glb.toString('utf8', 20, 20 + size)),
@@ -36,6 +37,7 @@ export function open(glb) {
       parts = new Map()
     for (const q of json.meshes[node.mesh].primitives) {
       const at = read(q.attributes.POSITION),
+        up = q.attributes.NORMAL !== undefined && read(q.attributes.NORMAL),
         p = new Float64Array(at.length)
       for (let k = 0; k < at.length; k += 3) {
         p[k] = at[k] * 100 + add[0]
@@ -47,6 +49,7 @@ export function open(glb) {
         t: read(q.attributes.TEXCOORD_0),
         c: read(q.attributes.COLOR_0),
         i: read(q.indices),
+        ...(up && { n: up.map((_, k) => up[k - (k % 3) + [0, 2, 1][k % 3]]) }),
       })
     }
     nodes.push({ name: node.name, origin, parts })
@@ -100,7 +103,7 @@ export function save({ json: old, bin }, nodes) {
       primitives = []
     for (const [material, part] of parts) {
       if (!part.i.length) continue
-      const { p, t, c, i } = weld(part),
+      const { p, t, c, i, n } = weld(part),
         count = p.length / 3,
         position = new Float32Array(p.length)
       for (let k = 0; k < p.length; k += 3) {
@@ -121,6 +124,13 @@ export function save({ json: old, bin }, nodes) {
           POSITION: data(position, 'VEC3', 34962, { min, max }),
           TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962),
           COLOR_0: data(Uint8Array.from(c), 'VEC4', 34962, { normalized: true }),
+          ...(n && {
+            NORMAL: data(
+              Float32Array.from(n, (_, k) => n[k - (k % 3) + [0, 2, 1][k % 3]]),
+              'VEC3',
+              34962,
+            ),
+          }),
         },
         indices: data(count > 65535 ? Uint32Array.from(i) : Uint16Array.from(i), 'SCALAR', 34963),
         material: id,
@@ -158,11 +168,11 @@ export function save({ json: old, bin }, nodes) {
 }
 
 // Drops points that no triangle uses and joins equal ones.
-function weld({ p, t, c, i }) {
+function weld({ p, t, c, i, n }) {
   const map = new Map(),
     known = new Int32Array(p.length / 3).fill(-1),
-    out = { p: [], t: [], c: [], i: new Array(i.length) }
-  const f = new Float32Array(5),
+    out = { p: [], t: [], c: [], i: new Array(i.length), ...(n && { n: [] }) }
+  const f = new Float32Array(n ? 8 : 5),
     bytes = new Uint32Array(f.buffer)
   for (let k = 0; k < i.length; k++) {
     const v = i[k]
@@ -175,8 +185,9 @@ function weld({ p, t, c, i }) {
     f[2] = p[v * 3 + 2]
     f[3] = t[v * 2]
     f[4] = t[v * 2 + 1]
+    for (let q = 0; n && q < 3; q++) f[5 + q] = n[v * 3 + q]
     const paint = c[v * 4] | (c[v * 4 + 1] << 8) | (c[v * 4 + 2] << 16) | (c[v * 4 + 3] << 24),
-      key = String.fromCharCode(...[...bytes, paint >>> 0].flatMap((n) => [n & 65535, n >>> 16]))
+      key = String.fromCharCode(...[...bytes, paint >>> 0].flatMap((b) => [b & 65535, b >>> 16]))
     let id = map.get(key)
     if (id === undefined) {
       id = out.p.length / 3
@@ -184,6 +195,7 @@ function weld({ p, t, c, i }) {
       out.p.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])
       out.t.push(t[v * 2], t[v * 2 + 1])
       out.c.push(c[v * 4], c[v * 4 + 1], c[v * 4 + 2], c[v * 4 + 3])
+      if (n) out.n.push(n[v * 3], n[v * 3 + 1], n[v * 3 + 2])
     }
     out.i[k] = known[v] = id
   }

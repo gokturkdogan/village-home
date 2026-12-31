@@ -660,7 +660,7 @@ export function garden(input) {
       ...extra,
     }) - 1
   const node = (name, shape, origin) => {
-    const primitives = [...shape.parts].map(([material, { p, t, c, i }]) => {
+    const primitives = [...shape.parts].map(([material, { p, t, c, i, n }]) => {
       const points = []
       for (let k = 0; k < p.length; k += 3)
         points.push(
@@ -679,6 +679,17 @@ export function garden(input) {
           POSITION: accessor(position, 'VEC3', 34962, { min: range(Math.min), max: range(Math.max) }),
           TEXCOORD_0: accessor(new Float32Array(t), 'VEC2', 34962),
           COLOR_0: accessor(new Uint8Array(c), 'VEC4', 34962, { normalized: true }),
+          // Steps too small to see, and the file packs better.
+          ...(n && {
+            NORMAL: accessor(
+              Float32Array.from(
+                n,
+                (_, k) => Math.round(n[k - (k % 3) + [0, 2, 1][k % 3]] * 4096) / 4096,
+              ),
+              'VEC3',
+              34962,
+            ),
+          }),
         },
         indices: accessor(count > 65535 ? new Uint32Array(i) : new Uint16Array(i), 'SCALAR', 34963),
         material: json.materials.findIndex((m) => m.name === material),

@@ -570,7 +570,8 @@ export function widen(input) {
     }
     for (const [material, part] of parts) {
       let made
-      if (move) {
+      if (move && part.n) made = { ...part, p: part.p.map((v, k) => v + (move[k % 3] ?? 0)) }
+      else if (move) {
         made = blank()
         carry(part, every(part), made, [...move, 0])
         if (material === 'Çim')

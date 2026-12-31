@@ -219,8 +219,10 @@ export class Light {
 }
 
 // Final colours of a kit as the plain parts scripts/avlu.mjs writes. `eye` gives the place a
-// polished point is seen from. Small things use shared measurements.
-export function bake(kit, light, { eye, sheen, small = false, lift } = {}) {
+// polished point is seen from. Small things use shared measurements. With `coats` the shine is left
+// to src/parlak.ts: the gloss picks a coat, which takes the place of the texture, and the alpha of
+// solid colours tells how open the place is.
+export function bake(kit, light, { eye, coats, small = false, lift } = {}) {
   const out = new Map()
   for (const [material, { p, n, t, c, g, i }] of kit.parts) {
     const colours = new Array((c.length / 3) * 4)
@@ -228,14 +230,13 @@ export function bake(kit, light, { eye, sheen, small = false, lift } = {}) {
       const at = [p[k * 3], p[k * 3 + 1], p[k * 3 + 2]],
         up = [n[k * 3], n[k * 3 + 1], n[k * 3 + 2]],
         tint = [c[k * 3], c[k * 3 + 1], c[k * 3 + 2]]
-      let colour = tint
+      let colour = tint,
+        open = 1
       if (g[k] >= 0) {
         const reach = small ? light.near(at, up) : light.measure(at, up, lift)
         colour = light.colour(tint, reach)
-        if (g[k] > 0 && sheen) {
-          const shine = 255 * g[k] * (0.25 + 0.75 * reach[1]) * sheen(up)
-          colour = colour.map((v, q) => v + shine * light.tone[q])
-        } else if (g[k] > 0) {
+        if (coats) open = reach[1]
+        else if (g[k] > 0) {
           const from = eye?.(at, up) ?? [at[0] + up[0] * 180 + 1, at[1] + up[1] * 180 + 1, 109],
             { glow, wall, fresnel } = light.mirror(at, up, from),
             shine =
@@ -244,9 +245,11 @@ export function bake(kit, light, { eye, sheen, small = false, lift } = {}) {
         }
       }
       for (let q = 0; q < 3; q++) colours[k * 4 + q] = clamp(Math.round(colour[q]), 0, 255)
-      colours[k * 4 + 3] = 255
+      const [mirror, rough, dense = open] = coats?.[Math.max(0, g[k])] ?? []
+      colours[k * 4 + 3] = Math.round(255 * dense)
+      if (coats) [t[k * 2], t[k * 2 + 1]] = [mirror, rough]
     }
-    out.set(material, { p, t, c: colours, i })
+    out.set(material, { p, t, c: colours, i, ...(coats && { n }) })
   }
   return { parts: out }
 }

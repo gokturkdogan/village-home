@@ -19,6 +19,7 @@ import lock from '../world.lock.json'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
+import { polish } from './parlak.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
@@ -144,7 +145,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 2445080) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== 2613902) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
   scene.add(house.scene)
@@ -180,6 +181,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   )
   horizon.renderOrder = -1000
   scene.add(horizon)
+  const mirror = polish(renderer, scene, house.scene)
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight)
@@ -198,6 +200,8 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   }
   resize()
   progress(95)
+  for (const turn of leaves) turn()
+  mirror()
   draw()
   return { walker, gates, resize, draw, renderer, scene, camera }
 }

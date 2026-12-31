@@ -27,7 +27,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '9121ee9a1bbc5049b267b99d7837ba7072315efafeb537922133bca055fc8a21')
+  assert.equal(lock.model.sha256, '97f4d74bb29bddbaed0ff5385113e28cd96c07492a0cbb0683308c193f650f2d')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -774,7 +774,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
   })
   assert(mapCount > 20)
   assert.equal(primitives, 271)
-  assert.equal(triangles, 2445080)
+  assert.equal(triangles, 2613902)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)
