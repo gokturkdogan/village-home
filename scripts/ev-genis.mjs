@@ -13,6 +13,7 @@ import { stairLight } from './ev-merdiven-led.mjs'
 import { suite } from './ev-ebeveyn.mjs'
 import { common } from './ev-ortak.mjs'
 import { upper } from './ev-ust.mjs'
+import { surroundings } from './avlu-cevre.mjs'
 
 const still = (d) => [[0, d]],
   // Floors and ceilings, with the stairwell at its new place.
@@ -598,5 +599,6 @@ export function widen(input) {
   pane(nodes)
   topPane(nodes)
   stairLight(nodes)
+  surroundings(nodes)
   return save(glb, nodes)
 }

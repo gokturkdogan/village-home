@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { COLUMNS, NORTH, WEST, Walk, Place, home, stops, room } from '../src/world.ts'
 import { patch, ROWS } from '../src/nav-patches.ts'
+import { LAWN, behind, fromWalls, land, meadow, spruces } from '../src/cevre.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
 const run = (name, start, path) =>
@@ -620,4 +621,103 @@ test('Durunca bir saniye içinde çizim biter', () => {
       for (let i = 0; i < 60; i++) assert.equal(p.update(1 / 60, 0, 0, false, false), false)
       assert.equal(p.eye, p.z + 153)
     }
+})
+// Beyond the garden gate.
+const out = (x, y) => {
+  const p = new Walk(grid)
+  p.spawn(x, y, land(x, y))
+  assert.deepEqual([p.x, p.y], [x, y])
+  return p
+}
+test('Bahçe kapısından çıkınca evin dört yanında 55 m uzağa yürünür, çitte durulur', () => {
+  for (const [name, path, dx, dy] of [
+    ['ön', [[271, 2400]], 0, 1],
+    [
+      'sol',
+      [
+        [271, 2400],
+        [-2100, 2400],
+        [-2100, 425],
+      ],
+      -1,
+      0,
+    ],
+    [
+      'sağ',
+      [
+        [271, 2400],
+        [2400, 2400],
+        [2400, 425],
+      ],
+      1,
+      0,
+    ],
+    [
+      'arka',
+      [
+        [271, 2400],
+        [-2100, 2400],
+        [-2100, -2300],
+        [492, -2300],
+      ],
+      0,
+      -1,
+    ],
+  ]) {
+    const p = out(271, 1860)
+    for (const [x, y] of path) {
+      p.slide(x - p.x, y - p.y)
+      assert(Math.hypot(x - p.x, y - p.y) < 0.5, name + ' yolu ' + [x, y, p.x, p.y])
+    }
+    p.slide(dx * 20000, dy * 20000)
+    const e = behind(p.x, p.y)
+    assert(fromWalls(p.x, p.y) > 5500, name + ' uzaklığı ' + fromWalls(p.x, p.y))
+    assert(e < -44 && e > -110, name + ' çiti ' + e)
+    assert.equal(room(p.x, p.y, p.z)[1], 'Çayır')
+    // From there the way back leads to the wall and no further.
+    p.slide(-dx * 20000, -dy * 20000)
+    assert(fromWalls(p.x, p.y) > 31 && fromWalls(p.x, p.y) < 36, name + ' duvarı ' + [p.x, p.y])
+  }
+})
+test('Dört yandan 55 m uzakta ev zeminin arkasında kalmaz', () => {
+  // The middle of each side, 1.6 m above the ground floor: windows and doors are in sight.
+  for (const [x, y, hx, hy] of [
+    [492, 1720 + 5500, 492, 950],
+    [492, -1842 - 5500, 492, -100],
+    [-1564 - 5500, 425, -100, 425],
+    [1944 + 5500, 425, 1100, 425],
+  ]) {
+    const eye = land(x, y) + 153
+    for (let k = 1; k < 200; k++) {
+      const t = k / 200,
+        [px, py] = [x + (hx - x) * t, y + (hy - y) * t]
+      assert(eye + (160 - eye) * t > land(px, py), 'görüşü kapatan tepe ' + [px, py].map(Math.round))
+      // The garden wall with its rails is 57 cm high.
+      if (fromWalls(px, py) < 30) assert(eye + (160 - eye) * t > 57, 'duvar ' + [x, y])
+    }
+  }
+})
+test('Çayır düz yürünür: sıçrama yok, çimle birleşir, ağaçların içine girilmez', () => {
+  let steep = 0,
+    free = 0
+  for (let x = -9000; x < 9400; x += 130)
+    for (let y = -9200; y < 9200; y += 130) {
+      const h = meadow(x, y)
+      if (h === -2000) continue
+      free++
+      if (x > LAWN.x[0] && x < LAWN.x[1] && y > LAWN.y[0] && y < LAWN.y[1]) assert.equal(h, -49)
+      for (const [dx, dy] of [
+        [4, 0],
+        [0, 4],
+      ])
+        steep = Math.max(steep, Math.abs(land(x + dx, y + dy) - land(x, y)) / 4)
+    }
+  assert(steep < 0.25, 'en dik yer ' + steep)
+  // About 17,000 m². The strip before was 70.
+  assert(free * 1.3 ** 2 > 15000, 'yürünen alan ' + free * 1.3 ** 2)
+  for (const { at, h } of spruces) {
+    const p = out(at[0] - 600, at[1])
+    p.slide(590, 0)
+    assert(Math.hypot(p.x - at[0], p.y - at[1]) > h * 0.24, 'ağaç ' + at)
+  }
 })

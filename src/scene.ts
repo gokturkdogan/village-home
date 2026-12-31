@@ -16,6 +16,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Gunzip } from 'fflate'
 import lock from '../world.lock.json'
+import { fromWalls, space } from './cevre.ts'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
@@ -118,12 +119,17 @@ function roll(root: Object3D) {
   })
 }
 
+// How near the camera starts to draw, in metres. Indoors one stands with the nose at a wall. Out on
+// the meadow nothing is that near. A later start there leaves enough depth to keep the finish of the
+// house, 2 cm thick, in front of its walls when it is seen from 70 m away.
+export const nearest = (x: number, y: number) =>
+  fromWalls(x, y) < 300 ? 0.022 : space(x, y) < 300 ? 0.25 : 0.5
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false })
   renderer.outputColorSpace = SRGBColorSpace
-  const camera = new PerspectiveCamera(61, 1, 0.022, 135)
+  const camera = new PerspectiveCamera(61, 1, 0.022, 300)
   camera.rotation.order = 'YXZ'
   const scene = new Scene()
   const [model, grid, sky] = await Promise.all([
@@ -145,7 +151,7 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 2613902) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== 2794300) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
   scene.add(house.scene)
@@ -195,6 +201,11 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     for (const turn of leaves) turn()
     camera.position.set((walker.x - 470) / 100, walker.eye / 100, (walker.y - 425) / 100)
     camera.rotation.set(walker.pitch, -walker.yaw, 0, 'YXZ')
+    const near = nearest(walker.x, walker.y)
+    if (near !== camera.near) {
+      camera.near = near
+      camera.updateProjectionMatrix()
+    }
     horizon.position.copy(camera.position)
     renderer.render(scene, camera)
   }

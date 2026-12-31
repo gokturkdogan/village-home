@@ -846,6 +846,17 @@ const routes = {
     ],
     'Bahçe · Sauna',
   ],
+  // Out of the garden gate, over the meadow and around the kitchen garden to the left side.
+  'tur-cayir': [
+    {},
+    [271, 1860, -47],
+    [
+      [271, 5200],
+      [-2900, 2700],
+      [-3300, -600],
+    ],
+    'Bahçe · Çayır',
+  ],
   'tur-garaj': [
     {},
     [-250, 755, -44],

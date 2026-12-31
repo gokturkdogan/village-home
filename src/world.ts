@@ -1,3 +1,4 @@
+import { meadow, outside } from './cevre.ts'
 import { STAIR } from './genis.ts'
 // The original model is authored in centimetres. Map Y points toward the road.
 export const floors = ['Bahçe', 'Giriş katı', 'Üst kat', 'Çatı katı']
@@ -39,7 +40,8 @@ export const stops: Stop[] = [
 export const home = [560, 560, 0, 38, -8] as const
 export const DEG = Math.PI / 180
 // The walk grid in memory: 4 cm cells from X -1600 and Y -1900. walk.bin is smaller,
-// src/nav-patches.ts lays it out for the wide house and adds the ground around it.
+// src/nav-patches.ts lays it out for the wide house and adds the ground around it. The meadow
+// beyond the garden walls is no grid, src/cevre.ts knows its height.
 export const WEST = -1600,
   NORTH = -1900,
   COLUMNS = 895
@@ -58,6 +60,7 @@ export function room(x: number, y: number, z: number): [number, string] {
     }
   }
   if (landmark) return landmark
+  if (z < 220 && outside(x, y)) return [0, 'Çayır']
   // The stairs to the attic do not stand above the lower ones.
   if (y > 611 && y < 940 && z > -12) {
     if (z < 310 && x >= 450 && x < 667) return [1, 'Merdiven']
@@ -148,20 +151,22 @@ export class Walk {
     this.spawn(...home)
   }
   ground(x: number, y: number, z: number) {
-    let i = Math.round((x - WEST) / 4),
+    const i = Math.round((x - WEST) / 4),
       j = Math.round((y - NORTH) / 4)
-    if (i < 0 || j < 0 || i >= COLUMNS || j >= this.rows) return -2000
     let a = -2000,
       m = 22.5
-    for (let k = i + j * COLUMNS; k < this.grid.length; k += COLUMNS * this.rows) {
-      const h = this.grid[k],
-        v = Math.abs(h - z)
-      if (v < m) {
-        a = h
-        m = v
+    if (i >= 0 && j >= 0 && i < COLUMNS && j < this.rows)
+      for (let k = i + j * COLUMNS; k < this.grid.length; k += COLUMNS * this.rows) {
+        const h = this.grid[k],
+          v = Math.abs(h - z)
+        if (v < m) {
+          a = h
+          m = v
+        }
       }
-    }
-    return a
+    if (a !== -2000 || !outside(x, y)) return a
+    const h = meadow(x, y)
+    return Math.abs(h - z) < m ? h : a
   }
   spawn(x: number, y: number, z: number, yaw = 0, pitch = -7) {
     let height = this.ground(x, y, z)

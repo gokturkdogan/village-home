@@ -119,3 +119,15 @@ test('Derinlik önceliği yalnız altlık malzemelerde, görünüm değişmeden 
     assert(material.depthTest && material.depthWrite && !material.transparent)
   }
 })
+test('Kamera evde burnunun dibini, çayırda uzaktaki evi çizer', () => {
+  // Indoors, in the garden, at the gate, by the fence, by a tree and out in the open.
+  for (const [x, y, want] of [
+    [560, 560, 0.022],
+    [271, 1400, 0.022],
+    [271, 1900, 0.022],
+    [271, 7600, 0.25],
+    [-2380, 5450, 0.25],
+    [271, 5200, 0.5],
+  ])
+    assert.equal(scene.nearest(x, y), want, [x, y].join())
+})

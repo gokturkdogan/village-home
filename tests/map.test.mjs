@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Walk, stops } from '../src/world.ts'
 import { ground as floors, patch, patches, stairs } from '../src/nav-patches.ts'
 import { Gates } from '../src/gates.ts'
+import { knot, inLawn, land, meadow } from '../src/cevre.ts'
 import { doors } from '../src/doors.ts'
 import { SOURCE, garden } from '../scripts/avlu.mjs'
 import { open } from '../scripts/ev-glb.mjs'
@@ -32,8 +33,8 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 70)
-  assert.equal(json.nodes.length, 71)
+  assert.equal(json.meshes.length, 79)
+  assert.equal(json.nodes.length, 80)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -729,6 +730,46 @@ test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
     [],
   )
 })
+test('Çayır modelde yürünen yükseklikte ve deliksizdir, üstünde yalnız çevresinden dolaşılan şeyler durur', () => {
+  const nodes = open(input).nodes.filter(({ name }) => name.startsWith('Çevre | ')),
+    { p, i } = nodes.find(({ name }) => name === 'Çevre | Çayır').parts.get('Çim'),
+    seen = new Map()
+  for (let t = 0; t < i.length; t += 3) {
+    const [x, y, z] = [0, 1, 2].map(
+      (k) => (p[i[t] * 3 + k] + p[i[t + 1] * 3 + k] + p[i[t + 2] * 3 + k]) / 3,
+    )
+    // The strip that closes the seam lies 3 cm below the edge of the lawn.
+    if (Math.abs(z + 52) < 0.01 && Math.abs(land(x, y) + 49) < 1) continue
+    assert(Math.abs(land(x, y) - z) < 0.1, 'zemin ' + [x, y, z, land(x, y)])
+    const key = [Math.floor(x / 100), Math.floor(y / 100)].join()
+    seen.set(key, (seen.get(key) ?? 0) + 1)
+  }
+  let count = 0
+  for (let a = -45; a < 80; a++)
+    for (let b = -45; b < 80; b++) {
+      const [low, high] = [knot(a, b), knot(a + 1, b + 1)]
+      if (inLawn(a, b) || meadow((low[0] + high[0]) / 2, (low[1] + high[1]) / 2) === -2000) continue
+      count++
+      // The middles of both triangles of a mesh.
+      for (const [u, v] of [
+        [2 / 3, 1 / 3],
+        [1 / 3, 2 / 3],
+      ]) {
+        const at = [low[0] + (high[0] - low[0]) * u, low[1] + (high[1] - low[1]) * v]
+        assert(seen.has(at.map((n) => Math.floor(n / 100)).join()), 'zeminde delik ' + at)
+      }
+    }
+  assert(count > 3000, 'göz sayısı ' + count)
+  // Grass and flowers are lower than this. Trees may lean over someone's head.
+  for (const { name, parts } of nodes)
+    for (const { p } of parts.values())
+      for (let k = 0; k < p.length; k += 3) {
+        const [x, y, z] = [p[k], p[k + 1], p[k + 2]],
+          high = z - land(x, y)
+        if (high > 45 && high < 175) assert.equal(meadow(x, y), -2000, name + ' yolda ' + [x, y, high])
+      }
+  assert.equal(nodes.length, 9)
+})
 test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
   const oldSelf = globalThis.self,
@@ -773,7 +814,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 271)
+  assert.equal(primitives, 280)
   assert.equal(triangles, 2613902)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
