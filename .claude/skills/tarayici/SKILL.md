@@ -15,7 +15,7 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `kapi-*` | Evin on iki kapısı (`kapi-ev-dis`, `kapi-ev-ic`, `kapi-ust-hol`, `kapi-ust-ebeveyn`, `kapi-cati`), bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı, çamaşır bölümünün dört kapağı (`kapi-dolap`): kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
 | `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `yukleme` | 8 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
-| `tur-*` | Yedi yürüyüş rotası, yolda kapalı ev kapılarını düğmeyle açma, dururken çizimin bitmesi |
+| `tur-*` | Sekiz yürüyüş rotası, yolda kapalı ev kapılarını düğmeyle açma, dururken çizimin bitmesi |
 | `yayin` | Yalnız `--adres=https://…` ile. Yayındaki dosyalar, türler, başlıklar, 404, tek model isteği, ikinci yüklemede önbellek |
 
 `npm run tarayici -- --adres=https://…` yayındaki kopyada `yayin` ve `tur-*` gruplarını koşar. `dist` aynı kaynaktan derlenmiş olmalı.

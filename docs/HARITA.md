@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 71.503.700 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 84.632.912 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına çayır kurulur (`widen`). Dokular ve malzemeler aynı baytlardır. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-9121ee9a1bbc5049b267b99d7837ba7072315efafeb537922133bca055fc8a21
+91c1862cb7cb17a53b8c317d566bebe2fa7a5005c011a75bb6ff8eba277568f0
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -63,10 +63,11 @@ Giriş katının iç yüzleri X −81,5 ve 1083,4, Y −86 ve 935, tavanı Z 284
 | Vestiyer | `scripts/ev-giris.mjs`. X −81…445, Y 628…935. Gardırop ve açık askı X 388–445, ayakkabılık −X ucundan X 191'e kadar iç duvarda, boy aynası X 156 ön duvarda. Ana kapı, garaj kapısı ve salona açılan cam kapı buradadır |
 | Hol | `scripts/ev-giris.mjs`. X 674…885. Ayna (780, 929), önü boş, altında 32 cm derin alçak konsol. WC kapısı buradadır |
 | Misafir WC | `scripts/ev-wc.mjs`. X 899…1084, Y 719…935. Yüzen taş tezgâh X 1037–1084, Y 720–917, üstü Z 86, içine oyulmuş lavabo (1057, 791), kapının karşısında. Işıklı ayna Y 737–845, Z 118–196. Klozet (959,5, 917) pencerenin altında, rezervuar duvarı Y 917–935 ve Z 112, içinde rulo nişi. Havluluk −X duvarında. Alçak tavan Z 274, +X duvarında X 1075'ten sonrası ışık aralığı. Eski duvarlar levhaların arkasındadır, ışıkları yeniden hesaplanmaz. Duş yok |
-| Merdiven camları | `scripts/ev-merdiven-cam.mjs`. Ön cephede çıtasız füme çift cam, ikisi de sahanlığın 12 cm üstünden başlar, X 105 cm eninde. Alttaki `Merdiven penceresi` X 506–611, Z 165–566. Üstteki `Çatı merdiveni penceresi` X 291–396, Z 471–585, saçağın altında biter. Dış lataları X 261–426 arasında sundurma çatısından saçağa çıkar. Eski küçük pencerelerin yerindedirler |
+| Merdiven camları | `scripts/ev-merdiven-cam.mjs`. Ön cephede çıtasız füme çift cam, ikisi de sahanlığın 12 cm üstünden başlar, saçağın altında aynı hizada, Z 585'te biter, X 105 cm eninde. Alttaki `Merdiven penceresi` X 506–611, Z 165–585. Üstteki `Çatı merdiveni penceresi` X 291–396, Z 471–585. Dış lataları X 261–426 arasında sundurma çatısından saçağa çıkar. Eski küçük pencerelerin yerindedirler |
 | Basamak LED'leri | `scripts/ev-merdiven-led.mjs`. İki merdivende 18'er çizgi, her basamağın ön kenarının altında. Basamağa ve duvara düşen ışık köşe renklerine işlenir, merdiven duvarlarının sıva ışığı da burada hesaplanır |
 | Merdiven, sundurma, ön cephe | `scripts/ev-merdiven.mjs`. Eski yerden kayma `src/genis.ts` içinde: merdiven `STAIR` = 215, ana kapı ve sundurma `ENTRY` = −300, bahçe kapısı ve giriş yolu `WAY` = −296,5 |
 | Kapı kanatları | `scripts/ev-kapi.mjs`, ölçüleri `src/doors.ts` |
+| Dış cephe | `scripts/ev-cephe.mjs`, düğümü `Dış cephe kaplaması`. Evin dört yanı ile garajın sol, arka ve ön duvarı tek kaplamadır: Z −54…66 bahçe duvarının taşı, Z 66–70 başlık, üstünde saçağa kadar kırık beyaz yatay yalı baskısı, köşelerde dikme, pencerelerde pervaz. Eski dış sıva sökülür, yalnız meşe çıtaların arkasında ve garajın içinde durur. Çıtaların hepsi aynı meşe tonundadır. Pencere yeri değişirse buradaki `windows` ve `holes` de değişir |
 
 Üst katın bahçeye bakan odaları (`scripts/ev-ebeveyn.mjs`), zemin Z 306, tavan Z 590. Dosyalardaki yükseklikler bu zeminden sayılır:
 
@@ -149,6 +150,15 @@ Hepsi kapalı başlar. Evin on iki kapısı ziyaretçiden uzağa açılır. Çam
 Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, sebzeler `scripts/avlu-bostan.mjs`, serender `scripts/avlu-serender.mjs`, çizim araçları `scripts/avlu-sekil.mjs` içindedir. Yeri değişen eşyanın `src/nav-patches.ts` içindeki `blocks` kaydını da değiştir, `tests/map.test.mjs` yürünen yerde duran eşyayı bulur.
 
 Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
+
+## Çayır
+
+Bahçe duvarının dışında dört yanda yaklaşık 60 m yürünür, sonunda orman kenarındaki ahşap çit durdurur. Ekrandaki adı `Çayır`. Yer, yükseklik ve engeller `src/cevre.ts` içindedir, model (`scripts/avlu-cevre.mjs`, adı `Çevre | ` ile başlayan dokuz düğüm) ve `Walk` aynı kaydı kullanır.
+
+- Zemin 2 m'lik üçgen ağdır. Yürüyüş ızgarasında olmayan yerde `Walk` yüksekliği `meadow(x, y)` ile bu ağdan alır, −2000 yine girilemeyen yerdir.
+- Duvarların çevresinde X −2600…2960, Y −2500…3500 düzdür (Z −49). Ötesinde ön ve yanlarda neredeyse düz gider, arkada dağa doğru alçalır (`FALL`). Yanlar alçalırsa ev tepenin arkasında kalır, `tests/walk.test.mjs` bunu denetler.
+- `spruces` ve `rocks` tek duran ladinlerle kayalardır, çevrelerinden dolaşılır. Çitin arkasındaki orman yalnız görüntüdür.
+- `src/scene.ts` içindeki `nearest` kameranın yakın sınırını evde ve bahçede 2,2 cm tutar, çayırda çevredeki boşluğa göre 25 veya 50 cm'ye alır. Uzaktan bakınca üst üste duran yüzeyler böylece titremez.
 
 ## Arka bahçe, sauna, ateş çukuru ve kamelya
 

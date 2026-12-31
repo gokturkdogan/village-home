@@ -28,13 +28,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '97f4d74bb29bddbaed0ff5385113e28cd96c07492a0cbb0683308c193f650f2d')
+  assert.equal(lock.model.sha256, '91c1862cb7cb17a53b8c317d566bebe2fa7a5005c011a75bb6ff8eba277568f0')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 79)
-  assert.equal(json.nodes.length, 80)
+  assert.equal(json.meshes.length, 80)
+  assert.equal(json.nodes.length, 81)
   assert.equal(json.materials.length, 23)
   assert.equal(json.images.length, 21)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -116,11 +116,14 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
     for (const { name, parts, origin = [0, 0, 0] } of open(glb).nodes) {
       const low = [1e9, 1e9, 1e9],
         high = [-1e9, -1e9, -1e9]
-      for (const { p } of parts.values())
+      for (const [material, { p }] of parts) {
+        // The cladding takes the place of the outer plaster of the garage.
+        if (name === 'Garaj düzeni' && material === 'Sıva') continue
         for (let k = 0; k < p.length; k++) {
           low[k % 3] = Math.min(low[k % 3], p[k] + origin[k % 3])
           high[k % 3] = Math.max(high[k % 3], p[k] + origin[k % 3])
         }
+      }
       all.set(name, [low, high])
     }
     return all
@@ -272,7 +275,15 @@ test('Çatı merdiveninin camı alttakiyle aynı ende ve aynı latalar arasında
   )
   assert.equal(TOP.z[0] - 459, PANE.z[0] - 153)
   const { nodes } = open(input),
-    upper = nodes.find(({ name }) => name === 'Üst kat | Yapı').parts,
+    tops = ['Merdiven penceresi', 'Çatı merdiveni penceresi'].map((name) =>
+      Math.max(
+        ...pieces(nodes.find((n) => n.name === name).parts.get('Cam')).map(({ high }) => high[2]),
+      ),
+    )
+  // Seen from the garden both windows end on one line.
+  assert.equal(PANE.z[1], TOP.z[1])
+  assert(Math.abs(tops[0] - tops[1]) < 0.01, 'cam üstleri ' + tops)
+  const upper = nodes.find(({ name }) => name === 'Üst kat | Yapı').parts,
     inOld = ({ low, high }) =>
       low[0] > 290 && high[0] < 400 && low[1] > 930 && high[1] < 956 && low[2] > 350 && high[2] < 530
   assert.equal(pieces(upper.get('Renk')).filter(inOld).length, 0)
@@ -730,6 +741,128 @@ test('Misafir WC duşsuzdur, penceresinin önü açıktır', () => {
     [],
   )
 })
+test('Dış cephe dört yanda ve garajda tek kaplamadır, eski sıva kalmaz, pencerelerin önü açıktır', () => {
+  const { nodes } = open(input),
+    cladding = nodes.filter(({ name }) => name === 'Dış cephe kaplaması')
+  assert.equal(cladding.length, 1)
+  // [axis, way, old plane, run, height] of each wall. The first thing met on the way in is the new one.
+  const walls = [
+    [1, 1, 950, [-100, 1100], 600],
+    [1, -1, -100, [-100, 1100], 600],
+    [0, 1, 1100, [-100, 950], 600],
+    [0, -1, -100, [-100, 950], 600],
+    [0, -1, -715, [160, 950], 280],
+    [1, -1, 153, [-710, -112], 280],
+  ]
+  // Between slats, doors and glass, which have fronts of their own.
+  const kept = [
+    [1, 1, 175, 427, -60, 620],
+    [1, 1, 475, 642, 60, 620],
+    [1, -1, 419, 608, -60, 250],
+    [1, -1, 270, 1091, 300, 600],
+    [0, -1, 150, 960, -60, 310],
+  ]
+  for (const [axis, way, plane, run, top] of walls)
+    for (const { name, parts, origin } of nodes) {
+      const part = parts.get('Sıva')
+      if (!part || origin || !/Yapı$|^Garaj düzeni$/.test(name)) continue
+      for (let t = 0; t < part.i.length; t += 3) {
+        const v = [0, 1, 2].map((q) => [0, 1, 2].map((k) => part.p[part.i[t + q] * 3 + k])),
+          mid = [0, 1, 2].map((k) => (v[0][k] + v[1][k] + v[2][k]) / 3),
+          u = mid[1 - axis]
+        if (Math.abs(facing(part, t).n[axis]) < 0.9 || mid[2] < -50 || mid[2] > top) continue
+        if (u < run[0] || u > run[1]) continue
+        const past = (mid[axis] - plane) * way
+        if (past < -0.2 || past > 12) continue
+        assert(
+          kept.some(
+            ([a, w, low, high, z0, z1]) =>
+              plane !== -715 &&
+              plane !== 153 &&
+              a === axis &&
+              w === way &&
+              u > low &&
+              u < high &&
+              mid[2] > z0 &&
+              mid[2] < z1,
+          ),
+          [name, 'eski sıva', ...mid].join(' '),
+        )
+      }
+    }
+  // One paint: every board has the same colour, only its brightness changes with the light. The
+  // lamps beside the two doors warm it.
+  const boards = cladding[0].parts.get('Renk')
+  for (let v = 0; v < boards.p.length / 3; v++) {
+    const [r, g, b] = boards.c.subarray(v * 4, v * 4 + 3),
+      [x, y] = [boards.p[v * 3], boards.p[v * 3 + 1]]
+    if ((y > 940 || y < -90) && x > 0 && x < 850) continue
+    if (r < 60) continue
+    assert(Math.abs(g / r - 222 / 234) < 0.02 && Math.abs(b / r - 200 / 234) < 0.02, [x, y, r, g, b])
+  }
+  for (const [x, y, z] of [
+    [
+      [-55, 108],
+      [940, 970],
+      [76, 234],
+    ],
+    [
+      [901, 1018],
+      [940, 970],
+      [152, 233],
+    ],
+    [
+      [20, 109],
+      [940, 970],
+      [477, 546],
+    ],
+    [
+      [877, 982],
+      [940, 970],
+      [478, 544],
+    ],
+    [
+      [20, 210],
+      [-120, -90],
+      [76, 234],
+    ],
+    [
+      [793, 980],
+      [-120, -90],
+      [76, 234],
+    ],
+    [
+      [20, 210],
+      [-120, -90],
+      [382, 540],
+    ],
+    // Front door, terrace door and the glass of the bedroom.
+    [
+      [180, 336],
+      [940, 970],
+      [-50, 240],
+    ],
+    [
+      [425, 602],
+      [-120, -90],
+      [-50, 240],
+    ],
+    [
+      [276, 1085],
+      [-120, -90],
+      [307, 589],
+    ],
+    [PANE.x, [940, 970], PANE.z],
+    [TOP.x, [940, 970], TOP.z],
+  ])
+    assert.deepEqual(
+      reaching(
+        cladding,
+        [x, y, z].map(([low, high]) => [low + 0.5, high - 0.5]),
+      ),
+      [],
+    )
+})
 test('Çayır modelde yürünen yükseklikte ve deliksizdir, üstünde yalnız çevresinden dolaşılan şeyler durur', () => {
   const nodes = open(input).nodes.filter(({ name }) => name.startsWith('Çevre | ')),
     { p, i } = nodes.find(({ name }) => name === 'Çevre | Çayır').parts.get('Çim'),
@@ -814,8 +947,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 19 JPEG dokuyu okuyabiliyor',
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 280)
-  assert.equal(triangles, 2613902)
+  assert.equal(primitives, 283)
+  assert.equal(triangles, 2778751)
   const w = new Walk(patch(new Int16Array(readFileSync('assets/walk.bin').buffer)))
   const ray = new Raycaster(),
     cam = new PerspectiveCamera(61, 16 / 9, 0.022, 135)

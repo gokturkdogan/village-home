@@ -6,6 +6,7 @@ import { MORE, bend, garage, outdoorX, outdoorY, outdoors, roomAt } from '../src
 import { open, save } from './ev-glb.mjs'
 import { Parts, blank, carry, every, pieces, split, stretch, trim } from './ev-parca.mjs'
 import { attic } from './ev-cati-ic.mjs'
+import { facade } from './ev-cephe.mjs'
 import { interior } from './ev-ic.mjs'
 import { rearrange } from './ev-merdiven.mjs'
 import { cutPane, pane, topPane } from './ev-merdiven-cam.mjs'
@@ -599,6 +600,7 @@ export function widen(input) {
   pane(nodes)
   topPane(nodes)
   stairLight(nodes)
+  facade(nodes)
   surroundings(nodes)
   return save(glb, nodes)
 }

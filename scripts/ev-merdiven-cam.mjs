@@ -7,9 +7,9 @@ import { OAK } from './ev-esya.mjs'
 import { bake } from './ev-isik.mjs'
 import { Parts, blank, carry, every, pieces, recut } from './ev-parca.mjs'
 
-// The openings end in the gaps between two slats of the front. Both start 12 cm above the landing.
-// The lower one ends 24 cm below the ceiling, the upper one below the eaves of the roof.
-export const PANE = { x: [505.85, 610.85], z: [165, 566] },
+// The openings end in the gaps between two slats of the front. Both start 12 cm above the landing
+// and end on one line below the eaves of the roof.
+export const PANE = { x: [505.85, 610.85], z: [165, 585] },
   TOP = { x: PANE.x.map((v) => v - STAIR), z: [471, 585] }
 const WALL = [930, 962],
   // The inner face of the wall, open between the two storeys, and the walls beside the stairs.

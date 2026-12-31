@@ -631,7 +631,16 @@ const out = (x, y) => {
 }
 test('Bahçe kapısından çıkınca evin dört yanında 55 m uzağa yürünür, çitte durulur', () => {
   for (const [name, path, dx, dy] of [
-    ['ön', [[271, 2400]], 0, 1],
+    // Off the line of the gate, which the way back would lead through.
+    [
+      'ön',
+      [
+        [271, 2400],
+        [900, 2400],
+      ],
+      0,
+      1,
+    ],
     [
       'sol',
       [
@@ -676,7 +685,7 @@ test('Bahçe kapısından çıkınca evin dört yanında 55 m uzağa yürünür,
     assert.equal(room(p.x, p.y, p.z)[1], 'Çayır')
     // From there the way back leads to the wall and no further.
     p.slide(-dx * 20000, -dy * 20000)
-    assert(fromWalls(p.x, p.y) > 31 && fromWalls(p.x, p.y) < 36, name + ' duvarı ' + [p.x, p.y])
+    assert(fromWalls(p.x, p.y) > 30 && fromWalls(p.x, p.y) < 36, name + ' duvarı ' + [p.x, p.y])
   }
 })
 test('Dört yandan 55 m uzakta ev zeminin arkasında kalmaz', () => {
