@@ -1,5 +1,6 @@
 // Photographs the house in its own model and draws from that the picture of the loading page, the
 // launch pictures of iOS and the app icons. Run after the look of the house changes, then build.
+// npm run simge -- ikon draws only the icons, from scripts/simge.svg.
 import { spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { launches } from './acilis.mjs'
@@ -63,13 +64,25 @@ const photos = {
   },
 }
 
-let browser
-try {
-  for (let i = 0; !(await fetch(url).catch(() => null)); i++) {
-    if (i > 60 || server.exitCode !== null) throw new Error('Sunucu açılmadı.')
+// iOS and Android cut their own corners. What matters lies inside the circle some Androids cut.
+// Drawn on an empty page, where no style of the app reaches the drawing.
+async function drawIcons() {
+  const p = await browser.page({ go: false })
+  await p.eval(
+    (svg) => {
+      document.body.innerHTML = svg
+      document.querySelector('svg').style.cssText = 'position:fixed;inset:0;width:100%;height:100%'
+    },
+    readFileSync('scripts/simge.svg', 'utf8'),
+  )
+  for (const size of [180, 192, 512]) {
+    await p.resize(size, size)
     await wait(100)
+    save(`${folder}simge-${size}.png`, (await p.cdp('Page.captureScreenshot', { format: 'png' })).data)
   }
-  browser = await openBrowser(url)
+  await p.close()
+}
+async function drawHouse() {
   const studio = await browser.page()
   for (const [name, view] of Object.entries(photos))
     save(`src/acilis-${name}.jpg`, await studio.eval(photograph, view))
@@ -81,7 +94,7 @@ try {
     // The download never ends, so the page stays in its first moment.
     init: () => void (window.fetch = () => new Promise(() => {})),
   })
-  const shot = async (file, [width, height], deviceScaleFactor, picture) => {
+  const shot = async (file, [width, height], deviceScaleFactor) => {
     await p.cdp('Emulation.setDeviceMetricsOverride', {
       width,
       height,
@@ -89,9 +102,12 @@ try {
       mobile: true,
     })
     await wait(100)
-    await p.eval(() => document.querySelector('#splash img')?.decode())
+    await p.eval(() => document.querySelector('#splash img').decode())
     await wait(100)
-    save('public/' + file, (await p.cdp('Page.captureScreenshot', picture)).data)
+    save(
+      'public/' + file,
+      (await p.cdp('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).data,
+    )
   }
   await p.open()
   if (!(await p.until(() => document.getElementById('status')?.offsetWidth > 0)))
@@ -104,37 +120,25 @@ try {
     style.textContent = '#version,.right{visibility:hidden}'
     document.head.append(style)
   })
-  for (const name of readdirSync(folder)) unlinkSync(folder + name)
+  for (const name of readdirSync(folder)) if (name.startsWith('acilis-')) unlinkSync(folder + name)
   for (const { file, size, ratio, safe } of launches) {
     const [top, right, bottom, left] = safe
     await p.cdp('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } })
-    await shot(file, size, ratio, { format: 'jpeg', quality: 70 })
+    await shot(file, size, ratio)
   }
-  // iOS and Android cut their own corners, so these have none. Android may cut a circle.
-  const drawing = readFileSync('public/zirve.svg', 'utf8').replace(' rx="14"', '')
-  for (const [name, size, scale] of [
-    ['simge-180', 180, 0.9],
-    ['simge-192', 192, 0.9],
-    ['simge-512', 512, 0.9],
-    ['simge-maskeli-512', 512, 0.74],
-  ]) {
-    await p.eval(
-      (svg, scale) => {
-        document.head.querySelectorAll('style,link').forEach((e) => e.remove())
-        document.body.innerHTML = svg
-        const drawing = document.querySelector('svg'),
-          lines = drawing.querySelector('g')
-        drawing.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'
-        lines.setAttribute('stroke-linecap', 'round')
-        lines.setAttribute('transform', `translate(27 27) scale(${scale}) translate(-27 -26)`)
-      },
-      drawing,
-      scale,
-    )
-    await shot('simge/' + name + '.png', [size, size], 1, { format: 'png' })
+}
+
+let browser
+try {
+  for (let i = 0; !(await fetch(url).catch(() => null)); i++) {
+    if (i > 60 || server.exitCode !== null) throw new Error('Sunucu açılmadı.')
+    await wait(100)
   }
+  browser = await openBrowser(url)
+  await drawIcons()
+  if (!process.argv.includes('ikon')) await drawHouse()
 } finally {
   await browser?.close()
   server.kill()
 }
-console.log(readdirSync(folder).length + ' resim, 2 fotoğraf')
+console.log(readdirSync(folder).length + ' resim')

@@ -1,0 +1,82 @@
+<!-- The app icon: the house below its mountain at dusk. npm run simge makes the PNG files from it. -->
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="gok" x2="0" y2="1">
+<stop stop-color="#1d2b55"/>
+<stop offset=".4" stop-color="#5f5da6"/>
+<stop offset=".64" stop-color="#e88f9b"/>
+<stop offset=".8" stop-color="#ffd09a"/>
+</linearGradient>
+<linearGradient id="sol" x2="0" y2="1">
+<stop stop-color="#8f8cc8"/>
+<stop offset="1" stop-color="#b58fb8"/>
+</linearGradient>
+<linearGradient id="sag" x2="0" y2="1">
+<stop stop-color="#55569a"/>
+<stop offset="1" stop-color="#7d6ba6"/>
+</linearGradient>
+<linearGradient id="cayir" x2="0" y2="1">
+<stop stop-color="#33604a"/>
+<stop offset="1" stop-color="#12241c"/>
+</linearGradient>
+<linearGradient id="cati" x2="0" y2="1">
+<stop stop-color="#6b4437"/>
+<stop offset="1" stop-color="#3c241d"/>
+</linearGradient>
+<linearGradient id="duvar" x2="0" y2="1">
+<stop stop-color="#fff7ec"/>
+<stop offset="1" stop-color="#e3cbbd"/>
+</linearGradient>
+<linearGradient id="isik" x2="0" y2="1">
+<stop stop-color="#ffeeb5"/>
+<stop offset="1" stop-color="#ffab3d"/>
+</linearGradient>
+<linearGradient id="ahsap" x2="0" y2="1">
+<stop stop-color="#cf8a4b"/>
+<stop offset="1" stop-color="#9c5e2e"/>
+</linearGradient>
+<radialGradient id="hale">
+<stop stop-color="#ffc56b" stop-opacity=".6"/>
+<stop offset="1" stop-color="#ffc56b" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="dag">
+<path d="M-24 430 122 236l38-28L250 62q8-12 16-2l-4 90 22 90-14 190Z"/>
+<path d="M262 57q4 0 8 6l78 118 34 26 156 223H262l12-190-16-90Z"/>
+</clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#gok)"/>
+<g fill="#fff">
+<circle cx="92" cy="92" r="4"/>
+<circle cx="410" cy="70" r="5"/>
+<circle cx="446" cy="150" r="3.5"/>
+<circle cx="152" cy="44" r="3"/>
+</g>
+<path d="M-20 400 58 262l58 52 72-84 160 60 70-82 114 150v80H-20Z" fill="#b494c0" opacity=".6"/>
+<path d="M-24 430 122 236l38-28L250 62q8-12 16-2l-4 90 22 90-14 190Z" fill="url(#sol)"/>
+<path d="M262 57q4 0 8 6l78 118 34 26 156 223H262l12-190-16-90Z" fill="url(#sag)"/>
+<g clip-path="url(#dag)">
+<path d="M250 62q8-12 16-2l-8 78 10 58-22 26-22-34-26 30-18-28-26 22-40-6 40-40Z" fill="#fff"/>
+<path d="M262 57q4 0 8 6l78 118 40 11-40 16-26-20-18 32-24-26-12 24-8-22-4-58Z" fill="#d3d1ec"/>
+</g>
+<path transform="translate(66 424) scale(1.12)" d="M0-120 26-70H14L38-28H22L48 14H-48L-22-28H-38L-14-70H-26Z" fill="#1b3833"/>
+<path transform="translate(450 426) scale(1.28)" d="M0-120 26-70H14L38-28H22L48 14H-48L-22-28H-38L-14-70H-26Z" fill="#1b3833"/>
+<path transform="translate(14 434) scale(0.86)" d="M0-120 26-70H14L38-28H22L48 14H-48L-22-28H-38L-14-70H-26Z" fill="#28493f"/>
+<path d="M0 414q256-60 512 0v98H0Z" fill="url(#cayir)"/>
+<g transform="translate(256 430) scale(0.86) translate(-256 -426)">
+<ellipse cx="256" cy="424" rx="230" ry="66" fill="url(#hale)"/>
+<path d="M326 176h36v80h-36Z" fill="#6a615c"/>
+<path d="M319 166h50v17h-50Z" fill="#2f2a28"/>
+<path d="M138 264h236v160H138Z" fill="url(#duvar)"/>
+<path d="M138 402h236v24H138Z" fill="#6f6761"/>
+<path d="M114 260h284v17H114Z" fill="#c58549"/>
+<path d="M110 264q-8 0-2-7l74-71q5-5 12-5h124q7 0 12 5l74 71q6 7-2 7Z" fill="url(#cati)"/>
+<g fill="url(#isik)" stroke="#33241f" stroke-width="5">
+<path d="M157 294h44v42h-44ZM311 294h44v42h-44ZM157 352h44v42h-44ZM311 352h44v42h-44Z"/>
+</g>
+<path d="M220 277h72v149h-72Z" fill="url(#ahsap)"/>
+<path d="M238 290h36v46h-36Z" fill="url(#isik)" stroke="#33241f" stroke-width="5"/>
+<path d="M208 346h96v13h-96Z" fill="#2c211d"/>
+<path d="M236 368h40v58h-40Z" fill="url(#isik)"/>
+</g>
+<path d="M237 430h38l40 82H197Z" fill="#ffd28a" opacity=".42"/>
+</svg>
