@@ -19,6 +19,7 @@
 }
 body {
   margin: 0;
+  -webkit-touch-callout: none;
   overscroll-behavior: none;
   overflow: hidden;
   user-select: none;
@@ -86,9 +87,43 @@ svg {
   touch-action: none;
 }
 [data-state='loading'] #world,
-[data-state='loading'] .shade,
 [data-state='playing'] .shade {
   opacity: 0;
+}
+/* The house stands here while it loads, then fades into the living scene. */
+#splash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+#splash img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 40%;
+}
+body:not([data-state='loading']) #splash {
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.7s;
+}
+/* Lighter than in the menu: only the words need it. */
+[data-state='loading'] .shade {
+  background:
+    linear-gradient(to top, #0a0f0ceb, #10171485 36%, transparent 62%),
+    linear-gradient(90deg, #111a1459, transparent 55%);
+}
+#version {
+  position: fixed;
+  left: max(var(--pad), env(safe-area-inset-left));
+  bottom: var(--edge);
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.75;
+}
+[data-state='loading'] footer,
+body:not([data-state='loading']) #version {
+  display: none;
 }
 header,
 .right,
@@ -112,6 +147,15 @@ header {
   top: max(env(safe-area-inset-top), clamp(16px, 4vh, 42px));
   pointer-events: none;
   z-index: 3;
+}
+/* Keeps the white clock and battery beside the island readable over a bright scene. */
+header::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(env(safe-area-inset-top) * 1.5);
+  background: linear-gradient(#0d1411b3, #0d141166 45%, transparent);
 }
 header button,
 #spot {
@@ -328,8 +372,11 @@ dialog {
   border: 1px solid #f9efde38;
   color: var(--light);
   background: #1d2823f7;
-  max-width: 94vw;
-  max-height: 88dvh;
+  /* Centred between the island and the home bar, clear of both. */
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  max-width: min(94vw, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+  max-height: min(88dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
   overflow: auto;
   width: 880px;
   --space: clamp(20px, 4vw, 38px);
@@ -549,6 +596,18 @@ h3 {
   #hint {
     bottom: var(--edge);
     max-width: 44vw;
+  }
+}
+/* The installed app runs under the clock and the Dynamic Island, to every edge. Some iOS versions
+   count 100% without the status bar there and leave a strip at the bottom. */
+@media (display-mode: standalone) {
+  :root,
+  #world,
+  .shade {
+    height: 100vh;
+  }
+  body {
+    touch-action: pan-x pan-y;
   }
 }
 @media (prefers-reduced-motion: reduce) {

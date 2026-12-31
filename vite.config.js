@@ -1,5 +1,21 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
+import { launches } from './scripts/acilis.mjs'
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+// The version number of the loading page and the launch pictures of iOS.
+const launch = {
+  name: 'acilis',
+  transformIndexHtml: (html) => ({
+    html: html.replace('%SURUM%', version),
+    tags: launches.map(({ file, media }) => ({
+      tag: 'link',
+      attrs: { rel: 'apple-touch-startup-image', media, href: '/' + file },
+      injectTo: 'head',
+    })),
+  }),
+}
 export default defineConfig({
+  plugins: [launch],
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
   build: {

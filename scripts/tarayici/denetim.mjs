@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { cevrimdisi } from './cevrimdisi.mjs'
 import { openBrowser, wait } from './surucu.mjs'
 
 const args = process.argv.slice(2),
@@ -580,6 +581,9 @@ const groups = {
       '390x844': [47, 0, 34, 0],
       '844x390': [0, 47, 21, 47],
       '932x430': [0, 59, 21, 59],
+      // Dynamic Island: the inset is the island and the clock, or the island on its side.
+      '402x874': [62, 0, 34, 0],
+      '874x402': [0, 62, 20, 62],
       '320x568': [0, 0, 0, 0],
       '568x320': [0, 0, 0, 0],
       '768x1024': [24, 0, 20, 0],
@@ -619,6 +623,16 @@ const groups = {
         seen.push([name, r])
       }
       if (document.documentElement.scrollWidth > innerWidth) out.push('sayfa taşıyor')
+      if (box !== document) {
+        const r = box.getBoundingClientRect()
+        if (
+          r.left < left ||
+          r.top < top ||
+          r.right > innerWidth - right ||
+          r.bottom > innerHeight - bottom
+        )
+          out.push('pencere güvenli alanın dışında')
+      }
       return out
     }
     const queue = Object.entries(sizes)
@@ -654,7 +668,7 @@ const groups = {
       }
     }
     await Promise.all([work(), work(), work()])
-    note('8 ekran × 5 durum')
+    note(Object.keys(sizes).length + ' ekran × 5 durum')
   },
   async yukleme({ ok, note }) {
     const model = 'dist/world/' + readdirSync('dist/world').find((f) => f.startsWith('ev-')),
@@ -727,6 +741,7 @@ const groups = {
     ok(!(await p.eval(visible, 'spot')), 'hata ekranında konum düğmesi açık')
     note('8 arıza')
   },
+  cevrimdisi: (check) => cevrimdisi(check, browser),
 }
 // Waypoints in design centimetres, computed from the walk grid. See docs/HARITA.md.
 const routes = {
@@ -1030,6 +1045,8 @@ if (remote)
       css: 'text/css',
       woff2: 'font/woff2',
       svg: 'image/svg+xml',
+      png: 'image/png',
+      webmanifest: 'application/manifest+json',
       jpg: 'image/jpeg',
       bin: 'application/octet-stream',
       txt: 'text/plain',

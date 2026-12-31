@@ -58,8 +58,17 @@ export async function openBrowser(url, flags = []) {
     if (m.error) reject(new Error(m.error.message))
     else resolve(m.result)
   }
+  // Chrome can quit in the middle of a check. Without this the check waits for ever.
+  let gone = ''
+  const lost = (code, signal) => {
+    gone = 'Chrome beklenmedik biçimde kapandı (' + (signal ?? code) + ').'
+    for (const { reject } of calls.values()) reject(new Error(gone))
+    calls.clear()
+  }
+  proc.removeAllListeners('exit').once('exit', lost)
   const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
+      if (gone) return reject(new Error(gone))
       calls.set(++id, { resolve, reject })
       ws.send(JSON.stringify({ id, method, params, sessionId }))
     })
@@ -68,6 +77,7 @@ export async function openBrowser(url, flags = []) {
   // routes: [[part of the address, 'fail' | status | Buffer]] simulates broken downloads.
   // go: false leaves the page unopened. disk: true uses the profile's disk cache. The usual
   // separate session caches in memory only, where Chrome does not keep a file as big as the model.
+  // worker: true lets the service worker answer. The scene is not exposed on such a page.
   async function page({
     size = [1366, 768],
     phone = false,
@@ -77,6 +87,7 @@ export async function openBrowser(url, flags = []) {
     slow,
     go = true,
     disk = false,
+    worker = false,
   } = {}) {
     const { browserContextId } = disk ? {} : await send('Target.createBrowserContext')
     const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
@@ -134,6 +145,7 @@ export async function openBrowser(url, flags = []) {
       cdp('Page.enable'),
       cdp('Runtime.enable'),
       cdp('Network.enable'),
+      cdp('Network.setBypassServiceWorker', { bypass: !worker }),
       cdp('Emulation.setFocusEmulationEnabled', { enabled: true }),
       cdp('Fetch.enable', {
         patterns: ['*/assets/index-*', '*/src/main.ts*', '*/world/*'].map((urlPattern) => ({
@@ -280,9 +292,11 @@ export async function openBrowser(url, flags = []) {
   async function close() {
     ws.close()
     proc.removeAllListeners('exit')
-    const gone = new Promise((r) => proc.once('exit', r))
-    proc.kill()
-    await gone
+    if (!gone) {
+      const ended = new Promise((r) => proc.once('exit', r))
+      proc.kill()
+      await ended
+    }
     // Chrome's updater can outlive it and hold these pipes, which kept this process open.
     for (const pipe of proc.stdio) pipe?.destroy()
     rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })

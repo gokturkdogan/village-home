@@ -23,6 +23,15 @@
 4. `dist/world` içeriğiyle gerçek yanıtları karşılaştır. `.bin` ham uygulama verisidir. Sunucunun manuel Content-Encoding başlığı eklemesi gerekmez. `.jpg` ufuk dokusudur. `npm run tarayici -- --adres=https://…` bu karşılaştırmayı ve beş rotayı yapar. Temiz sayfa, ikinci yükleme, yenileme, giriş, sahanlık ve iki çatı odasını test et.
 5. Kullanıcı açıkça canlı yayın istediğinde doğrulanan dağıtımı yükselt veya eşdeğer onaylı dağıtım yolunu seç. CLI ile `vercel deploy --prod` doğrudan canlıya çıkar. Önceki kararlı sürümün kimliğini sakla. Bir hata olursa projenin Deployments ekranından geri alınacak sürümü belirle. Dönüşten sonra modeli ve rotayı tekrar doğrula.
 
+## Kurulu uygulama
+
+Site telefona ve masaüstüne uygulama olarak kurulur. iPhone'da Safari'de Paylaş > Ana Ekrana Ekle, Android ve masaüstü Chrome'da adres çubuğundaki yükle düğmesi. HTTPS gerekir.
+
+- `dist/sw.js` sayfayı ve evi cihazda saklar, yaklaşık 42 MB. Derlemede her dosya değişikliğinde sürümü değişir. Yeni sürüm arkada iner, sonraki açılışta devreye girer.
+- Açılış ekranındaki sürüm `package.json` içindeki `version` alanıdır. Yayından önce `npm version patch --no-git-tag-version` ile artır.
+- iOS açılış resmini uygulama eklendiği gün saklar. Evin dış görünüşü değişince `npm run simge` çalıştır ve sonucu depoya ekle. Eski kurulumlar yeni resmi, uygulama silinip yeniden eklenince alır.
+- Giriş isteyen Vercel önizlemesinde kurulum çalışmayabilir. Kurulumu herkese açık adreste dene.
+
 ## Görünürlük
 
 Kullanıcının ev düzeni özel olabilir. `noindex` yalnız arama motorlarına bir yönergedir. Erişim kontrolü sağlamaz. Sitenin izleyicisi model verisini edinebilir. Herkese açmadan önce hedef görünürlüğü netleştir. `.vercelignore` CLI yüklemesinden referansları ayırır. Git ile yayımlarken Vercel kaynak depoyu görebilir, ancak dışarı sunulan statik içerik `dist` ile sınırlıdır. Git deposunun gizlilik ayarını ayrıca koru.

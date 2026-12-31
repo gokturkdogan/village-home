@@ -6,6 +6,12 @@ test('Yayın klasörüne yalnız beklenen dosyalar girer', () => {
   const site = [
     'index.html',
     'zirve.svg',
+    'sw.js',
+    'manifest.webmanifest',
+    'simge',
+    'simge/simge-192.png',
+    'simge/acilis-402x874-3.jpg',
+    'assets/acilis-dikey-B1x_7-Zq.jpg',
     'assets',
     'assets/index-BbAvltel.js',
     'assets/index-CZU2-h1W.css',
@@ -30,6 +36,7 @@ test('Yayın klasörüne yalnız beklenen dosyalar girer', () => {
     'assets/index-BbAvltel.js.map',
     'assets/.env',
     'world/ev.bin',
+    'simge/taslak.png',
     'src/main.ts',
   ]
   assert.deepEqual(stray([...site, ...leaks]), leaks)

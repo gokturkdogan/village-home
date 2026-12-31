@@ -13,8 +13,9 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
 | `hibrit` | Fare kilitliyken dokunma |
 | `kapi-*` | Evin on iki kapısı (`kapi-ev-dis`, `kapi-ev-ic`, `kapi-ust-hol`, `kapi-ust-ebeveyn`, `kapi-cati`), bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı, çamaşır bölümünün dört kapağı (`kapi-dolap`): kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
-| `yerlesim` | 8 ekranda taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
+| `yerlesim` | 10 ekranda (Dynamic Island dahil) taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `yukleme` | 8 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
+| `cevrimdisi` | Kurulabilirlik, iOS açılış resimleri, internetsiz açılış, güncellemenin sonraki açılışta gelmesi, bozuk kopyadan kurtulma |
 | `tur-*` | Dokuz yürüyüş rotası, yolda kapalı ev kapılarını düğmeyle açma, dururken çizimin bitmesi |
 | `yayin` | Yalnız `--adres=https://…` ile. Yayındaki dosyalar, türler, başlıklar, 404, tek model isteği, ikinci yüklemede önbellek |
 
@@ -39,7 +40,7 @@ try {
 }
 ```
 
-`p`: `eval(fn, ...args)`, `until(fn)`, `click(seçici | [x, y])`, `tap(seçici, parmak)`, `touch(parmak, x, y)`, `lift(parmak)`, `cancel()`, `key('down' | 'up', 'KeyW')`, `press('Escape')`, `resize(w, h)`, `state()`, `photo(ad)`, `close()`, `requests`, `errors`, `cdp(yöntem, veri)`. `b.page` seçenekleri: `size`, `phone`, `safe: [üst, sağ, alt, sol]`, `routes: [['/world/ev-', 404 | 'fail' | Buffer]]`, `init`, `slow`, `go: false`. Sahne: `window.ev.walker`, `.renderer`, `.camera`.
+`p`: `eval(fn, ...args)`, `until(fn)`, `click(seçici | [x, y])`, `tap(seçici, parmak)`, `touch(parmak, x, y)`, `lift(parmak)`, `cancel()`, `key('down' | 'up', 'KeyW')`, `press('Escape')`, `resize(w, h)`, `state()`, `photo(ad)`, `close()`, `requests`, `errors`, `cdp(yöntem, veri)`. `b.page` seçenekleri: `size`, `phone`, `safe: [üst, sağ, alt, sol]`, `routes: [['/world/ev-', 404 | 'fail' | Buffer]]`, `init`, `slow`, `go: false`, `worker: true` (servis çalışanı yanıt verir, `window.ev` olmaz). Sahne: `window.ev.walker`, `.renderer`, `.camera`.
 
 ## Tuzaklar
 

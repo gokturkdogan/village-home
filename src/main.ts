@@ -1,6 +1,7 @@
 import './style.css'
 import { createWorld } from './scene.ts'
 import { controls, tap } from './input.ts'
+import { install, renew } from './cevrimdisi.ts'
 import { floors, stops, home, storey, Place } from './world.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -33,7 +34,9 @@ function fail(e: unknown) {
   $('retry').focus()
 }
 async function init() {
-  if (!document.fullscreenEnabled) expand.hidden = true
+  // An app on the iPhone or iPad home screen already fills the screen.
+  if (!document.fullscreenEnabled || ('standalone' in navigator && navigator.standalone))
+    expand.hidden = true
   expand.onclick = async () => {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
@@ -220,5 +223,6 @@ async function init() {
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
+  install().catch(console.warn)
 }
-init().catch(fail)
+renew().then(init).catch(fail)

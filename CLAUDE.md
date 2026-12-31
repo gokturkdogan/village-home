@@ -31,6 +31,8 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 | `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
 | `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |
 | `index.html`, `src/style.css` | Arayüz ve ekran boyutları |
+| `src/sw.js`, `src/cevrimdisi.ts` | Kurulu uygulama (PWA): sayfayı ve evi cihazda saklama, güncelleme. `scripts/cevrimdisi.mjs` derlemeden sonra `dist/sw.js` yazar |
+| `scripts/simge.mjs` | `npm run simge`: açılış fotoğraflarını modelden çeker (`src/acilis-*.jpg`), iOS açılış resimlerini ve simgeleri çizer (`public/simge`). Ekran listesi `scripts/acilis.mjs` |
 | `docs/HARITA.md` | Koordinat ve birimler. Yalnız harita işinde |
 
 ## Doğrulama

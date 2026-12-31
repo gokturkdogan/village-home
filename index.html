@@ -6,9 +6,27 @@
     <meta name="theme-color" content="#182622" />
     <title>Dağ Evi · Birinci şahıs gezinti</title>
     <link rel="icon" href="/zirve.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/simge/simge-180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Dağ Evi" />
+    <!-- The picture runs under the clock and the Dynamic Island. style.css keeps the buttons clear. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Painted before the styles arrive, so no white flashes after the launch picture. -->
+    <style>
+      html {
+        background: #17201c;
+      }
+    </style>
   </head>
   <body data-state="loading">
     <canvas id="world" aria-label="Dağ Evi üç boyutlu gezinti alanı" tabindex="-1"></canvas>
+    <!-- The house, seen from its own model. Drawn by npm run simge. -->
+    <picture id="splash">
+      <source media="(orientation: portrait)" srcset="/src/acilis-dikey.jpg" />
+      <img src="/src/acilis-yatay.jpg" alt="" decoding="sync" fetchpriority="high" />
+    </picture>
     <div class="shade"></div>
     <header>
       <button id="spot" class="glass" aria-label="Konum seç" title="Konum seç (M)" disabled>
@@ -66,6 +84,7 @@
         </button>
       </div>
     </section>
+    <p id="version">Sürüm %SURUM%</p>
     <footer id="controls">
       <div class="kbd">
         <span><kbd>W A S D</kbd> Yürü</span><span><kbd>Fare</kbd> Etrafa bak</span

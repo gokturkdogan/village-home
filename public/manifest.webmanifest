@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Dağ Evi",
+  "short_name": "Dağ Evi",
+  "description": "Dağ Evi'nin içinde birinci şahıs bakışıyla gezinti.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17201c",
+  "theme_color": "#182622",
+  "icons": [
+    { "src": "/simge/simge-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/simge/simge-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/simge/simge-maskeli-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

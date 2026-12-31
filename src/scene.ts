@@ -21,6 +21,7 @@ import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
 import { polish } from './parlak.ts'
+import { forget, keep, lacks } from './cevrimdisi.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
 type Asset = typeof lock.model
@@ -47,8 +48,15 @@ function gunzip(): ReadableWritablePair<Uint8Array, BufferSource> {
 export async function unpack(file: Asset, progress?: (v: number) => void) {
   const title = titles[file.source]
   const offline = failed(title + ' indirilemedi. Bağlantını kontrol edip yeniden dene.')
-  const res = await fetch(base + file.packed).catch(offline)
+  const url = base + file.packed,
+    copy = await lacks(url)
+  const damaged = (what: string, cause?: unknown) => {
+    void forget(url)
+    return new Error(title + what + '. Yeniden dene.', { cause })
+  }
+  const res = await fetch(url).catch(offline)
   if (!res.ok) throw new Error(title + ' yüklenemedi (HTTP ' + res.status + '). Yeniden dene.')
+  if (copy) keep(url, res.clone())
   const rd = res.body!.getReader(),
     bytes = new Uint8Array(file.bytes)
   let n = 0,
@@ -83,14 +91,14 @@ export async function unpack(file: Asset, progress?: (v: number) => void) {
     }
   } catch (e) {
     if (lost) offline(lost)
-    failed(title + ' bozuk indi. Yeniden dene.')(e)
+    throw damaged(' bozuk indi', e)
   }
-  if (n !== file.bytes) throw new Error(title + ' eksik indi. Yeniden dene.')
+  if (n !== file.bytes) throw damaged(' eksik indi')
   const buf = bytes.buffer
   if (globalThis.crypto?.subtle) {
     const sha = await crypto.subtle.digest('SHA-256', buf)
     const value = Array.from(new Uint8Array(sha), (n) => n.toString(16).padStart(2, '0')).join('')
-    if (value !== file.sha256) throw new Error(title + ' doğrulanamadı. Yeniden dene.')
+    if (value !== file.sha256) throw damaged(' doğrulanamadı')
   }
   return buf
 }
