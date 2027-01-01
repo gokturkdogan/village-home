@@ -171,7 +171,7 @@ export function depths(x: number, y: number) {
 }
 // The village seen from here: beyond this many metres a square of houses shows only walls and roofs.
 const CLEAR = 150
-const TRIANGLES = 3701408
+const TRIANGLES = 3745596
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')

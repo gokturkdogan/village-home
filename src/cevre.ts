@@ -26,10 +26,11 @@ import {
   type Piece,
   type Point,
 } from './koy.ts'
+import * as inis from './inis.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
-const BANKS = [...yamac.BANKS, ...vadi.BANKS],
-  RISES = [...yamac.RISES, ...vadi.RISES]
+const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS],
+  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES]
 const NONE = -1e6,
   FLAT = -49
 // The middle line of the garden walls, and the level ground around them on top of the hill.
@@ -140,7 +141,7 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
 // The height of each road along its line, in the points of the line: the slope below it, evened out
 // over 50 m and never too steep. Where a road meets an earlier one it takes the height of that.
 const levels: Float64Array[] = [],
-  YARDS = yamac.OPEN.length + vadi.OPEN.length
+  YARDS = yamac.OPEN.length + vadi.OPEN.length + inis.OPEN.length
 {
   const onEarlier = (n: number, [x, y]: Point, far = 200) => {
     let best = [Infinity, 0]
@@ -248,7 +249,7 @@ for (const { from, to, high } of BANKS) {
 const bank = (e: number, high: number) =>
   high * ease((e - 95) / (40 + high * 0.5)) * (1 - ease((e - 950) / 650))
 // Between these a wall stands, so each keeps its height up to its edge.
-const held = new Set(vadi.HELD.map(([from, to]) => stretch(from, to).road))
+const held = new Set([...vadi.HELD, ...inis.HELD].map(([from, to]) => stretch(from, to).road))
 // The valley below the road: the land there is never higher than its sides.
 const DALE = vadi.DALE.line.map(([x, y]): Point => [x, y]),
   VALE = frameOf(DALE),
@@ -367,7 +368,7 @@ export const NET = {
 export const place = (i: number, j: number): Point => [AREA.x[0] + i * MESH, AREA.y[0] + j * MESH]
 export type Leaf = { i: number; j: number; n: number }
 type Cell = Leaf & { near: Piece[]; kids?: Cell[] | null }
-const seen = [[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN].map(([a, b]) =>
+const seen = [[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN, ...inis.SEEN].map(([a, b]) =>
   stretch([a[0], a[1]], [b[0], b[1]]),
 )
 const wanted = (x: number, y: number, size: number, near: Piece[]) => {
@@ -502,7 +503,7 @@ export const blocks: Block[] = [
   ...planted.map(({ at, r }) => dot(at, r)),
   ...poles.map(({ at }) => dot(at, 16 + BODY)),
   ...MASTS.map(({ at, kind }) =>
-    dot(at, { kafes: 46, verici: 160, ahşap: 16, beton: 16, pilon: 70 }[kind] + BODY),
+    dot(at, { kafes: 46, verici: 160, ahşap: 16, eski: 16, beton: 16, pilon: 70 }[kind] + BODY),
   ),
   ...houses.map(({ at, a, half: [u, v], type }): Block => {
     // The cabins of İndra stand on a wooden terrace. The mosque has a porch, and its eaves reach the

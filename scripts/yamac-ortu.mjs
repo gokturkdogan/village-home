@@ -1,8 +1,9 @@
 // What covers the steep banks beside the road from Soğuksu to İnce and around the valley: ivy, ferns and the stiff leaves of
 // laurel, as the photos show them. Cards of leaves lie on the slope like shingles, a few stand off.
-// Where they grow is written in src/yamac.ts and src/vadi.ts.
+// Where they grow is written in src/yamac.ts, src/vadi.ts and src/inis.ts.
 import { brook, land } from '../src/cevre.ts'
 import { onRoad } from '../src/koy.ts'
+import { COVER as DOWN } from '../src/inis.ts'
 import { COVER as VALLEY } from '../src/vadi.ts'
 import { COVER } from '../src/yamac.ts'
 import { cross, random, unit } from './avlu-sekil.mjs'
@@ -67,7 +68,7 @@ export function cover(shape) {
     rand = random(71),
     // Squares of 30 cm that already carry a card, so two strips do not cover each other twice.
     taken = new Set()
-  for (const { line, up, what } of [...COVER, ...VALLEY]) {
+  for (const { line, up, what } of [...COVER, ...VALLEY, ...DOWN]) {
     const { size, every, off, tilt, cells, tints } = KINDS[what]
     for (let n = 1; n < line.length; n++) {
       const [p, q] = [line[n - 1], line[n]],

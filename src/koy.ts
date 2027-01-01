@@ -4,31 +4,35 @@
 // docs/HARITA.md.
 import { clamp, lone, roofs, share, slope, ways, type Point, type Roof } from './aktas.ts'
 import * as ince from './ince.ts'
+import * as inis from './inis.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
 export type { Point } from './aktas.ts'
 const RAD = Math.PI / 180
-// Three stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins, and
-// src/vadi.ts goes on from its crossing around the valley. The last yards are those of the slopes, see
-// src/cevre.ts.
-const HOMES = { ...ince.HOMES, ...yamac.HOMES, ...vadi.HOMES },
-  OPEN = [...ince.OPEN, ...yamac.OPEN, ...vadi.OPEN],
-  WIDER = [...ince.WIDER, ...yamac.WIDER, ...vadi.WIDER],
-  PIECES = [...ince.PIECES, ...yamac.PIECES, ...vadi.PIECES],
-  TREES = [...ince.TREES, ...yamac.TREES, ...vadi.TREES]
-export const PADS = [...ince.PADS, ...yamac.PADS, ...vadi.PADS]
+// Four stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins,
+// src/vadi.ts goes on from its crossing around the valley, and src/inis.ts leaves its fork beside the
+// graves. The last yards are those of the slopes, see src/cevre.ts.
+const HOMES = { ...ince.HOMES, ...yamac.HOMES, ...vadi.HOMES, ...inis.HOMES },
+  OPEN = [...ince.OPEN, ...yamac.OPEN, ...vadi.OPEN, ...inis.OPEN],
+  WIDER = [...ince.WIDER, ...yamac.WIDER, ...vadi.WIDER, ...inis.WIDER],
+  PIECES = [...ince.PIECES, ...yamac.PIECES, ...vadi.PIECES, ...inis.PIECES],
+  TREES = [...ince.TREES, ...yamac.TREES, ...vadi.TREES, ...inis.TREES]
+export const PADS = [...ince.PADS, ...yamac.PADS, ...vadi.PADS, ...inis.PADS]
 // Each list counts from its own first pole. −1 is the very first one of all, −2 the next: there a
 // cable goes on that another list began.
-export const MASTS: ince.Mast[] = [ince.MASTS, yamac.MASTS, vadi.MASTS].flatMap((list, n, all) => {
-  const before = all.slice(0, n).reduce((sum, { length }) => sum + length, 0)
-  return list.map((m) => ({ ...m, to: m.to.map((k) => (k < 0 ? -1 - k : k + before)) }))
-})
+export const MASTS: ince.Mast[] = [ince.MASTS, yamac.MASTS, vadi.MASTS, inis.MASTS].flatMap(
+  (list, n, all) => {
+    const before = all.slice(0, n).reduce((sum, { length }) => sum + length, 0)
+    return list.map((m) => ({ ...m, to: m.to.map((k) => (k < 0 ? -1 - k : k + before)) }))
+  },
+)
 
 // Whether a place belongs to one of them. No generated pole stands there, no hydrangeas by the walls,
 // and the concrete is as pale as in the photos.
 const WAY = yamac.RISES[0].map(([x, y]): Point => [x, y])
 export const ours = (x: number, y: number) =>
   ince.ours(x, y) ||
+  inis.ours(x, y) ||
   (x > -103000 &&
     x < -30000 &&
     y > -46500 &&
@@ -121,7 +125,10 @@ export const roads: Road[] = [
     ({ kind, line }, n): Road => ({
       kind: kind === 2 ? 'toprak' : 'beton',
       half: [260, 155, 135][kind],
-      line: vadi.COURSE[n] ?? (n === vadi.SWING.way ? swung(line) : kind === 2 ? kept(line) : line),
+      line:
+        inis.COURSE[n] ??
+        vadi.COURSE[n] ??
+        (n === vadi.SWING.way ? swung(line) : kind === 2 ? kept(line) : line),
     }),
   ),
   DRIVE,
@@ -522,7 +529,7 @@ const tree = (kind: TreeKind, x: number, y: number, h: number, turn: number, ton
   r: { ladin: h * 0.19, çınar: 26 + h * 0.045, fındık: 78 }[kind as string] ?? 26 + h * 0.026,
 })
 // Along the roads of the photos only what they show.
-const clearings = [...ince.BARE, ...yamac.BARE, ...vadi.BARE].map(([reach, line]) => ({
+const clearings = [...ince.BARE, ...yamac.BARE, ...vadi.BARE, ...inis.BARE].map(([reach, line]) => ({
   reach,
   line,
   x: [Math.min(...line.map((p) => p[0])) - reach, Math.max(...line.map((p) => p[0])) + reach],
@@ -623,8 +630,10 @@ const within = (fields: Point[][]) => {
       return odd
     })
 }
-export const garden = within([...ince.GARDENS, ...yamac.GARDENS, ...vadi.GARDENS]),
-  wild = within([...ince.WILD, ...yamac.WILD, ...vadi.WILD]),
+export const garden = within([...ince.GARDENS, ...yamac.GARDENS, ...vadi.GARDENS, ...inis.GARDENS]),
+  wild = within([...ince.WILD, ...yamac.WILD, ...vadi.WILD, ...inis.WILD]),
+  // Earth the photos show bare.
+  soil = within(inis.SOIL),
   // Tea cut back to its brown wood.
   pruned = within(vadi.PRUNED)
 // The wood on the ground: ferns, leaves and moss. None where the photos show tea or a yard.

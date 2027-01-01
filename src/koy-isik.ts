@@ -126,12 +126,14 @@ float way=length(vRay);
 vec3 c=mix(texture2D(map,p).rgb,texture2D(map,mat2(.31,.17,-.17,.31)*p+.37).rgb,.28+.37*smoothstep(8.,60.,way));
 // Two spots of the picture of rain and moss, both with the mean 1.
 float stain=texture2D(uDirt,p*.13+.29).g*2.18,spot=texture2D(uDirt,p*.57+.53).g*2.18;
-float worn=1.-vColor.a,wet=clamp((vColor.b/vColor.r-1.)*1.02,0.,1.);
+// A little blue and as much red as green is the grey of a road in the shade, more blue is water.
+float cool=smoothstep(1.03,1.09,vColor.b/vColor.g)*(1.-smoothstep(1.1,1.2,vColor.g/vColor.r));
+float worn=1.-vColor.a,wet=clamp((vColor.b/vColor.r-1.)*1.02,0.,1.)*(1.-cool);
 c*=mix(1.,clamp(stain,.6,1.2),.38)*mix(1.,clamp(spot,.75,1.1),.2);
 float soil=smoothstep(.5,.95,worn+.55*(1.-stain)+.4*(1.-spot))*smoothstep(0.,.12,worn);
 c=mix(c,texture2D(uLitter,p*1.7).rgb*vec3(1.25,.98,.8),soil*.82);
 // Blue only marks the water, the ground below it keeps the colour of dry concrete.
-c*=mix(vColor.rgb,vColor.ggg*vec3(1.12,1.,.82),smoothstep(.72,.92,vColor.b/vColor.r));
+c*=mix(vColor.rgb,vColor.ggg*vec3(1.12,1.,.82),smoothstep(.72,.92,vColor.b/vColor.r)*(1.-cool));
 float damp=smoothstep(.3,.75,wet+.9*(1.-stain)+.5*(1.-spot))*smoothstep(.05,.4,wet);
 vec3 look=normalize(vRay),r=reflect(look,normalize(vec3(.07*(spot-1.),1.,.07*(stain-1.))));
 float edge=1.-clamp(-look.y,0.,1.);

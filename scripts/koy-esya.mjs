@@ -2,7 +2,7 @@
 // and lamps. Their places stand in src/koy.ts, the cars in scripts/koy-arac.mjs.
 import { land } from '../src/cevre.ts'
 import { Shape, mix, paint } from './avlu-sekil.mjs'
-import { THINGS } from './vadi-esya.mjs'
+import { THINGS } from './inis-esya.mjs'
 import { AGED, HONEY, pot } from './koy-ev.mjs'
 import { DARK, IRON, LIT, WHITE, Yapi, clamp, dye, shade } from './koy-sekil.mjs'
 import { letters, table } from './koy-yapi.mjs'

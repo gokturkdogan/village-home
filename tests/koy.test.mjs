@@ -27,6 +27,7 @@ import {
   things,
   turned,
 } from '../src/koy.ts'
+import { OPEN as DESCENT } from '../src/inis.ts'
 import { OPEN as VALLEY } from '../src/vadi.ts'
 import { OPEN as SLOPE } from '../src/yamac.ts'
 import { ShaderLib, Mesh, MeshBasicMaterial, Object3D, Texture, Vector3 } from 'three'
@@ -37,7 +38,7 @@ import { Walk, room, stops, storey } from '../src/world.ts'
 import { open } from '../scripts/ev-glb.mjs'
 
 const NONE = -1e6,
-  OPEN = [...SLOPE, ...VALLEY]
+  OPEN = [...SLOPE, ...VALLEY, ...DESCENT]
 const buf = readFileSync('assets/walk.bin'),
   grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)),
   { nodes } = open(readFileSync('assets/Dag-Evi-2.glb')),
@@ -394,7 +395,7 @@ test('Çeşme, banklar, arabalar ve odunlar ne duvara ne birbirine girer', () =>
         const [u, v] = into(other.at, other.a, ...place)
         // The pieces of one long wall or rail meet at their ends, the tea house has two wings.
         if (
-          [name, other.name].every((n) => /duvar|bariyer/.test(n)) &&
+          [name, other.name].every((n) => /duvar|bariyer|korkulu/.test(n)) &&
           Math.abs(u) > other.half[0] - 60
         )
           continue

@@ -883,7 +883,7 @@ export function masts(shape) {
       near = (q) => onRoad(at[0] + 220 * Math.cos(q), at[1] + 220 * Math.sin(q)),
       a = ways.reduce((best, q) => (near(q) < near(best) ? q : best)),
       k = new Yapi(shape, { at, a: (a * 180) / Math.PI, z: land(...at), seed: n + 5 })
-    if (kind === 'ahşap')
+    if (kind === 'ahşap' || kind === 'eski')
       k.turn(
         'Renk',
         [0, 0, 0],
@@ -893,7 +893,7 @@ export function masts(shape) {
           [8, h],
           [0, h + 3],
         ],
-        paint(178, 168, 150),
+        kind === 'eski' ? paint(112, 98, 84) : paint(178, 168, 150),
         { around: 9 },
       )
     else if (kind === 'beton') {

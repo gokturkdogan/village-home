@@ -44,16 +44,32 @@ export function open(glb) {
         p[k + 1] = at[k + 2] * 100 + add[1]
         p[k + 2] = at[k + 1] * 100 + add[2]
       }
-      parts.set(json.materials[q.material].name, {
-        p,
-        t:
-          q.attributes.TEXCOORD_0 === undefined
-            ? new Float64Array((at.length / 3) * 2)
-            : read(q.attributes.TEXCOORD_0),
-        c: read(q.attributes.COLOR_0),
-        i: read(q.indices),
-        ...(up && { n: up.map((_, k) => up[k - (k % 3) + [0, 2, 1][k % 3]]) }),
-      })
+      const { name } = json.materials[q.material],
+        piece = {
+          p,
+          t:
+            q.attributes.TEXCOORD_0 === undefined
+              ? new Float64Array((at.length / 3) * 2)
+              : read(q.attributes.TEXCOORD_0),
+          c: read(q.attributes.COLOR_0),
+          i: read(q.indices),
+          ...(up && { n: up.map((_, k) => up[k - (k % 3) + [0, 2, 1][k % 3]]) }),
+        },
+        before = parts.get(name)
+      // save() writes a large surface in several pieces.
+      if (before) {
+        const from = before.p.length / 3
+        piece.i = Uint32Array.from(piece.i, (v) => v + from)
+        for (const k in piece) {
+          const all = new (k === 'i' ? Uint32Array : piece[k].constructor)(
+            before[k].length + piece[k].length,
+          )
+          all.set(before[k])
+          all.set(piece[k], before[k].length)
+          piece[k] = all
+        }
+      }
+      parts.set(name, piece)
     }
     // Things that stand in many places are drawn once: [x, y, z, turn, size, r, g, b] each.
     const many = node.extensions?.EXT_mesh_gpu_instancing?.attributes
@@ -133,37 +149,38 @@ export function save({ json: old, bin }, nodes) {
       const flat =
           !json.materials[id].pbrMetallicRoughness?.baseColorTexture &&
           !(part.n && part.t.some(Boolean)),
-        { p, t, c, i, n } = weld(flat ? { ...part, t: new Float32Array(part.t.length) } : part),
-        count = p.length / 3,
-        position = new Float32Array(p.length)
-      for (let k = 0; k < p.length; k += 3) {
-        position[k] = (p[k] - add3[0]) / 100
-        position[k + 1] = (p[k + 2] - add3[2]) / 100
-        position[k + 2] = (p[k + 1] - add3[1]) / 100
+        whole = weld(flat ? { ...part, t: new Float32Array(part.t.length) } : part)
+      for (const { p, t, c, i, n } of short(whole)) {
+        const position = new Float32Array(p.length)
+        for (let k = 0; k < p.length; k += 3) {
+          position[k] = (p[k] - add3[0]) / 100
+          position[k + 1] = (p[k + 2] - add3[2]) / 100
+          position[k + 2] = (p[k + 1] - add3[1]) / 100
+        }
+        const min = [Infinity, Infinity, Infinity],
+          max = [-Infinity, -Infinity, -Infinity]
+        for (let k = 0; k < position.length; k++) {
+          if (position[k] < min[k % 3]) min[k % 3] = position[k]
+          if (position[k] > max[k % 3]) max[k % 3] = position[k]
+        }
+        primitives.push({
+          attributes: {
+            POSITION: data(position, 'VEC3', 34962, { min, max }),
+            ...(!flat && { TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962) }),
+            COLOR_0: data(Uint8Array.from(c), 'VEC4', 34962, { normalized: true }),
+            ...(n && {
+              NORMAL: data(
+                Float32Array.from(n, (_, k) => n[k - (k % 3) + [0, 2, 1][k % 3]]),
+                'VEC3',
+                34962,
+              ),
+            }),
+          },
+          indices: data(Uint16Array.from(i), 'SCALAR', 34963),
+          material: id,
+          mode: 4,
+        })
       }
-      const min = [Infinity, Infinity, Infinity],
-        max = [-Infinity, -Infinity, -Infinity]
-      for (let k = 0; k < position.length; k++) {
-        if (position[k] < min[k % 3]) min[k % 3] = position[k]
-        if (position[k] > max[k % 3]) max[k % 3] = position[k]
-      }
-      primitives.push({
-        attributes: {
-          POSITION: data(position, 'VEC3', 34962, { min, max }),
-          ...(!flat && { TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962) }),
-          COLOR_0: data(Uint8Array.from(c), 'VEC4', 34962, { normalized: true }),
-          ...(n && {
-            NORMAL: data(
-              Float32Array.from(n, (_, k) => n[k - (k % 3) + [0, 2, 1][k % 3]]),
-              'VEC3',
-              34962,
-            ),
-          }),
-        },
-        indices: data(count > 65535 ? Uint32Array.from(i) : Uint16Array.from(i), 'SCALAR', 34963),
-        material: id,
-        mode: 4,
-      })
     }
     if (!primitives.length) continue
     json.meshes.push({ name, primitives })
@@ -227,6 +244,31 @@ export function save({ json: old, bin }, nodes) {
   mid.writeUInt32LE(total, 0)
   mid.write('BIN\0', 4)
   return Buffer.concat([head, text, mid, ...chunks])
+}
+
+// A number for a point takes two bytes as long as there are no more than 65535 of them, and four above.
+// A larger surface is written in several pieces.
+function short(part) {
+  if (part.p.length / 3 <= 65535) return [part]
+  const pieces = []
+  let now, known
+  for (let k = 0; k < part.i.length; k += 3) {
+    if (!now || now.p.length / 3 > 65532) {
+      pieces.push((now = { p: [], t: [], c: [], i: [], ...(part.n && { n: [] }) }))
+      known = new Map()
+    }
+    for (const v of part.i.slice(k, k + 3)) {
+      if (!known.has(v)) {
+        known.set(v, now.p.length / 3)
+        for (let q = 0; q < 3; q++) now.p.push(part.p[v * 3 + q])
+        now.t.push(part.t[v * 2], part.t[v * 2 + 1])
+        for (let q = 0; q < 4; q++) now.c.push(part.c[v * 4 + q])
+        if (now.n) for (let q = 0; q < 3; q++) now.n.push(part.n[v * 3 + q])
+      }
+      now.i.push(known.get(v))
+    }
+  }
+  return pieces
 }
 
 // Drops points that no triangle uses and joins equal ones. The points stand in a table by a number

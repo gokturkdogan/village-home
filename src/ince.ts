@@ -17,17 +17,18 @@ export const WIDER: { from: Point; to: Point; half: number }[] = [
 // Open concrete: before the graves at the fork, and the crossing of the four roads.
 export const OPEN: { half: number; line: Point[] }[] = [
   {
-    half: 320,
+    half: 230,
     line: [
-      [-30680, -44270],
-      [-30300, -44400],
+      [-32380, -44390],
+      [-31500, -44430],
+      [-30780, -44440],
     ],
   },
   {
-    half: 200,
+    half: 180,
     line: [
-      [-30640, -44420],
-      [-30620, -44640],
+      [-32170, -44480],
+      [-32100, -44760],
     ],
   },
   // The yard before the brick house in the tea.
@@ -62,7 +63,7 @@ export const PADS: Pad[] = [
   // The brick house on top of the tea hill.
   { at: [-23970, -40900], a: 212, half: [470, 640], level: -6745, bank: 0.66 },
   // The graves at the fork.
-  { at: [-30660, -44990], a: 8, half: [300, 170], level: -8692, bank: 0.9 },
+  { at: [-32360, -45070], a: 8, half: [300, 170], level: -8692, bank: 0.9 },
   // The garden with the palm, behind the block wall.
   { at: [-25386, -32882], a: 119, half: [420, 340], level: -5010, bank: 1.1 },
   // The yard of the white house, as deep as its lowest floor.
@@ -144,9 +145,6 @@ export const HOMES: Record<number, Own> = {
   67: { look: 'taş duvarlı ev', z: -4560 },
   // Seen over the bank at the top of the road: low walls of blocks under grey sheet metal.
   162: { look: 'briket ahır', roof: 'sac' },
-  // Two long roofs of grey sheet metal below the graves.
-  166: { look: '', roof: 'sac' },
-  167: { look: '', roof: 'sac' },
 }
 export const GONE = [84]
 
@@ -346,8 +344,8 @@ export const TREES: TreeSpot[] = [
   ['gürgen', -33500, -43330, 1300],
   ['gürgen', -34300, -42900, 1180],
   ['gürgen', -35200, -42600, 1260],
-  ['gürgen', -32100, -44850, 1050],
-  ['gürgen', -32800, -44640, 1180],
+  ['gürgen', -33300, -44720, 1050],
+  ['gürgen', -33150, -45050, 1180],
   ['gürgen', -33900, -44280, 1230],
   ['meyve', -33100, -43100, 480],
   // Two old trees with moss on their bark where the tea begins.
@@ -405,7 +403,7 @@ export const TREES: TreeSpot[] = [
 // Poles with one twisted cable. `lamp` turns it toward the road, 2 stands for a pair of them, `to` are
 // the poles it reaches. A 'pilon' carries the three wires of the high voltage.
 export type Mast = {
-  kind: 'ahşap' | 'kafes' | 'beton' | 'verici' | 'pilon'
+  kind: 'ahşap' | 'eski' | 'kafes' | 'beton' | 'verici' | 'pilon'
   at: Point
   h: number
   lamp: boolean | 2
@@ -467,13 +465,14 @@ const wall = (
 })
 export const PIECES: Piece[] = [
   // The fork: an old gate, its concrete pillar with firewood on top, three graves, the hut of blocks
-  // below a laurel with bean poles, and a low wall before the tea.
-  { name: 'bahçe kapısı', at: [-31150, -44690], a: 14, half: [85, 12] },
-  { name: 'kapı ayağı', at: [-30850, -44740], a: 14, half: [66, 56] },
-  { name: 'mezarlık', at: [-30640, -45010], a: 8, half: [250, 100] },
-  { name: 'kulübe', at: [-30060, -44600], a: 2, half: [100, 86] },
-  { name: 'taflan', at: [-29760, -44560], a: 0, half: [62, 62] },
-  wall([-29640, -44430], [-29330, -44120], { look: 'kuru taş', high: 45 }, 14),
+  // below a laurel with bean poles. Right of them the way down begins, see src/inis.ts, behind it a
+  // low wall stands before the tea.
+  { name: 'bahçe kapısı', at: [-32850, -44770], a: 14, half: [85, 12] },
+  { name: 'kapı ayağı', at: [-32550, -44820], a: 14, half: [66, 56] },
+  { name: 'mezarlık', at: [-32340, -45090], a: 8, half: [250, 100] },
+  { name: 'kulübe', at: [-31760, -44700], a: 2, half: [100, 86] },
+  { name: 'taflan', at: [-31460, -44680], a: 0, half: [62, 62] },
+  wall([-30060, -44500], [-29740, -44200], { look: 'kuru taş', high: 45 }, 14),
   { name: 'taflan', at: [-29080, -44110], a: 70, half: [34, 34] },
   // Along the road around the hill.
   { name: 'baraka', at: [-23120, -44880], a: 72, half: [135, 110] },

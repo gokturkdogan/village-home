@@ -14,8 +14,10 @@ import {
   poles,
   pruned,
   roads,
+  soil,
   things,
 } from '../src/koy.ts'
+import { LEAVES as SLOPE, ours as down } from '../src/inis.ts'
 import { LEAVES, MUD, WET as VALLEY } from '../src/vadi.ts'
 import { WET } from '../src/yamac.ts'
 import { far } from './aktas-uzak.mjs'
@@ -210,7 +212,7 @@ const closest = (lines, far) => (x, y) =>
       return Math.max(most, clamp(1.25 - d / half, 0, 1))
     }, 0),
   wet = closest([...WET, ...VALLEY], 4000),
-  fallen = closest(LEAVES, 9000),
+  fallen = closest([...LEAVES, ...SLOPE], 9000),
   mud = closest(MUD, 9000)
 // How bright a slope lies in the evening light, 1 on level ground.
 const sunny = (dx, dy) => clamp(1 + 0.42 * dx - 0.3 * dy, 0.62, 1.34)
@@ -235,7 +237,10 @@ function ground(edge) {
       // Moss at both edges. The last number brings earth, see src/koy-isik.ts.
       const edge = clamp((f[1] + 120) / 120, 0, 1),
         mine = ours(x, y)
-      c = mix(mine ? paint(224, 212, 192) : paint(196, 190, 180), paint(150, 142, 112), 0.35 * edge)
+      c = mine ? paint(224, 212, 192) : paint(196, 190, 180)
+      c = mix(c, paint(150, 142, 112), 0.35 * edge)
+      // The way down lies in the shade of the hill. This bluish grey is known in src/koy-isik.ts.
+      if (down(x, y)) c = mix(c, [104, 107, 121], clamp((-44500 - y) / 900, 0, 1) * (1 - 0.12 * edge))
       last = 255 * (1 - edge * (mine ? 1 : 0.7))
       c = c.map((v) => v * (1 + 0.05 * noise + 0.07 * patch(x * 3, y * 3)))
       c = mix(c, paint(122, 110, 98), 0.72 * mud(x, y))
@@ -258,6 +263,7 @@ function ground(edge) {
       c = c.map((v, n) => v * (1 + worn * [0.16, -0.02, -0.1][n]))
       c = mix(c, paint(158, 116, 82), 0.75 * fallen(x, y))
       if (pruned(x, y)) c = mix(c, paint(206, 150, 122), 0.8)
+      if (soil(x, y)) c = mix(c, paint(178, 104, 70), 0.72 + 0.2 * noise)
     }
     // Where something grows the last number tells src/bitki.ts how steep the ground is, 255 on the
     // level and 0 at 1.4.

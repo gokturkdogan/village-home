@@ -19,7 +19,7 @@ Aşağıdaki bağlantılar uygulamanın çalışması için gerekmeyen resmî ba
 | Çatıların yeri, ölçüsü ve rengi, orman, çay ve toprak alanları, tek ağaçlar, haritada olmayan yollar | Esri World Imagery uydu görüntüsü | Görüntünün kendisi projede yoktur, üstünden elle ve betikle çizildi |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), bu bölgede SRTM | Yaklaşık 30 m çözünürlük. Yamaçtaki küçük basamaklar görünmez |
 
-Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun ve dört yoldan vadiyi dolanıp son evlere giden yolun evleri, duvarları ve eşyaları ev sahibinin araba camından çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
+Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun ve mezarlıklı çataldan aşağı inen yolun evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
 
 ## Köyün fotoğrafları
 

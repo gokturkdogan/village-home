@@ -3,11 +3,13 @@
 // samples by the thousand while one walks, so the wood and the tea add little to the download.
 import { AREA, share } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
+import { PIECES as DESCENT } from '../src/inis.ts'
 import { garden, houses, loose, minaret, mosque, poles, tea, things, turned, wood } from '../src/koy.ts'
-import { PIECES } from '../src/vadi.ts'
+import { PIECES as AROUND } from '../src/vadi.ts'
 import { Shape, random } from './avlu-sekil.mjs'
 import { masts } from './ince-esya.mjs'
 import { HOMES } from './ince-evler.mjs'
+import { HOMES as DOWN } from './inis-evler.mjs'
 import { Bitki, hydrangeas, kinds, smallOnes, stones, teaBush } from './koy-agac.mjs'
 import { bina, cami, ek, indra, minare } from './koy-bina.mjs'
 import { above, foliage, map, photo, portraits } from './koy-doku.mjs'
@@ -20,7 +22,7 @@ import { HOMES as VALLEY } from './vadi-evler.mjs'
 import { HOMES as SLOPE } from './yamac-evler.mjs'
 import { cover } from './yamac-ortu.mjs'
 
-const DRAW = { ev: bina, ek, indra, cami, ...HOMES, ...SLOPE, ...VALLEY }
+const DRAW = { ev: bina, ek, indra, cami, ...HOMES, ...SLOPE, ...VALLEY, ...DOWN }
 // The far trees: three upright pictures through one axis, 1 m high.
 function screens({ wide, high }, n, count) {
   const s = new Bitki(),
@@ -170,13 +172,13 @@ export function village(glb, nodes) {
   )
   const yards = new Shape(),
     valley = new Shape(),
-    ours = new Set(PIECES.map(({ at }) => at)),
+    bend = new Shape(),
+    shapes = new Map([...AROUND.map(({ at }) => [at, valley]), ...DESCENT.map(({ at }) => [at, bend])]),
     wires = new Shape(),
     leaves = new Shape()
-  // What stands around the valley is a part of its own, so nobody draws it who does not see it.
-  things.forEach(
-    (thing, k) => loose(thing.name) || place(ours.has(thing.at) ? valley : yards, thing, k + 71),
-  )
+  // What stands around the valley and on the way down to it are parts of their own, so nobody draws
+  // them who does not see them.
+  things.forEach((thing, k) => loose(thing.name) || place(shapes.get(thing.at) ?? yards, thing, k + 71))
   stream(valley)
   lines(wires, poles)
   masts(wires)
@@ -184,6 +186,7 @@ export function village(glb, nodes) {
   nodes.push(
     { name: 'Aktaş | Eşyalar', parts: yards.parts },
     { name: 'Aktaş | Eşyalar vadi', parts: valley.parts },
+    { name: 'Aktaş | Eşyalar iniş', parts: bend.parts },
     { name: 'Aktaş | Direkler ve teller', parts: wires.parts },
     { name: 'Aktaş | Yamaç örtüsü', parts: leaves.parts },
   )
