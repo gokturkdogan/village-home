@@ -27,7 +27,7 @@
 
 Site telefona ve masaüstüne uygulama olarak kurulur. iPhone'da Safari'de Paylaş > Ana Ekrana Ekle, Android ve masaüstü Chrome'da adres çubuğundaki yükle düğmesi. HTTPS gerekir.
 
-- `dist/sw.js` sayfayı ve evi cihazda saklar, yaklaşık 42 MB. Derlemede her dosya değişikliğinde sürümü değişir. Yeni sürüm arkada iner, sonraki açılışta devreye girer.
+- `dist/sw.js` sayfayı ve evi cihazda saklar, yaklaşık 48 MB. Derlemede her dosya değişikliğinde sürümü değişir. Yeni sürüm arkada iner, sonraki açılışta devreye girer.
 - Açılış ekranındaki sürüm `package.json` içindeki `version` alanıdır. Yayından önce `npm version patch --no-git-tag-version` ile artır.
 - iOS açılış resmini uygulama eklendiği gün saklar. Evin dış görünüşü değişince `npm run simge` çalıştır ve sonucu depoya ekle. Eski kurulumlar yeni resmi, uygulama silinip yeniden eklenince alır.
 - Giriş isteyen Vercel önizlemesinde kurulum çalışmayabilir. Kurulumu herkese açık adreste dene.

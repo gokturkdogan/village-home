@@ -1,23 +1,22 @@
-// Sets up the village around the house: pictures, buildings, fences, fields, poles and all that grows.
-// The plan stands in src/koy.ts, the ground in src/cevre.ts. Trees, bushes and grass are drawn once
-// and repeated by the graphics card, so they add little to the download.
+// Sets up Aktaş köyü around the house: pictures, buildings, poles and signs, and one sample of all
+// that grows. The plan stands in src/koy.ts, the ground in src/cevre.ts. src/bitki.ts repeats the
+// samples by the thousand while one walks, so the wood and the tea add little to the download.
+import { AREA, share } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
-import { bushes as shrubs, fields, houses, poles, rails, things, trees } from '../src/koy.ts'
-import { Shape, mix } from './avlu-sekil.mjs'
-import { forest, wild } from './avlu-cevre.mjs'
-import { Bitki, bushes, kinds, tufts } from './koy-agac.mjs'
-import { asphalt, foliage, gravel, portraits } from './koy-doku.mjs'
-import { ahır, konak, kulübe, köşk, looks } from './koy-ev.mjs'
-import { crop, fence, lines, place } from './koy-esya.mjs'
+import { houses, loose, minaret, mosque, poles, tea, things, turned } from '../src/koy.ts'
+import { Shape, random } from './avlu-sekil.mjs'
+import { Bitki, hydrangeas, kinds, smallOnes, stones, teaBush } from './koy-agac.mjs'
+import { bina, cami, ek, indra, minare } from './koy-bina.mjs'
+import { above, foliage, map, photo, portraits } from './koy-doku.mjs'
+import { cars } from './koy-arac.mjs'
+import { lines, place, stores } from './koy-esya.mjs'
 import { Yapi } from './koy-sekil.mjs'
-import { cami, kahve, serender } from './koy-yapi.mjs'
 
-const BUILD = { konak, köşk, kulübe, ahır, cami, kahve, serender }
-// The far trees: three upright pictures through one axis.
-function screens(size, n, count) {
+const DRAW = { ev: bina, ek, indra, cami }
+// The far trees: three upright pictures through one axis, 1 m high.
+function screens({ wide, high }, n, count) {
   const s = new Bitki(),
-    part = s.part('Ağaç'),
-    { wide, high } = size
+    part = s.part('Ağaç')
   for (let k = 0; k < 3; k++) {
     const q = 0.3 + (k * Math.PI) / 3,
       [c, d] = [Math.cos(q) * wide, Math.sin(q) * wide],
@@ -31,7 +30,7 @@ function screens(size, n, count) {
           part,
           [i * c, i * d, j * high],
           [(n + 0.5 + i * 0.494) / count, 1 - 0.004 - j * 0.992],
-          j ? [255, 255, 255] : [150, 156, 160],
+          [255, 255, 255],
         ),
       )
     part.i.push(ids[0], ids[2], ids[1], ids[0], ids[3], ids[2])
@@ -39,15 +38,21 @@ function screens(size, n, count) {
   return s
 }
 
-export function village(glb, nodes, edge) {
+export function village(glb, nodes) {
   const { json } = glb,
     all = kinds(),
     leaf = foliage(),
-    // Those that also stand in the far forest.
-    far = [all.ladin[0], all.ladin[1], all.ceviz[0], all.gürgen[0]],
-    { png, sizes } = portraits(far, leaf)
-  const material = (name, source, sampler, extra = {}) => {
-    json.textures.push({ sampler, source })
+    trees = Object.entries(all).flatMap(([kind, shapes]) =>
+      shapes.map((shape, n) => [kind + ' ' + (n + 1), shape]),
+    ),
+    { png, sizes } = portraits(
+      trees.map(([, shape]) => shape),
+      leaf,
+    )
+  const material = (name, source, sampler, extra = {}, webp = false) => {
+    json.textures.push(
+      webp ? { sampler, extensions: { EXT_texture_webp: { source } } } : { sampler, source },
+    )
     json.materials.push({
       name,
       pbrMetallicRoughness: {
@@ -61,104 +66,140 @@ export function village(glb, nodes, edge) {
     })
   }
   const picture = (name, bytes, mimeType, sampler, extra) =>
-    material(name, json.images.push({ name, mimeType, bytes }) - 1, sampler, extra)
-  // The edges of the lawn picture do not meet. In the garden nobody sees it, on the wide meadow every
-  // second one is mirrored, so no lines run through the grass.
-  const lawn = json.materials.find(({ name }) => name === 'Çim').pbrMetallicRoughness.baseColorTexture
-      .index,
-    { sampler, source } = json.textures[lawn],
-    mirrored = json.samplers.push({ ...json.samplers[sampler], wrapS: 33648, wrapT: 33648 }) - 1
-  material('Çayır', source, mirrored)
-  picture('Asfalt', asphalt(), 'image/jpeg', 0)
-  picture('Çakıl', gravel(), 'image/jpeg', 0)
-  picture('Yaprak', leaf.png, 'image/png', 1, { alphaMode: 'MASK', alphaCutoff: 0.42 })
-  picture('Ağaç', png, 'image/png', 1, { alphaMode: 'MASK', alphaCutoff: 0.42 })
-
-  // Houses in four quarters, so only those in view are drawn.
-  const quarter = ([x, y]) => (x < 300 ? 0 : 1) + (y < 7600 ? 0 : 2),
-    homes = Array.from({ length: 4 }, () => new Shape()),
-    yards = Array.from({ length: 4 }, () => new Shape()),
-    wires = new Shape()
-  houses.forEach(({ name, type, at, a }, k) =>
-    BUILD[type](new Yapi(homes[quarter(at)], { at, a, z: land(...at), seed: k + 11 }), looks(name)),
+      material(
+        name,
+        json.images.push({ name, mimeType, bytes }) - 1,
+        sampler,
+        extra,
+        mimeType === 'image/webp',
+      ),
+    photograph = (name, file, extra) => picture(name, photo(file), 'image/webp', 0, extra),
+    plain = (name, extra = {}) =>
+      json.materials.push({
+        name,
+        pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 },
+        extensions: { KHR_materials_unlit: {} },
+        doubleSided: true,
+        ...extra,
+      })
+  photograph('Çayır', 'cayir')
+  photograph('Beton yol', 'beton')
+  photograph('Çakıl', 'cakil')
+  // Bushes shoulder to shoulder, the way src/bitki.ts sets them around the visitor.
+  const side = 760,
+    rand = random(5),
+    tea1 = [teaBush(12), teaBush(29)],
+    field = Array.from({ length: 64 }, (_, k) => [
+      tea1[k % 2],
+      ((k % 8) + 0.5 + 0.3 * (rand() - 0.5)) * (side / 8),
+      (Math.floor(k / 8) + 0.5 + 0.3 * (rand() - 0.5)) * (side / 8),
+      rand() * 6.3,
+      0.98 + 0.16 * rand(),
+    ])
+  picture('Çay', above(field, side, leaf, [22, 30, 14]), 'image/jpeg', 0)
+  photograph('Orman tabanı', 'orman')
+  // Which of them lies where: red the wood, green the tea, blue the bare earth, one dot per 2.5 m.
+  picture(
+    'Örtü',
+    map(AREA, 250, (x, y) => [
+      share(1, x, y),
+      Math.max(0, Math.min(1, 0.5 + tea(x, y))),
+      share(3, x, y),
+    ]),
+    'image/png',
+    1,
   )
-  rails.forEach((rail, k) => fence(yards[quarter(rail.from)], rail, k + 5))
-  fields.forEach((field, k) => crop(yards[quarter(field.at)], field, k + 41))
-  things.forEach((thing, k) => place(yards[quarter(thing.at)], thing, k + 71))
-  lines(wires, poles)
-  homes.forEach(({ parts }, k) => nodes.push({ name: 'Köy | Evler ' + (k + 1), parts }))
-  yards.forEach(({ parts }, k) => nodes.push({ name: 'Köy | Bahçeler ' + (k + 1), parts }))
-  nodes.push({ name: 'Köy | Direkler ve teller', parts: wires.parts })
+  picture('Yaprak', photo('yaprak'), 'image/webp', 1, { alphaMode: 'MASK', alphaCutoff: 0.42 })
+  picture('Ağaç', png, 'image/png', 1, { alphaMode: 'MASK', alphaCutoff: 0.42 })
+  plain('Uzak')
+  photograph('Kabuk', 'kabuk')
+  photograph('Köy sıvası', 'siva')
+  photograph('Köy kiremidi', 'kiremit')
+  photograph('Köy sacı', 'sac')
+  photograph('Köy taşı', 'tas')
+  photograph('Kuru taş', 'kuru-tas')
+  photograph('Köy tahtası', 'tahta')
+  photograph('Kir', 'kir')
+  photograph('Köy tuğlası', 'tugla')
+  // Rooms behind the windows. src/koy-isik.ts lets the sky shine in the panes and in the car paint.
+  picture('Köy camı', photo('pencere'), 'image/webp', 1)
+  plain('Köy boyası')
+  plain('Köy parçası')
 
-  // What grows. Tone runs from a cool dark green to a warm light one.
-  const tint = (tone, haze = 0) => {
-    const green = mix([206, 226, 214], [255, 246, 206], tone)
-    return mix(green, [150, 182, 208], haze)
-  }
-  const grow = (name, { parts }, copies) =>
-    copies.length && nodes.push({ name: 'Köy | ' + name, parts, copies })
-  const deep = forest(),
-    near = deep.filter((t) => t.far < 560),
-    wood = deep.filter((t) => t.far >= 560)
-  for (const [kind, shapes] of Object.entries(all))
-    shapes.forEach((shape, n) => {
-      const mine = trees.filter((t, k) => t.kind === kind && k % shapes.length === n),
-        copies = mine.map(({ at, h, turn, tone }) => [
-          ...at,
-          land(...at) - 4,
-          turn,
-          h / 1000,
-          ...tint(tone),
-        ])
-      // The first row of the forest is made of real trees too.
-      if (kind === 'ladin' || kind === 'gürgen')
-        near.forEach(({ at, h, turn, tone, pick }, k) => {
-          if ((pick < 0.68 ? 'ladin' : 'gürgen') === kind && k % shapes.length === n)
-            copies.push([...at, turn, h / 1000, ...tint(tone, 0.12)])
-        })
-      for (const [side, part] of [
-        ['sol', copies.filter((c) => c[0] < 300)],
-        ['sağ', copies.filter((c) => c[0] >= 300)],
-      ])
-        grow('Ağaç, ' + kind + ' ' + (n + 1) + ' ' + side, shape, part)
+  // Buildings by squares of 180 m, each square once with all parts and once in a few faces.
+  const squares = new Map()
+  houses.forEach((house, seed) => {
+    const id = Math.floor(house.at[0] / 18000) + ' ' + Math.floor(house.at[1] / 18000)
+    if (!squares.has(id)) squares.set(id, [new Shape(), new Shape()])
+    // The entrance lies level with the land before it.
+    const [hu, hv] = house.half,
+      [du, dv] = [
+        [-hu - 90, 0],
+        [hu + 90, 0],
+        [0, -hv - 90],
+        [0, hv + 90],
+      ][house.door],
+      low = Math.min(
+        ...[-1, 1].flatMap((a) =>
+          [-1, 1].map((b) => land(...turned(house.at, house.a, a * hu, b * hv))),
+        ),
+      ),
+      z = Math.min(land(...turned(house.at, house.a, du, dv)) + 15, low + 640),
+      ground = (u, v) => land(...turned(house.at, house.a, u, v)) - z
+    squares.get(id).forEach((shape, far) => {
+      const tools = (place) => Object.assign(new Yapi(shape, place), { far: !!far })
+      DRAW[house.type](tools({ at: house.at, a: house.a, z, seed: seed + 11 }), house, ground, !!far)
+      if (house === mosque) minare(tools({ ...minaret, z: land(...minaret.at) }), !!far)
     })
-  bushes().forEach((shape, n) =>
-    grow(
-      'Çalı ' + (n + 1),
-      shape,
-      shrubs
-        .filter((b) => b.kind === n)
-        .map(({ at, size, turn }) => [...at, land(...at) - 3, turn, size, 255, 255, 255]),
+  })
+  ;[...squares.values()].forEach(([near, far], k) =>
+    nodes.push(
+      { name: 'Aktaş | Evler ' + (k + 1), parts: near.parts },
+      { name: 'Aktaş | Evler ' + (k + 1) + ' uzaktan', parts: far.parts },
     ),
   )
-  const grass = wild(edge),
-    { ot, çiçek } = tufts()
-  for (const [side, of] of [
-    ['sol', (c) => c[0] < 300],
-    ['sağ', (c) => c[0] >= 300],
-  ]) {
-    grow('Otlar ' + side, ot, grass.ot.filter(of))
-    grow('Çiçekler ' + side, çiçek, grass.çiçek.filter(of))
-  }
-  // The far trees, in six sectors.
-  far.forEach((_, n) => {
-    const shape = screens(sizes[n], n, far.length),
-      own = wood.filter(({ pick }) => (pick < 0.34 ? 0 : pick < 0.68 ? 1 : pick < 0.86 ? 2 : 3) === n)
-    for (let k = 0; k < 6; k++)
-      grow(
-        'Orman ' + (n + 1) + ' ' + (k + 1),
-        shape,
-        own
-          .filter(
-            ({ at }) =>
-              Math.floor(((Math.atan2(at[1] - 3500, at[0]) / Math.PI + 1) / 2) * 5.9999) === k,
-          )
-          .map(({ at, h, turn, tone, far }) => [
-            ...at,
-            turn,
-            h / 1000,
-            ...tint(tone, Math.min(0.62, 0.14 + far / 9500)).map((v) => v * (0.8 + 0.2 * tone)),
-          ]),
-      )
-  })
+  const yards = new Shape(),
+    wires = new Shape()
+  things.forEach((thing, k) => loose(thing.name) || place(yards, thing, k + 71))
+  lines(wires, poles)
+  nodes.push(
+    { name: 'Aktaş | Eşyalar', parts: yards.parts },
+    { name: 'Aktaş | Direkler ve teller', parts: wires.parts },
+  )
+
+  // Cars, firewood and beehives stand once in the model as well.
+  for (const [name, { parts }] of Object.entries({ ...cars(), ...stores() }))
+    nodes.push({ name: 'Eşya | ' + name, parts })
+  // One sample of each plant and of each picture of the ground. The app takes them out of the scene.
+  trees.forEach(([name, shape], n) =>
+    nodes.push(
+      { name: 'Örnek | ' + name, parts: shape.parts },
+      { name: 'Örnek | ' + name + ' uzaktan', parts: screens(sizes[n], n, trees.length).parts },
+    ),
+  )
+  const [pink, blue] = hydrangeas()
+  for (const [name, { parts }] of Object.entries({
+    ...smallOnes(),
+    'çay 1': tea1[0],
+    'çay 2': tea1[1],
+    'uzak çay': teaBush(12, true),
+    'ortanca pembe': pink,
+    'ortanca mavi': blue,
+    ...stones(),
+  }))
+    nodes.push({ name: 'Örnek | ' + name, parts })
+  const ground = new Shape()
+  ;['Çay', 'Orman tabanı', 'Çakıl', 'Örtü', 'Kir'].forEach((name, k) =>
+    ground.face(
+      name,
+      [
+        [k, 0, -5000],
+        [k + 1, 0, -5000],
+        [k + 1, 1, -5000],
+      ],
+      () => [0, 0],
+      () => [255, 255, 255],
+    ),
+  )
+  nodes.push({ name: 'Örnek | zemin', parts: ground.parts })
 }

@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 98.744.976 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına köy ve çayır kurulur (`widen`). Özgün dokular ve malzemeler aynı baytlardır, köyünkiler arkalarına eklenir. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 101.792.132 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına Aktaş köyü kurulur (`widen`). Özgün dokular ve malzemeler aynı baytlardır, köyünkiler arkalarına eklenir. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-14089d1572e68658a92dab40671c78c024206af03508eed9057885328ce6b386
+250f21d32683a94a63918ee80cdbf2a1417bf07d37eb73ec270744fdd99310db
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -151,25 +151,37 @@ Eşyalar `scripts/avlu-esya.mjs`, lambalar `scripts/avlu-lamba.mjs`, sebzeler `s
 
 Kanatlar GLB içinde ayrı düğümdür: `kapi-bahce`, `kapi-arac-sol`, `kapi-arac-sag`. Başlangıç noktaları menteşedir. `src/gates.ts` onları döndürür, `Walk.stops` kanada çarpmayı denetler. Kapı ziyaretçiden uzağa açılır, yolunda duran biri varsa bekler. Konum ve boy iki dosyada da yazılıdır, `tests/map.test.mjs` eşleştiklerini denetler.
 
-## Köy ve çayır
+## Aktaş köyü
 
-Bahçe duvarının dışında yola bakan yanda köy, arkada boş çayır vardır. Köy tepeye doğru hafifçe yükselir, arkasını orman kapatır. Evin arkasında (Y −300'ün altında) köyden hiçbir şey durmaz, dağ manzarası açıktır. Ekrandaki adlar `Çayır` (Y < 0), `Köy` ve `Köy meydanı`dır. Köy evin katı sayılmadığından adının önüne `Bahçe` yazılmaz (`storey`, `src/world.ts`).
+Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede durur. Köyün yamaçları, yolları, çatıları ve ormanı gerçek yerlerinden alınmıştır, kaynakları [KAYNAKLAR.md](KAYNAKLAR.md) içindedir. Arazi 2,9 × 2,5 km'dir ve üstünde serbestçe yürünür, kenarına 60 m kala durulur. Köy evlerine girilmez.
+
+Çimin yüksekliği denizden 407,8 m'dir, plandaki Z −49 buna eşittir. Yaw 0 (arka bahçenin baktığı yön) pusulada 100°'dir. Arkada Kaçkarlar, solda Karadeniz, −X tarafında köyün merkezi vardır. Eve ve bahçeye dokunulmaz: `npm run model` evin 71 düğümünü köyden önceki hâliyle aynı üretir.
 
 | Dosya | İçerik |
 | --- | --- |
-| `src/koy.ts` | Köyün planı: yollar (`roads`), meydan (`SQUARE`), 31 yapı (`houses`), bahçe çitleri (`rails`), tarlalar, direkler, eşyalar (`things`), ağaçlar, çalılar, orman kenarındaki çit (`FENCE`) |
-| `src/cevre.ts` | Zeminin yüksekliği (`land`), üçgen ağ (`NET`), engeller (`blocks`), yürünen yer (`meadow`), boş alan (`space`) |
-| `scripts/avlu-cevre.mjs` | Zemin, yol yüzeyleri, orman çiti, kayalar, orman. Adı `Çevre \| ` ile başlayan düğümler |
-| `scripts/koy.mjs` | Yapıları, bahçeleri, ağaçları ve malzemeleri modele koyar. Adı `Köy \| ` ile başlayan düğümler |
+| `src/aktas-veri.ts` | Ölçülmüş veri: yükseklik (20 m aralıkla), arazi örtüsü (5 m), yollar, çatılar, tek ağaçlar, köy sınırı. Elle değiştirilmez |
+| `src/aktas.ts` | Bu veriyi açar: yamaç (`slope`), örtü (`share`), yollar (`ways`), çatılar (`roofs`), sınır (`border`) |
+| `src/koy.ts` | Yamaçta ne durduğu: yollar (`roads`), evimizin yolu (`DRIVE`), 193 yapı (`houses`), direkler, eşyalar (`things`), cami avlusu (`YARD`), ağaçlar (`stands`, `planted`), çay (`tea`), mevkiler (`quarter`) |
+| `src/cevre.ts` | Zeminin yüksekliği (`land`), üçgen ağ (`leaves`), engeller (`blocks`), yürünen yer (`meadow`), boş alan (`space`) |
+| `src/bitki.ts` | Modeldeki bitki örneklerini oyunda yerlerine çoğaltır |
+| `src/koy-esya.ts` | Araçları, odun yığınlarını ve kovanları modeldeki örneklerinden yamaca oturtur, arabaların rengini seçer |
+| `src/koy-isik.ts` | Camda ve araba boyasında gökyüzü, duvarda yağmur izi, kiremitte ve taşta yosun |
+| `scripts/avlu-cevre.mjs` | Zemin ve yol yüzeyleri. Adı `Aktaş \| Zemin ` ile başlayan düğümler |
+| `scripts/koy.mjs` | Yapılar, direkler, eşyalar (`Aktaş \| `), bitki örnekleri (`Örnek \| `), araç, odun ve kovan örnekleri (`Eşya \| `) |
+| `scripts/aktas-uzak.mjs` | Çevredeki tepeler (15 km'ye kadar) ve deniz. Yükseklikleri `scripts/aktas-uzak-veri.mjs` içindedir |
 
-- Model ve `Walk` aynı iki kaydı okur. Bir evi, yolu veya ağacı taşımak için `src/koy.ts` içindeki satırı değiştir, `npm run model` çalıştır. `tests/map.test.mjs` ve `tests/walk.test.mjs` yolda duran evi, içinden geçilen eşyayı, zeminin deliğini ve manzarayı kapatan ağacı bulur.
-- Yapılar `at` (cm), `a` (derece, 0 iken önü +Y'ye bakar) ve `outline` içindeki ölçülerle durur. Yollar ve evler yamacı düzler.
-- Zemin ağının gözü yürünen yerde 1,7 m'dir, ormanda büyür. Yol kenarında ve evlerin dibinde dörde bölünür. Yürüyüş ızgarasında olmayan yerde `Walk` yüksekliği `meadow(x, y)` ile bu ağdan alır, −2000 yine girilemeyen yerdir.
-- Duvarların çevresinde X −2100…2500, Y −2500…3000 düzdür (Z −49). Arkada zemin dağa doğru alçalır. Yanlar alçalırsa ev tepenin arkasında kalır, `tests/walk.test.mjs` bunu denetler.
-- Şehir yolu doğuda bariyerde, köyün çevresi orman kenarındaki çitte biter. Çitin arkasındaki orman yalnız görüntüdür. Köy evlerine girilmez.
-- Ağaç, çalı ve otlar bir kez çizilir, ekran kartı onları yerlerinde çoğaltır (`EXT_mesh_gpu_instancing`, `scripts/ev-glb.mjs` içinde `copies`). Uzak orman çizilmiş ağaç resimlerinden kurulur.
-- `Çayır`, `Asfalt`, `Çakıl`, `Yaprak` ve `Ağaç` malzemeleri köyle eklendi. Resimleri `scripts/koy-doku.mjs` üretir, `Çayır` evin çim resmini aynalayarak kullanır.
-- `src/scene.ts` içindeki `nearest` kameranın yakın sınırını evde ve bahçede 2,2 cm tutar, dışarıda çevredeki boşluğa göre 25 veya 50 cm'ye alır. Uzaktan bakınca üst üste duran yüzeyler böylece titremez. Evden 60 m uzaklaşınca evin içindeki eşyalar çizilmez (`FAR`).
+- Model ve `Walk` aynı kaydı okur. Bir yapıyı, eşyayı veya evimizin yolunu değiştirmek için `src/koy.ts` içindeki kaydı değiştir, `npm run model` çalıştır. `tests/koy.test.mjs` yolda duran evi, içinden geçilen eşyayı, zeminin deliğini, bahçeye taşan yamacı ve ulaşılamayan durağı bulur.
+- Yapıların yeri, yönü, büyüklüğü ve çatı rengi uydu görüntüsünden alındı. Cepheleri, pencereleri ve kat sayıları ölçülmedi, yörenin evlerine göre çizildi (`scripts/koy-bina.mjs`). Caminin yeri büyük olasılıkla doğrudur, İndra Village'ın yeri yaklaşıktır.
+- Zemin ağının en ince gözü 1,7 m'dir ve uzakta büyür. Yol kenarları tam yol çizgisinden kesilir. Yollar yamaca yerleşir, betonun eğimi 0,32'yi, toprağınki 0,36'yı aşmasın diye düzeltilir. Birkaç dar bağlantı daha diktir.
+- Duvarların çevresinde X −2100…2500, Y −2500…3000 düzdür (Z −49). Arka bahçeden dağ manzarası açık kalır, test bunu denetler.
+- Yürüyüş ızgarasında olmayan yerde `Walk` yüksekliği `meadow(x, y)` ile bu ağdan alır. Yamaç −2000'in çok altına indiği için `meadow` girilemeyen yerde −1.000.000 verir. Izgarada ve `Walk.ground` içinde girilemeyen yer −2000 kalır.
+- 95.000 orman ağacı ve çay ocakları dosyada tek tek yazılı değildir, `src/koy.ts` yerlerini hesaplar. 46 m'den yakın ağaç bütün yapraklarıyla, uzağı üç dik resimle çizilir. Çay 26 m içinde yapraklı, 80 m'ye kadar sade ocaklardır, ot ve çiçek 23 m içinde belirir, ötesinde zeminin resmi görünür.
+- Köyün evleri 150 m'den uzakta yalnız duvar ve çatıyla çizilir (`… uzaktan`), en çok dört malzemeyle. Araçlar 110 m'den uzakta birkaç yüzdür, 900 m'den sonra çizilmez.
+- `Çayır` ile başlayan 21 malzeme köyle eklendi. Fotoğrafları `assets/doku/` içindedir, kaynakları [KAYNAKLAR.md](KAYNAKLAR.md) içindedir. `Çay`, `Örtü` ve `Ağaç` resimlerini `scripts/koy-doku.mjs` modelin kendisinden çizer.
+- Köyün duvar ve çatılarında köşe renginin alfası temizliktir: 1 yeni, 0 yağmur ve yosun içinde. `Köy camı` alfası lambadır: 1 yanan oda. `Köy boyası` ve `Köy parçası` alfası parlaklıktır: 0 lastik, 0,5 boya, 1 krom. Bu ikisinde köşelerin yönü (NORMAL) de vardır, ışıkları oyunda hesaplanır.
+- Araç, odun yığını ve kovan modelde birer kez, planın başlangıcında durur. Yerleri `src/koy.ts` içindeki `things`, çarpışmaları oradaki `half` kutusudur.
+- `Dag-Evi-2.glb` 100 MiB'nin altında kalmalıdır, GitHub daha büyüğünü almaz. Test bunu denetler.
+- `src/scene.ts` her kareyi iki kez çizer: önce uzaktaki araziyi, sonra 60 m'den yakını (`depths`). Böylece hem sıva ile duvar ayrılır hem de 15 km ötedeki tepeler titremez. Ev hiçbir zaman ikiye bölünmez. `nearest` kameranın yakın sınırını evde, bahçede ve duvar diplerinde 2,2 cm, açıkta 25 cm tutar. Evden 60 m uzaklaşınca içindeki eşyalar (`FAR`), 180 m uzaklaşınca bahçenin küçük eşyaları (`FARTHER`) çizilmez.
 
 ## Arka bahçe, sauna, ateş çukuru ve kamelya
 

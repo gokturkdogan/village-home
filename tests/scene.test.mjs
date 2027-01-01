@@ -119,15 +119,32 @@ test('Derinlik önceliği yalnız altlık malzemelerde, görünüm değişmeden 
     assert(material.depthTest && material.depthWrite && !material.transparent)
   }
 })
-test('Kamera evde burnunun dibini, köyde uzaktaki evi çizer', () => {
-  // Indoors, in the garden, at the gate, by the fence, by a tree and on the road through the village.
+test('Kamera evde burnunun dibini, köyde uzaktaki evi çizer, evi ikiye bölmez', () => {
+  // Indoors, in the garden, at the gate, by a wall in the village and on the road.
   for (const [x, y, want] of [
     [560, 560, 0.022],
     [271, 1400, 0.022],
     [271, 1900, 0.022],
-    [8000, 13500, 0.25],
-    [-2380, 5450, 0.25],
-    [271, 7600, 0.5],
+    [-107600, -61500, 0.25],
+    [-28624, -11316, 0.25],
   ])
     assert.equal(scene.nearest(x, y), want, [x, y].join())
+  // Near and far land are drawn one after the other. The garden lies on one side of the cut.
+  for (let far = 0; far < 20000; far += 500)
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [-0.7, 0.7],
+    ]) {
+      const [x, y] = [190 + dx * far, -60 + dy * far],
+        { ours, split } = scene.depths(x, y),
+        corners = [-1564, 1944].flatMap((a) =>
+          [-1842, 1720].map((b) => Math.hypot(a - x, b - y) / 100),
+        ),
+        away = Math.hypot(Math.max(-1564 - x, 0, x - 1944), Math.max(-1842 - y, 0, y - 1720))
+      assert(split >= 60 && split < 125, [x, y, split].join())
+      if (ours) assert(Math.max(...corners) < split - 4, [x, y].join())
+      else assert(away / 100 >= split, [x, y].join())
+    }
 })

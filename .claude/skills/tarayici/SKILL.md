@@ -7,7 +7,7 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 
 | Grup | Kapsam |
 | --- | --- |
-| `konum` | 23 seçim, vurgu, odak, listede olmayan bölge, başlangıca dönüş |
+| `konum` | 28 seçim, vurgu, odak, listede olmayan bölge, başlangıca dönüş |
 | `klavye` | Tab sırası, Enter, Esc, odak dönüşü |
 | `masaustu` | Fare kilidi, altı çıkış yolu, kilit reddi |
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |

@@ -1,7 +1,7 @@
 // All that grows around Aktaş köyü. The model holds one sample of each plant, src/koy.ts says where
 // they stand. Trees far away are three upright pictures, those near the visitor are the samples
-// themselves. Tea bushes, grass and flowers appear only around the feet, farther away the picture on
-// the ground shows them.
+// themselves. Grass, ferns, flowers and stones appear only around the feet. Tea bushes near by have
+// all their leaves, up to 80 m away they are plain bodies, beyond that the ground shows a picture.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -28,6 +28,7 @@ import {
   GROVE,
   chance,
   fromHouses,
+  fromThings,
   housesNear,
   into,
   onRoad,
@@ -39,14 +40,15 @@ import {
 
 // Trees nearer than this stand there with all their leaves, metres.
 const NEAR = 46,
-  // Tea, and grass with its flowers.
-  FIELD = 27,
-  MEADOW = 20
+  // Tea with all its leaves, tea as plain bodies, and what grows on the meadow and in the wood.
+  FIELD = 26,
+  ROWS = 80,
+  MEADOW = 23
 // The crowns reach a little farther than those of the samples, so the wood closes.
 const SPREAD = 1.18
 const [EAST, SOUTH] = [470, 425]
-// The pictures of the small plants are paler than what grows here.
-const GREEN: Record<string, number[]> = { çay: [0.8, 0.86, 0.68], ot: [0.5, 0.78, 0.32] }
+// Where the low sun stands, in the axes of the scene.
+const GLOW = 'vec3(-.8,.2,.56)'
 const nameOf = (o: Object3D): string => o.userData.name ?? o.name
 const meshes = (o: Object3D) => {
   const all: Mesh[] = []
@@ -55,9 +57,9 @@ const meshes = (o: Object3D) => {
 }
 // No two trees have the same green. Written down as linear light.
 const tint = ({ tone, turn }: { tone: number; turn: number }) => {
-  const k = 0.74 + 0.36 * tone,
+  const k = 1.12 + 0.5 * tone,
     warm = 0.5 + 0.5 * Math.sin(turn * 7)
-  return [k * (0.9 + 0.22 * warm), k * (0.96 + 0.05 * warm), k * (0.98 - 0.2 * warm)] as const
+  return [k * (0.88 + 0.3 * warm), k * (0.97 + 0.06 * warm), k * (1.02 - 0.24 * warm)] as const
 }
 // Writes a place into a list of matrices: size, turn around the upright axis, position in metres.
 function seat(
@@ -136,19 +138,50 @@ vec3 shine=vColor.rgb/vec3(.806,.787,.723),
 // Tea stands in rows along the slope, a narrow path between them.
 float garden=smoothstep(.5,.58,lie.g+.012*small);
 float row=abs(fract(vPlace.y*.42+.06*small)-.5)*2.;
-vec3 leaves=twice(uTea,p*.21,.3)*(1.+.2*wave+.08*small)*vec3(.5,.56,.38);
+vec3 leaves=twice(uTea,p*.1316,.3)*(1.+.2*wave+.08*small)*vec3(1.16,1.16,1.1);
 leaves*=mix(1.,smoothstep(1.,.8,row)*.5+.5,smoothstep(.06,.25,steep)*(1.-smoothstep(120.,420.,way)));
 // Between the bushes around the feet the ground lies in their shade.
-leaves*=mix(.3,1.,smoothstep(14.,26.,way));
+leaves*=mix(.3,1.,smoothstep(40.,76.,way));
 c=mix(c,leaves*shine,garden);
-c=mix(c,twice(uEarth,p*.32,.3)*shine*vec3(.62,.5,.36),max(smoothstep(.45,.85,lie.b+.1*small),smoothstep(.72,1.,steep+.1*small)*.7));
+c=mix(c,twice(uEarth,p*.42,.3)*shine*vec3(.6,.47,.33),max(smoothstep(.45,.85,lie.b+.1*small),smoothstep(.72,1.,steep+.1*small)*.7));
 // Below the trees lie leaves and moss. From afar their gaps show only more leaves.
-vec3 shade=mix(twice(uWood,p*.24,.35)*vec3(.5,.64,.48),vec3(.022,.05,.014),smoothstep(30.,160.,way)*.8);
+vec3 shade=mix(twice(uWood,p*.36,.35)*vec3(.92,.95,.8),vec3(.022,.05,.014),smoothstep(30.,160.,way)*.8);
 c=mix(c,shade*shine,smoothstep(.34,.62,lie.r+.06*small));
 diffuseColor.rgb=c;`,
       )
       .replace('#include <color_fragment>', '')
   }
+}
+
+// Leaves are pictures with holes. In the smaller copies of a picture the holes eat the leaves, so they
+// get their strength back. Seen against the low sun the light shines through them.
+export function shine(shader: { vertexShader: string; fragmentShader: string }) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRay;')
+    .replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+vec4 stand=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+stand=instanceMatrix*stand;
+#endif
+vRay=(modelMatrix*stand).xyz-cameraPosition;`,
+    )
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRay;')
+    .replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+vec2 dots=vMapUv*2048.;
+diffuseColor.a*=1.+.3*max(0.,.5*log2(max(dot(dFdx(dots),dFdx(dots)),dot(dFdy(dots),dFdy(dots)))));
+// A card seen from its edge shows only smeared leaves, others stand in its place.
+#ifndef SOLID
+vec3 across=normalize(cross(dFdx(vRay),dFdy(vRay)));
+diffuseColor.a*=smoothstep(.1,.34,abs(dot(across,normalize(vRay))));
+#endif
+float through=max(0.,dot(normalize(vRay),normalize(${GLOW})));
+diffuseColor.rgb*=1.+vec3(.75,.66,.2)*through*through*through;`,
+    )
 }
 
 const vertexShader = `attribute vec4 seat;attribute vec3 look;attribute vec3 tint;
@@ -163,7 +196,7 @@ void main(){
  // A tree close by stands there as a whole, its picture folds away.
  p*=step(uNear,distance(seat.xz,uSwap.xz));
  vMapUv=vec2((look.z+.5+uv.x*.494)/uCount,.996-uv.y*.992);
- vColor=tint*1.25*mix(vec3(.3,.33,.35),vec3(1.),uv.y);
+ vColor=tint*2.*mix(vec3(.55,.58,.6),vec3(1.),smoothstep(0.,.5,uv.y));
  vec4 mvPosition=viewMatrix*vec4(p+seat.xyz,1.);
  gl_Position=projectionMatrix*mvPosition;
  #include <fog_vertex>
@@ -297,7 +330,7 @@ export function plants(root: Object3D) {
       seats.set([at.x, at.y, at.z, tree.turn], n * 4)
       looks.set([screens[kind].wide * size * SPREAD, screens[kind].high * size, kind], n * 3)
       tints.set(
-        tint(tree).map((v) => clamp((v / 1.25) * 255, 0, 255)),
+        tint(tree).map((v) => clamp((v / 2) * 255, 0, 255)),
         n * 3,
       )
       low.min(at)
@@ -321,22 +354,29 @@ export function plants(root: Object3D) {
   // What stands around the visitor.
   const near = new Group(),
     eye = { value: new Vector3() }
-  const copies = (mesh: Mesh, count: number, shrink = 0) => {
+  const copies = (mesh: Mesh, count: number, reach = 0, from = 0) => {
     let material = mesh.material as MeshBasicMaterial
-    if (shrink) {
+    if (reach) {
+      const leaf = material.onBeforeCompile
       material = material.clone()
+      Object.assign(material, { defines: { SOLID: '' } })
       // Small plants grow out of the ground while one walks toward them.
-      material.onBeforeCompile = (shader) => {
+      material.onBeforeCompile = (shader, renderer) => {
+        leaf(shader, renderer)
         shader.uniforms.uEye = eye
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nuniform vec3 uEye;')
           .replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
-transformed*=1.-smoothstep(${(shrink * 0.62).toFixed(1)},${shrink.toFixed(1)},distance(instanceMatrix[3].xz,uEye.xz));`,
+float off=distance(instanceMatrix[3].xz,uEye.xz);
+transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off))${
+              from ? `*smoothstep(${from.toFixed(1)},${(from + 4).toFixed(1)},off)` : ''
+            };`,
           )
       }
-      material.customProgramCacheKey = () => 'küçük' + shrink
+      material.customProgramCacheKey = () =>
+        ['küçük', from, reach, (mesh.material as Material).name].join()
     }
     const all = new InstancedMesh(own(mesh), material, count)
     all.instanceMatrix.setUsage(DynamicDrawUsage)
@@ -349,24 +389,75 @@ transformed*=1.-smoothstep(${(shrink * 0.62).toFixed(1)},${shrink.toFixed(1)},di
   }
   const MOST = 220,
     whole = kinds.map((name) => sample(name).map((m) => copies(m, MOST)))
-  const small = {
-    çay: { reach: FIELD, most: 4200, all: [] as InstancedMesh[] },
-    ot: { reach: MEADOW, most: 2600, all: [] as InstancedMesh[] },
-    çiçek: { reach: MEADOW, most: 500, all: [] as InstancedMesh[] },
-    'ortanca pembe': { reach: FIELD, most: 150, all: [] as InstancedMesh[] },
-    'ortanca mavi': { reach: FIELD, most: 150, all: [] as InstancedMesh[] },
-  }
-  for (const [name, set] of Object.entries(small))
-    set.all = sample(name).map((m) => copies(m, set.most, set.reach))
+  // `step` is how far one walks before the plants are set anew, plan centimetres.
+  type Set = { reach: number; from?: number; most: number; step?: number; all?: InstancedMesh[] }
+  const fields: Record<string, Set> = {
+      'çay 1': { reach: FIELD, most: 1500 },
+      'çay 2': { reach: FIELD, most: 1500 },
+      'uzak çay': { reach: ROWS, from: FIELD - 6, most: 16000, step: 600 },
+      'ortanca pembe': { reach: 34, most: 150 },
+      'ortanca mavi': { reach: 34, most: 150 },
+      'kaya 1': { reach: 48, most: 220, step: 300 },
+      'kaya 2': { reach: 48, most: 220, step: 300 },
+      kütük: { reach: 48, most: 80, step: 300 },
+    },
+    meadow: Record<string, Set> = {
+      ot: { reach: MEADOW, most: 6400 },
+      başak: { reach: MEADOW, most: 1200 },
+      çiçek: { reach: MEADOW, most: 700 },
+      yaban: { reach: MEADOW, most: 1200 },
+      eğrelti: { reach: MEADOW, most: 1100 },
+    }
+  for (const [name, set] of [...Object.entries(fields), ...Object.entries(meadow)])
+    set.all = sample(name).map((m) => copies(m, set.most, set.reach, set.from))
   // Small plants by squares of 8 m, worked out when somebody first comes by.
-  const PATCH = 800,
-    patches = new Map<string, Record<string, { seats: Float32Array; tints: Float32Array; n: number }>>()
-  const patch = (i: number, j: number) => {
-    const key = i + ' ' + j,
-      old = patches.get(key)
-    if (old) return old
-    const lists: Record<string, number[][]> = Object.fromEntries(Object.keys(small).map((n) => [n, []]))
-    // Bushes stand 1 m apart, tufts somewhat wider.
+  const PATCH = 800
+  type Row = [
+    x: number,
+    y: number,
+    z: number,
+    turn: number,
+    wide: number,
+    high: number,
+    light: number,
+    warm: number,
+  ]
+  type Grown = Record<string, { seats: Float32Array; tints: Float32Array; n: number }>
+  const patchwork = (
+    names: string[],
+    grow: (i: number, j: number, put: (name: string, row: Row) => void) => void,
+  ) => {
+    const known = new Map<string, Grown>()
+    return (i: number, j: number) => {
+      const key = i + ' ' + j,
+        old = known.get(key)
+      if (old) return old
+      const lists: Record<string, Row[]> = Object.fromEntries(names.map((n) => [n, []]))
+      grow(i, j, (name, row) => lists[name].push(row))
+      const made: Grown = Object.fromEntries(
+        names.map((name) => {
+          const list = lists[name],
+            seats = new Float32Array(list.length * 16),
+            tints = new Float32Array(list.length * 3)
+          list.forEach(([x, y, z, turn, wide, high, light, warm], n) => {
+            seat(seats, n, x, y, z, turn, wide, high)
+            tints.set([light * (0.88 + 0.3 * warm), light, light * (1.04 - 0.3 * warm)], n * 3)
+          })
+          return [name, { seats, tints, n: list.length }]
+        }),
+      )
+      if (known.size > 1400) known.clear()
+      known.set(key, made)
+      return made
+    }
+  }
+  // How the land falls at a place, and how bright it lies in the evening light, as the ground does.
+  const fall = (x: number, y: number, z: number) => {
+    const [dx, dy] = [(land(x + 60, y) - z) / 60, (land(x, y + 60) - z) / 60]
+    return [Math.hypot(dx, dy), clamp(1 + 0.42 * dx - 0.3 * dy, 0.62, 1.34)]
+  }
+  // Tea bushes 1 m apart, hydrangeas along the walls, boulders and fallen trunks in the wood.
+  const plot = patchwork(Object.keys(fields), (i, j, put) => {
     for (let a = 0; a < 8; a++)
       for (let b = 0; b < 8; b++) {
         const [p, q, s, t] = chance(i * 8 + a, j * 8 + b, 11),
@@ -374,81 +465,107 @@ transformed*=1.-smoothstep(${(shrink * 0.62).toFixed(1)},${shrink.toFixed(1)},di
           y = j * PATCH + (b + 0.5 + (q - 0.5) * 0.3) * 100,
           off = fromWalls(x, y)
         if (off < 40) continue
-        const leaf = tea(x, y)
-        if (leaf > 0) {
+        if (tea(x, y) > 0) {
           const z = land(x, y),
             path = Math.abs((((((z / 100) * 0.42) % 1) + 1) % 1) - 0.5) * 2
           // The narrow paths between the rows, the same as on the ground.
           if (path > 0.9) continue
-          const steep = Math.hypot(land(x + 60, y) - z, land(x, y + 60) - z) / 60
+          const [steep, sun] = fall(x, y, z)
           // No bush holds on to a bank beside the road.
           if (steep > 0.8) continue
-          const size = 1.16 + 0.2 * s
-          lists.çay.push([
+          const row: Row = [
             x,
             y,
-            z - 8 - 34 * steep,
+            z - 6 - 34 * steep,
             t * 6.3,
-            size,
-            0.64 + 0.2 * p + 0.22 * steep,
-            0.82 + 0.26 * q,
-          ])
+            1.04 + 0.16 * s,
+            0.92 + 0.2 * p + 0.22 * steep,
+            sun * (1.05 + 0.26 * q),
+            0.3 + 0.5 * s,
+          ]
+          put(p < 0.5 ? 'çay 1' : 'çay 2', row)
+          put('uzak çay', row)
           continue
         }
-        const wood = share(1, x, y),
-          road = onRoad(x, y, 400),
-          wall = fromHouses(x, y)
-        if (road < 25 || wall < 40) continue
+        const wall = fromHouses(x, y),
+          road = onRoad(x, y, 400)
+        if (wall < 40 || road < 60 || fromThings(x, y) < 60) continue
         // Hydrangeas grow along the walls of the houses.
-        if (wall < 120 && road > 90) {
-          if (s < 0.3 && !atDoor(x, y))
-            lists[p < 0.5 ? 'ortanca pembe' : 'ortanca mavi'].push([
+        if (wall < 120) {
+          if (road > 90 && s < 0.3 && !atDoor(x, y))
+            put(p < 0.5 ? 'ortanca pembe' : 'ortanca mavi', [
               x,
               y,
               land(x, y) - 6,
               t * 6.3,
-              0.75 + q * 0.4,
-              0.75 + q * 0.35,
-              0.95,
+              0.85 + q * 0.4,
+              0.85 + q * 0.35,
+              1.12,
+              0.4,
             ])
           continue
         }
-        // Short by the garden walls and the houses, high out on the slope.
-        const wild = clamp((off - 60) / 900, 0.15, 1),
-          size = (0.22 + 0.34 * s) * (0.5 + 0.5 * wild) * (wood > 0.5 ? 1.15 : 1)
-        if (t < 0.35 + 0.4 * wild)
-          lists.ot.push([
-            x,
-            y,
-            land(x, y) - 2,
-            t * 40,
-            size,
-            size * (0.8 + 0.5 * p),
-            wood > 0.5 ? 0.6 : 0.85 + 0.2 * q,
-          ])
-        else if (t > 0.94 && wood < 0.5) lists.çiçek.push([x, y, land(x, y) - 2, t * 90, size, size, 1])
+        if (s > 0.09) continue
+        const z = land(x, y),
+          [steep, sun] = fall(x, y, z),
+          wood = share(1, x, y) > 0.45
+        // Stones come to light in the wood and on steep banks.
+        if (wood || steep > 0.55) {
+          if (s < 0.013 && wood && steep < 0.6)
+            put('kütük', [x, y, z - 4, t * 6.3, 0.9 + 0.6 * p, 0.9 + 0.6 * q, sun * 1.1, 0.5])
+          else if (s < 0.05)
+            put(p < 0.5 ? 'kaya 1' : 'kaya 2', [
+              x,
+              y,
+              z - 6,
+              t * 6.3,
+              0.35 + 1.1 * q * q,
+              0.35 + 1.0 * q * q,
+              sun * 1.15,
+              0.5,
+            ])
+        } else if (s < 0.006 && off > 1500)
+          put('kaya 1', [x, y, z - 8, t * 6.3, 0.4 + 0.6 * q, 0.35 + 0.5 * q, sun * 1.2, 0.5])
       }
-    const made = Object.fromEntries(
-      Object.entries(lists).map(([name, list]) => {
-        const seats = new Float32Array(list.length * 16),
-          tints = new Float32Array(list.length * 3)
-        const green = GREEN[name] ?? [1, 1, 1]
-        list.forEach(([x, y, z, turn, wide, high, light], n) => {
-          seat(seats, n, x, y, z, turn, wide, high)
-          tints.set(
-            green.map((v) => v * light),
-            n * 3,
-          )
-        })
-        return [name, { seats, tints, n: list.length }]
-      }),
-    )
-    if (patches.size > 900) patches.clear()
-    patches.set(key, made)
-    return made
-  }
+  })
+  // Grass, herbs and ferns, half a metre apart.
+  const turf = patchwork(Object.keys(meadow), (i, j, put) => {
+    for (let a = 0; a < 16; a++)
+      for (let b = 0; b < 16; b++) {
+        const [p, q, s, t] = chance(i * 16 + a, j * 16 + b, 13),
+          x = i * PATCH + (a + p) * 50,
+          y = j * PATCH + (b + q) * 50,
+          off = fromWalls(x, y)
+        if (off < 40 || tea(x, y) > 0) continue
+        const road = onRoad(x, y, 400),
+          wall = fromHouses(x, y)
+        if (road < 14 || wall < 34 || fromThings(x, y) < 0) continue
+        const z = land(x, y),
+          [steep, sun] = fall(x, y, z),
+          wood = share(1, x, y) > 0.45,
+          // Short by the garden walls and the houses, high out on the slope.
+          wild = clamp((Math.min(off, wall * 1.6, road * 4 + 160) - 60) / 900, 0.12, 1),
+          put2 = (name: string, wide: number, high: number, light: number, warm: number) =>
+            // On a bank the lower edge of a tuft must not hang in the air.
+            put(name, [x, y, z - 2 - 26 * steep * wide, t * 40, wide, high, sun * light, warm]),
+          size = 0.6 + 0.8 * s
+        if (wood) {
+          if (t < 0.07) put2('eğrelti', 0.85 * size, 0.72 * size, 1.15, 0.35)
+          else if (t < 0.12) put2('yaban', 0.5 * size, 0.48 * size, 1.0, 0.3)
+          else if (t < 0.34) put2('ot', 0.42 * size, 0.34 * size, 0.92, 0.4)
+        } else if (t < 0.7)
+          put2('ot', (0.3 + 0.26 * wild) * size, (0.13 + 0.36 * wild) * size, 1.42, 0.45 + 0.4 * p)
+        else if (t < 0.7 + 0.09 * wild)
+          put2('başak', (0.4 + 0.3 * wild) * size, (0.4 + 0.4 * wild) * size, 1.4, 0.6)
+        else if (t < 0.82)
+          put2('çiçek', (0.3 + 0.2 * wild) * size, (0.24 + 0.24 * wild) * size, 1.5, 0.45)
+        else if (t < 0.845) put2('yaban', 0.42 * size, 0.38 * size, 1.25, 0.4)
+        else if (t < 0.855 && road < 500 && off > 900)
+          put2('eğrelti', 0.8 * size, 0.66 * size, 1.25, 0.4)
+      }
+  })
 
-  const last = { tree: [Infinity, 0], small: [Infinity, 0] },
+  const last = { tree: [Infinity, 0] },
     one = new Float32Array(16)
   const forest = (x: number, y: number) => {
     const counts = kinds.map(() => 0),
@@ -476,26 +593,39 @@ transformed*=1.-smoothstep(${(shrink * 0.62).toFixed(1)},${shrink.toFixed(1)},di
     )
     uniforms.uSwap.value.set((x - EAST) / 100, 0, (y - SOUTH) / 100)
   }
+  const sown = new Map<string, number[]>()
   const floor = (x: number, y: number) => {
-    for (const [name, { reach, most, all }] of Object.entries(small)) {
-      let n = 0
-      const wide = reach * 100 + 150
-      for (let i = Math.floor((x - wide) / PATCH); i <= Math.floor((x + wide) / PATCH); i++)
-        for (let j = Math.floor((y - wide) / PATCH); j <= Math.floor((y + wide) / PATCH); j++) {
-          if (Math.hypot((i + 0.5) * PATCH - x, (j + 0.5) * PATCH - y) > wide + PATCH * 0.71) continue
-          const { seats, tints, n: more } = patch(i, j)[name]
-          if (n + more > most) continue
-          for (const mesh of all) {
-            mesh.instanceMatrix.array.set(seats, n * 16)
-            mesh.instanceColor!.array.set(tints, n * 3)
+    for (const [sets, grown] of [
+      [fields, plot],
+      [meadow, turf],
+    ] as const)
+      for (const [name, { reach, most, step = 150, all }] of Object.entries(sets)) {
+        const old = sown.get(name)
+        if (old && Math.hypot(x - old[0], y - old[1]) <= step) continue
+        sown.set(name, [x, y])
+        let n = 0
+        const wide = reach * 100 + step
+        for (let i = Math.floor((x - wide) / PATCH); i <= Math.floor((x + wide) / PATCH); i++)
+          for (let j = Math.floor((y - wide) / PATCH); j <= Math.floor((y + wide) / PATCH); j++) {
+            if (Math.hypot((i + 0.5) * PATCH - x, (j + 0.5) * PATCH - y) > wide + PATCH * 0.71) continue
+            const { seats, tints, n: more } = grown(i, j)[name]
+            if (!more || n + more > most) continue
+            for (const mesh of all!) {
+              mesh.instanceMatrix.array.set(seats, n * 16)
+              mesh.instanceColor!.array.set(tints, n * 3)
+            }
+            n += more
           }
-          n += more
+        for (const mesh of all!) {
+          mesh.count = n
+          for (const list of [mesh.instanceMatrix, mesh.instanceColor!]) {
+            // Only what is in use travels to the graphics card.
+            list.clearUpdateRanges()
+            list.addUpdateRange(0, Math.max(1, n) * list.itemSize)
+            list.needsUpdate = true
+          }
         }
-      for (const mesh of all) {
-        mesh.count = n
-        mesh.instanceMatrix.needsUpdate = mesh.instanceColor!.needsUpdate = true
       }
-    }
   }
   const follow = (x: number, y: number) => {
     eye.value.set((x - EAST) / 100, 0, (y - SOUTH) / 100)
@@ -503,10 +633,7 @@ transformed*=1.-smoothstep(${(shrink * 0.62).toFixed(1)},${shrink.toFixed(1)},di
       last.tree = [x, y]
       forest(x, y)
     }
-    if (Math.hypot(x - last.small[0], y - last.small[1]) > 150) {
-      last.small = [x, y]
-      floor(x, y)
-    }
+    floor(x, y)
   }
   return { far, near, follow }
 }

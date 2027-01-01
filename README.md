@@ -1,13 +1,13 @@
 # Dağ Evi / Three.js
 
-Üç katlı evde serbest birinci şahıs gezinti için çalışan başlangıç kodu ve Claude Code geliştirme planı. Özgün GLB'den üretilen model yüklenir, yürüyüş zemini ayrı tutulur. Başlamak için [BASLA.md](BASLA.md) dosyasını oku.
+Rize Pazar'ın Aktaş köyünde bir tepede duran üç katlı evde ve köyün yollarında serbest birinci şahıs gezinti için çalışan başlangıç kodu ve Claude Code geliştirme planı. Özgün GLB'den üretilen model yüklenir, yürüyüş zemini ayrı tutulur. Başlamak için [BASLA.md](BASLA.md) dosyasını oku.
 
 | Konu | Seçim |
 | --- | --- |
 | Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
 | Görüntü | Three.js r180, WebGL 2, GLTFLoader |
 | Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | `Dag-Evi-2.glb`, 71 düğüm, 2.613.902 üçgen, 23 malzeme, 21 gömülü JPEG ve ayrı dağ ufku |
+| Sahne | `Dag-Evi-2.glb`, 240 düğüm, 3.614.557 üçgen, 44 malzeme, 39 gömülü resim ve ayrı dağ ufku |
 | Uygulama verisi | Oturum belleği. Veritabanı, kullanıcı girişi ve API yok |
 | Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
 

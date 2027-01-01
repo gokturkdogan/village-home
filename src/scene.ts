@@ -1,5 +1,8 @@
 import {
   BackSide,
+  Box3,
+  FogExp2,
+  Group,
   Material,
   Mesh,
   Object3D,
@@ -16,7 +19,10 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Gunzip } from 'fflate'
 import lock from '../world.lock.json'
-import { fromWalls, space } from './cevre.ts'
+import { plants, shine } from './bitki.ts'
+import { WALLS, fromWalls, space } from './cevre.ts'
+import { goods } from './koy-esya.ts'
+import { SKY, gleam } from './koy-isik.ts'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
@@ -121,15 +127,21 @@ export function settle(root: Object3D) {
 export const leafy = ['Yaprak', 'Ağaç']
 function soften(root: Object3D) {
   root.traverse((o) => {
-    if (o instanceof Mesh && leafy.includes((o.material as Material).name))
-      (o.material as Material).alphaToCoverage = true
+    if (!(o instanceof Mesh) || !leafy.includes((o.material as Material).name)) return
+    const material = o.material as Material
+    material.alphaToCoverage = true
+    if (material.name === 'Yaprak') material.onBeforeCompile = shine
   })
 }
-// What stands inside our house and in its garden sheds. From the far end of the village it is too
-// small to see through the windows, so it is not drawn from there.
-export const FAR = 6000
+// What stands inside our house and in its garden sheds. From 60 m away it is too small to see
+// through the windows, so it is not drawn from there. From 180 m, out in the village, the small
+// things in the garden go too.
+export const FAR = 6000,
+  FARTHER = 18000
 export const indoors =
   /^(Mutfak ve|Salon$|Giriş holü|Üst kat \| Koridor|Ortak banyo|Ebeveyn (odası$|giyinme|banyosu)|Çocuk odası|Çatı \| (Sahanlık|Yazılım|Sinema)|(Sauna|Sıcak havuz|Ateş çukuru|Çardak) eşyaları)/
+export const little =
+  /^(Garaj düzeni|BMW|Bahçe eşyaları|Bahçe odunları|Mısır|Salatalık|Sıcak havuz$|Ateş çukuru$|Odun kırma|Duvar lambaları|Çatı \| Taşıyıcılar|Üst kat \| Bölmeler|Giriş katı \| Bölmeler|kapi-(wc|garaj|vestiyer|cocuk|ebeveyn|giyinme|ebeveyn-banyo|ortak-banyo|calisma|sinema|dolap|camasir|kurutma|sicak-oda))/
 // The shutter winds up in the box over the garage door. What rises past the lower edge of the
 // box, 2.06 m above the ground floor, is not drawn.
 function roll(root: Object3D) {
@@ -141,10 +153,21 @@ function roll(root: Object3D) {
 }
 
 // How near the camera starts to draw, in metres. Indoors one stands with the nose at a wall. Out on
-// the meadow nothing is that near. A later start there leaves enough depth to keep the finish of the
-// house, 2 cm thick, in front of its walls when it is seen from 70 m away.
+// the slope nothing is that near.
 export const nearest = (x: number, y: number) =>
-  fromWalls(x, y) < 300 ? 0.022 : space(x, y) < 300 ? 0.25 : 0.5
+  fromWalls(x, y) < 300 || space(x, y) < 100 ? 0.022 : 0.25
+// One picture cannot tell a coat of plaster from the wall behind it and also show hills 15 km away.
+// So the land is drawn first, and then once more all that stands nearer than this. Our house is never
+// cut in two: it belongs to the near picture until one stands 60 m from the garden.
+const SPLIT = 60
+export function depths(x: number, y: number) {
+  const off = fromWalls(x, y) / 100,
+    [w, h] = [WALLS.x, WALLS.y].map(([a, b], k) => Math.max([x, y][k] - a, b - [x, y][k]) / 100)
+  return { ours: off < SPLIT, split: off < SPLIT ? Math.max(SPLIT, Math.hypot(w, h) + 6) : SPLIT }
+}
+// The village seen from here: beyond this many metres a square of houses shows only walls and roofs.
+const CLEAR = 150
+const TRIANGLES = 3614557
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
@@ -172,12 +195,74 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     if (o instanceof Mesh)
       triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3
   })
-  if (triangles !== 3134842) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  if (triangles !== TRIANGLES) throw new Error('Beklenen ev modeli doğrulanamadı.')
   // The GLB animation is retained but the player owns a separate free camera.
   settle(house.scene)
   soften(house.scene)
+  gleam(house.scene, sky, Math.min(4, renderer.capabilities.getMaxAnisotropy()))
   scene.add(house.scene)
-  const inner = house.scene.children.filter((o) => indoors.test(o.userData.name ?? o.name))
+  const inner = house.scene.children.filter((o) => indoors.test(o.userData.name ?? o.name)),
+    small = house.scene.children.filter((o) => little.test(o.userData.name ?? o.name))
+  // The land and the village leave the house, each is drawn on its own.
+  const land = new Group(),
+    green = plants(house.scene)
+  for (const o of house.scene.children.filter((o) => /^Aktaş \| /.test(o.userData.name ?? o.name)))
+    land.add(o)
+  const yards = goods(house.scene)
+  land.add(green.far, yards.all)
+  scene.add(land, green.near)
+  const quarters = land.children.flatMap((plain) => {
+    const name: string = plain.userData.name ?? ''
+    if (!name.endsWith(' uzaktan')) return []
+    const whole = land.children.find((o) => o.userData.name === name.slice(0, -8))!
+    return [{ plain, whole, box: new Box3().setFromObject(plain) }]
+  })
+  // The evening haze. Our house is too near for it.
+  scene.fog = new FogExp2(0x8a9cc8, 0.00016)
+  land.traverse((o) => {
+    if (!(o instanceof Mesh) || (o.material as Material).name !== 'Uzak') return
+    ;(o.material as Material).onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+        .replace('#include <project_vertex>', 'vPlace=transformed;\n#include <project_vertex>')
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying vec3 vPlace;
+float grain(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
+// Round lit tops with dark gaps between them, from 0 to 1.
+float tree(vec2 q){
+ vec2 c=floor(q),f=q-c;float near=9.;
+ for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){
+  vec2 n=vec2(i,j),d=n+vec2(grain(c+n),grain(c+n+41.))-f;
+  near=min(near,dot(d,d));
+ }
+ return 1.-clamp(near*1.5,0.,1.);
+}`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+ // Woods and clearings, too small for the points of the net.
+ vec2 p=vPlace.xz;
+ float wood=sin(p.x*.011+2.1*sin(p.y*.0083))*sin(p.y*.0127+1.7*sin(p.x*.0071))+.6*sin(p.x*.041+2.*sin(p.y*.033))*sin(p.y*.037+1.6*sin(p.x*.029));
+ float open=smoothstep(.1,.75,wood);
+ // Crowns of trees 9 m and 24 m wide, as long as a dot of the screen is smaller than they are.
+ float dot1=length(fwidth(p)),
+  crowns=(tree(p*.11)-.5)*(1.-smoothstep(2.,9.,dot1))+.8*(tree(p*.041+7.)-.5)*(1.-smoothstep(6.,24.,dot1));
+ diffuseColor.rgb*=mix(vec3(.62,.66,.6)*(1.+1.5*crowns),vec3(1.25,1.3,1.)*(1.+.35*crowns),open);`,
+        )
+        .replace(
+          '#include <fog_fragment>',
+          `vec3 way=normalize(vPlace-cameraPosition);
+ // Blue like the foot of the range on the photo, paler above the sea.
+ float a=atan(way.x,-way.z);
+ vec3 air=mix(vec3(.34,.5,.77),vec3(.68,.68,.87),smoothstep(.42,.86,-a)*(1.-smoothstep(2.3,2.7,-a)));
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,air,1.-exp(-pow(vFogDepth/8500.,1.3)));`,
+        )
+    }
+  })
   const leaves = gates.all.flatMap((gate) =>
     gate.nodes.map((node, i) => {
       const mesh = house.scene.getObjectByName(node)
@@ -187,28 +272,18 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     }),
   )
   renderer.localClippingEnabled = true
+  renderer.autoClear = renderer.info.autoReset = false
   const horizon = new Mesh(
-    new SphereGeometry(72, 48, 24),
+    new SphereGeometry(50000, 48, 24),
     new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
       uniforms: { uSky: { value: sky } },
       vertexShader: `varying vec3 direction;
    void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-      fragmentShader: `uniform sampler2D uSky;varying vec3 direction;
-   void main(){
-    vec3 d=normalize(direction);
-    float u=1.-abs(fract((atan(d.x,-d.z)*.63661977+.5)*.5)*2.-1.);
-    float y=.63-d.y*1.47;
-    // A leaf hangs into the left edge of the photo. Start right beside it up there.
-    float leaf=.027*(1.-smoothstep(.2,.32,y));
-    u=leaf+u*(1.-leaf);
-    // Below the photo, mirror it instead of smearing its last row of pixels.
-    vec3 c=texture2D(uSky,vec2(u,1.-clamp(y>1.?2.-y:y,0.,1.))).rgb;
-    c=mix(c,vec3(.49,.68,.93),clamp(-y,0.,1.));
-    c=mix(c,vec3(.22,.34,.19),clamp((y-1.)*2.,0.,1.));
-    gl_FragColor=vec4(c,1.);
-   }`,
+      fragmentShader: `${SKY}
+   varying vec3 direction;
+   void main(){gl_FragColor=vec4(sky(normalize(direction)),1.);}`,
     }),
   )
   horizon.renderOrder = -1000
@@ -227,15 +302,30 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
     for (const turn of leaves) turn()
     camera.position.set((walker.x - 470) / 100, walker.eye / 100, (walker.y - 425) / 100)
     camera.rotation.set(walker.pitch, -walker.yaw, 0, 'YXZ')
-    const near = nearest(walker.x, walker.y)
-    if (near !== camera.near) {
-      camera.near = near
-      camera.updateProjectionMatrix()
-    }
-    const seen = fromWalls(walker.x, walker.y) < FAR
-    for (const o of inner) o.visible = seen
+    const near = nearest(walker.x, walker.y),
+      { ours, split } = depths(walker.x, walker.y),
+      off = fromWalls(walker.x, walker.y),
+      show = (from: number, to: number, close: boolean) => {
+        camera.near = from
+        camera.far = to
+        camera.updateProjectionMatrix()
+        house.scene.visible = ours === close
+        green.near.visible = close
+        horizon.visible = !close
+        renderer.render(scene, camera)
+      }
+    for (const o of inner) o.visible = off < FAR
+    for (const o of small) o.visible = off < FARTHER
+    for (const { plain, whole, box } of quarters)
+      whole.visible = !(plain.visible = box.distanceToPoint(camera.position) > CLEAR)
+    green.follow(walker.x, walker.y)
+    yards.follow(camera.position)
     horizon.position.copy(camera.position)
-    renderer.render(scene, camera)
+    renderer.info.reset()
+    renderer.clear()
+    show(split - 0.4, 90000, false)
+    renderer.clearDepth()
+    show(near, split, true)
   }
   resize()
   progress(95)

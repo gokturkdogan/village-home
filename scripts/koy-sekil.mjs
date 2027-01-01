@@ -1,16 +1,56 @@
 // Drawing tools for the houses of the village. A building is drawn in its own frame, in centimetres
 // from the middle of its floor: u to the side, v to the front, w up from the ground. The frame is
 // turned and set down on its place, and the light is computed for the way a face looks afterwards.
-import { GROUND, SCALE, cross, daylight, paint, random, unit } from './avlu-sekil.mjs'
+import { SCALE, cross, paint, random, unit } from './avlu-sekil.mjs'
+import { CELLS, FIELD } from './koy-doku.mjs'
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 export const plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const shade = (tint, k) => tint.map((v) => v * k)
-const SIZES = { ...SCALE, Kiremit: 1 / 150, Asfalt: 1 / 260, Çakıl: 1 / 240, Taş: 0.004 }
+// How often a picture repeats, per centimetre, measured on the things it shows.
+const SIZES = {
+  ...SCALE,
+  'Köy sıvası': 1 / 300,
+  'Köy kiremidi': 1 / 230,
+  'Köy sacı': 1 / 110,
+  'Köy taşı': 1 / 260,
+  'Köy tuğlası': 1 / 130,
+  'Kuru taş': 1 / 200,
+  'Köy tahtası': 1 / 190,
+}
+// The mean of each picture as linear light: a surface gets the wanted colour with its picture on it.
+const MEAN = {
+  'Köy sıvası': [0.859, 0.862, 0.843],
+  'Köy kiremidi': [0.462, 0.424, 0.391],
+  'Köy sacı': [0.593, 0.593, 0.593],
+  'Köy taşı': [0.371, 0.341, 0.292],
+  'Köy tuğlası': [0.49, 0.32, 0.25],
+  'Kuru taş': [0.286, 0.276, 0.224],
+  'Köy tahtası': [0.453, 0.391, 0.321],
+  'Beton yol': [0.546, 0.529, 0.48],
+}
+export const dye = (material, tint) => {
+  const c = tint.map((v, k) => v / MEAN[material][k])
+  // What is brighter than white gets darker as a whole and keeps its hue.
+  return shade(c, Math.min(1, 255 / Math.max(...c)))
+}
+const undye = (material, tint) => tint.map((v, k) => v * MEAN[material][k]),
+  ROUGH = ['Köy taşı', 'Köy tuğlası', 'Kuru taş', 'Köy tahtası', 'Köy sacı', 'Beton yol']
+// Light of the evening. The sun stands low in the west and warms the walls that face it, all others
+// get only the blue of the sky. `z` is the height above the ground: it is darker right above it.
+const SUN = unit([-0.8, 0.56, 0.24])
+export function evening(n, z, fade = 70, even = false) {
+  // With `even` all sides get the same share of the sun.
+  const sun = even ? 0.24 : Math.max(0, dot(n, SUN)),
+    sky = 0.74 + 0.22 * n[2] - (n[2] < -0.3 ? 0.36 : 0) + 0.05 * n[1],
+    low = 0.56 + 0.44 * clamp(z / fade, 0, 1) ** 0.7,
+    k = low + (1 - low) * Math.max(0, n[2])
+  return [(sky * 0.93 + sun * 0.4) * k, (sky * 0.97 + sun * 0.27) * k, (sky * 1.07 + sun * 0.09) * k]
+}
 // Soft stains on walls and roofs, from −1 to 1, the same for equal points.
-export const stain = ([x, y, z]) =>
+const stain = ([x, y, z]) =>
   0.5 * Math.sin(x / 83 + 1.7 * Math.sin(z / 61 + y / 140)) +
   0.3 * Math.sin(y / 71 + 2.1 * Math.sin(x / 97)) +
   0.2 * Math.sin((x + y + 2 * z) / 37)
@@ -21,10 +61,15 @@ export const GLASS = [paint(150, 172, 206), paint(58, 70, 88)],
   DARK = paint(52, 40, 32),
   IRON = paint(44, 46, 50)
 
+// The first eight fields of assets/doku/pencere.webp are rooms with curtains, then come these.
+export const ROOMS = { araç: 8, 'araç ön': 9, ahır: 10, kapı: 11 }
+
 export class Yapi {
   constructor(shape, { at, a = 0, z, seed = 1 }) {
     const q = (a * Math.PI) / 180
     Object.assign(this, { shape, at, z, cos: Math.cos(q), sin: Math.sin(q), rand: random(seed) })
+    // No two houses show the same piece of a picture.
+    this.shift = ((seed * 7) % 17) / 17
   }
   world([u, v, w]) {
     return [
@@ -36,31 +81,52 @@ export class Yapi {
   way([u, v, w]) {
     return [u * this.cos - v * this.sin, u * this.sin + v * this.cos, w]
   }
-  point(part, at, uv, tint) {
+  // `clean` is 1 where a surface is as new and 0 where rain and moss had their way with it,
+  // src/koy-isik.ts reads it from the alpha of the colour.
+  point(part, at, uv, tint, clean = 1) {
     part.p.push(...this.world(at))
     part.t.push(...uv)
-    part.c.push(...tint.map((v) => clamp(Math.round(v), 0, 255)), 255)
+    part.c.push(...[...tint, clean * 255].map((v) => clamp(Math.round(v), 0, 255)))
     return part.p.length / 3 - 1
   }
-  // A flat face. `out` hints where it looks, `grain` is the way of its picture. `dim` darkens it, a
-  // number or a function of the point. What glows needs no daylight.
-  face(material, points, tint, { out, grain, size, dim = 1, fade = 70, glow = false } = {}) {
+  // A flat face. `out` hints where it looks, `grain` is the way of its picture. `dim` darkens it and
+  // `dirt` lets it age, numbers or functions of the point. What glows needs no daylight.
+  face(material, points, tint, { out, grain, size, dim = 1, dirt = 0, fade = 70, glow = false } = {}) {
+    // From afar all walls are plaster of another colour, so a whole quarter needs only few calls.
+    if (this.far && ROUGH.includes(material))
+      return this.face('Köy sıvası', points, dye('Köy sıvası', undye(material, tint)), {
+        out,
+        grain,
+        dim,
+        dirt,
+        fade,
+      })
     let n = [0, 0, 0]
     for (let k = 2; k < points.length; k++)
       n = plus(n, cross(sub(points[k - 1], points[0]), sub(points[k], points[0])))
     n = unit(n)
     if (out && dot(n, out) < 0) n = shade(n, -1)
     const long = grain ?? (Math.abs(n[2]) > 0.9 ? [1, 0, 0] : unit(cross([0, 0, 1], n))),
-      u = unit(plus(long, n, -dot(long, n))),
+      flat = unit(plus(long, n, -dot(long, n))),
+      // Pictures run downward, so tiles overlap and stones lie the right way up.
+      turn = cross(n, flat)[2] > 1e-6 ? -1 : 1,
+      u = shade(flat, turn),
       v = cross(n, u),
       s = size ?? SIZES[material] ?? 0.005,
       to = this.way(n),
       part = this.shape.part(material),
+      of = (value, p) => (typeof value === 'function' ? value(p) : value),
       ids = points.map((p) => {
-        const k =
-            (glow ? 1 : daylight(to, GROUND + p[2], fade)) * (typeof dim === 'function' ? dim(p) : dim),
-          t = typeof tint === 'function' ? tint(p) : tint
-        return this.point(part, p, [dot(p, u) * s, dot(p, v) * s], shade(t, k))
+        const light = glow ? [1, 1, 1] : evening(to, p[2], fade, this.even),
+          k = of(dim, p),
+          t = of(tint, p)
+        return this.point(
+          part,
+          p,
+          [dot(p, u) * s + this.shift, dot(p, v) * s + this.shift],
+          t.map((c, i) => c * light[i] * k),
+          1 - of(dirt, p),
+        )
       })
     for (let k = 2; k < ids.length; k++) part.i.push(ids[0], ids[k], ids[k - 1])
   }
@@ -163,7 +229,7 @@ export class Yapi {
     at,
     rings,
     tint,
-    { around = 12, axis = [0, 0, 1], oval = 1, fade, dim = 1, glow = false } = {},
+    { around = 12, axis = [0, 0, 1], oval = 1, fade, dim = 1, dirt = 0, glow = false } = {},
   ) {
     const part = this.shape.part(material),
       side = unit(cross(axis, Math.abs(axis[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1])),
@@ -178,13 +244,14 @@ export class Yapi {
             ray = plus(shade(side, Math.cos(q) * oval), other, Math.sin(q)),
             p = plus(plus(at, axis, w), ray, r),
             normal = unit(plus(shade(ray, slope[0]), axis, slope[1])),
-            k2 = (glow ? 1 : daylight(this.way(normal), GROUND + p[2], fade)) * dim,
+            light = glow ? [1, 1, 1] : evening(this.way(normal), p[2], fade, this.even),
             t = typeof tint === 'function' ? tint(k, n % around) : tint
           return this.point(
             part,
             p,
-            [(n / around) * 2 * Math.PI * Math.max(r, 8) * s, w * s],
-            shade(t, k2),
+            [(n / around) * 2 * Math.PI * Math.max(r, 8) * s, -w * s],
+            t.map((c, i) => c * light[i] * dim),
+            1 - dirt,
           )
         })
       })
@@ -202,11 +269,12 @@ export class Yapi {
     for (let k = 0; k < count; k++) {
       const q = turn + (k / count) * Math.PI,
         [c, s] = [(Math.cos(q) * wide) / 2, (Math.sin(q) * wide) / 2],
-        [a, b] = [cell[0] + 0.004, cell[1] + 0.004],
+        [a, b] = [cell[0] + 0.003, cell[1] + 0.003],
+        far = FIELD - 0.006,
         ids = [
-          [[u - c, v - s, w], [a, b + 0.492], 0.62],
-          [[u + c, v + s, w], [a + 0.492, b + 0.492], 0.62],
-          [[u + c, v + s, w + high], [a + 0.492, b], 1],
+          [[u - c, v - s, w], [a, b + far], 0.62],
+          [[u + c, v + s, w], [a + far, b + far], 0.62],
+          [[u + c, v + s, w + high], [a + far, b], 1],
           [[u - c, v - s, w + high], [a, b], 1],
         ].map(([p, uv, k]) => this.point(part, p, uv, shade(tint, k)))
       part.i.push(ids[0], ids[2], ids[1], ids[0], ids[3], ids[2])
@@ -227,49 +295,31 @@ export class Yapi {
       at: (s, w, o = 0) => [p[0] + way[0] * s + n[0] * o, p[1] + way[1] * s + n[1] * o, w],
     }
   }
-  // Its surface, cut out around the openings [s0, s1, w0, w1]. Boards are rows of their own.
-  wall(material, side, [w0, w1], tint, { open = [], boards = 0, eave = 0, fade = 70, grain } = {}) {
-    const steps = new Set([w0, w1])
-    if (boards) for (let w = w0 + boards; w < w1 - 3; w += boards) steps.add(w)
-    else {
-      for (const w of [w0 + 30, w0 + 90]) if (w0 < 60 && w < w1) steps.add(w)
-      if (eave) steps.add(w1 - eave)
-      for (const o of open) {
-        steps.add(o[2])
-        steps.add(o[3])
-      }
-    }
-    const rows = [...steps].filter((w) => w >= w0 && w <= w1).sort((a, b) => a - b)
+  // Its surface, cut out around the openings [s0, s1, w0, w1]. `steps` are heights where light or
+  // dirt change, `long` is the longest piece in one.
+  wall(material, side, [w0, w1], tint, { open = [], steps = [], long = 420, ...rest } = {}) {
+    const holes = open.filter((o) => o[2] < w1 && o[3] > w0),
+      rows = [...new Set([w0, w1, ...steps, ...holes.flatMap((o) => [o[2], o[3]])])]
+        .filter((w) => w >= w0 && w <= w1)
+        .sort((a, b) => a - b)
     for (let r = 1; r < rows.length; r++) {
-      const [a, b] = [rows[r - 1], rows[r]],
-        tone = boards ? 0.86 + 0.24 * this.rand() : 1,
-        // Rows of boards are cut again where an opening ends within them.
-        parts = [
-          a,
-          ...open.flatMap((o) => [o[2], o[3]]).filter((w) => w > a + 0.01 && w < b - 0.01),
-          b,
-        ].sort((x, y) => x - y)
-      for (let q = 1; q < parts.length; q++) {
-        const [c, d] = [parts[q - 1], parts[q]],
-          holes = open.filter((o) => o[2] < d - 0.01 && o[3] > c + 0.01).sort((x, y) => x[0] - y[0])
-        let from = 0
-        for (const [s0, s1] of [...holes, [side.long, side.long]]) {
-          // Long pieces are split, so stains and shade have points to sit on.
-          const n = Math.max(1, Math.round((s0 - from) / 260))
-          for (let k = 0; k < n && s0 - from > 0.5; k++) {
-            const [x, y] = [from + ((s0 - from) * k) / n, from + ((s0 - from) * (k + 1)) / n]
-            this.face(material, [side.at(x, c), side.at(y, c), side.at(y, d), side.at(x, d)], tint, {
-              out: side.n,
-              grain: grain ?? side.way,
-              fade,
-              dim: (p) =>
-                tone *
-                (boards ? 0.8 + 0.24 * ((p[2] - a) / (b - a)) : 1 + 0.035 * stain(p)) *
-                (eave && p[2] > w1 - 1 ? 0.62 : 1),
-            })
-          }
-          from = Math.max(from, s1)
+      const [a, b] = [rows[r - 1], rows[r]]
+      if (b - a < 0.5) continue
+      let from = 0
+      for (const [s0, s1] of [
+        ...holes.filter((o) => o[2] < b - 0.01 && o[3] > a + 0.01).sort((x, y) => x[0] - y[0]),
+        [side.long, side.long],
+      ]) {
+        const n = Math.max(1, Math.round((s0 - from) / long))
+        for (let k = 0; k < n && s0 - from > 0.5; k++) {
+          const [x, y] = [from + ((s0 - from) * k) / n, from + ((s0 - from) * (k + 1)) / n]
+          this.face(material, [side.at(x, a), side.at(y, a), side.at(y, b), side.at(x, b)], tint, {
+            out: side.n,
+            grain: side.way,
+            ...rest,
+          })
         }
+        from = Math.max(from, s1)
       }
     }
   }
@@ -285,128 +335,90 @@ export class Yapi {
     put([p(s0, w1, o0), p(s1, w1, o0), p(s1, w1, o1), p(s0, w1, o1)], [0, 0, 1])
     put([p(s0, w0, o0), p(s1, w0, o0), p(s1, w0, o1), p(s0, w0, o1)], [0, 0, -1])
   }
-  // A window in its opening: deep reveal, frame, bars, glass with a curtain on each side.
+  // A pane with one of the rooms of the picture behind it, see ROOMS. Every point comes with its
+  // place in that picture, from 0 to 1. The alpha says whether the lamp is on.
+  glass(points, room, lit, dim = 1) {
+    const part = this.shape.part('Köy camı'),
+      [a, b] = [(room % 4) / 4, Math.floor(room / 4) / 3],
+      ids = points.map(([at, s, t]) =>
+        this.point(
+          part,
+          at,
+          [a + 0.004 + s * 0.242, b + 0.005 + (1 - t) * 0.323],
+          shade([255, 255, 255], dim),
+          +lit,
+        ),
+      )
+    for (let k = 2; k < ids.length; k++) part.i.push(ids[0], ids[k], ids[k - 1])
+  }
+  // A window sunk into its opening: reveal, frame, wings, glass and a sill the rain runs over.
   window(
     side,
     [s0, s1, w0, w1],
-    { frame = WHITE, lit = false, shutters, sill = true, bars = [1, 1], deep = 13, box } = {},
+    { frame, lit = false, halves = 2, cross: bars = 0, sill = true, deep = 15, wall = WHITE, room },
   ) {
     const p = (s, w, o) => side.at(s, w, o),
-      rim = shade(WHITE, 0.62)
-    for (const [points, out, k] of [
-      [[p(s0, w0, 0), p(s0, w1, 0), p(s0, w1, -deep), p(s0, w0, -deep)], side.way, 0.8],
-      [[p(s1, w0, 0), p(s1, w1, 0), p(s1, w1, -deep), p(s1, w0, -deep)], shade(side.way, -1), 0.8],
-      [[p(s0, w1, 0), p(s1, w1, 0), p(s1, w1, -deep), p(s0, w1, -deep)], [0, 0, -1], 2.4],
-      [[p(s0, w0, 0), p(s1, w0, 0), p(s1, w0, -deep), p(s0, w0, -deep)], [0, 0, 1], 0.85],
-    ])
-      this.face('Renk', points, rim, { out, dim: k })
-    const [high, low] = lit ? LIT : GLASS,
-      wide = (s1 - s0) * 0.2,
-      cloth = lit ? paint(255, 214, 150) : paint(176, 172, 166)
-    const pane = (a, b, top, bottom, k = 1) =>
-      this.face(
-        'Renk',
-        [p(a, w0, -deep), p(b, w0, -deep), p(b, w1, -deep), p(a, w1, -deep)],
-        (q) => (q[2] > (w0 + w1) / 2 ? top : bottom),
-        {
-          glow: true,
+      quad = (material, a, b, c, d, tint, rest) => this.face(material, [a, b, c, d], tint, rest),
+      reveal = shade(wall, 0.86)
+    quad('Renk', p(s0, w0, 0), p(s0, w1, 0), p(s0, w1, -deep), p(s0, w0, -deep), reveal, {
+      out: side.way,
+      fade: 1,
+      dim: 0.86,
+    })
+    quad('Renk', p(s1, w0, 0), p(s1, w1, 0), p(s1, w1, -deep), p(s1, w0, -deep), reveal, {
+      out: shade(side.way, -1),
+      fade: 1,
+      dim: 0.86,
+    })
+    quad('Renk', p(s0, w1, 0), p(s1, w1, 0), p(s1, w1, -deep), p(s0, w1, -deep), reveal, {
+      out: [0, 0, -1],
+      fade: 1,
+    })
+    const f = 7,
+      o = -deep + 2,
+      // Shutter, plastic or painted wood, all stand a little before the glass.
+      plate = (a, b, c, d, at = o, k = 1) =>
+        quad('Renk', p(a, c, at), p(b, c, at), p(b, d, at), p(a, d, at), frame, {
+          out: side.n,
+          fade: 1,
           dim: k,
-        },
-      )
-    pane(s0 + wide, s1 - wide, high, low)
-    pane(s0, s0 + wide, cloth, cloth, lit ? 0.94 : 0.5)
-    pane(s1 - wide, s1, cloth, cloth, lit ? 0.9 : 0.46)
-    const f = 6,
-      o = [-deep + 0.6, -deep + 5]
-    for (const s of [s0, s1 - f]) this.slat(side, [s, s + f], [w0, w1], o, frame, 'Renk')
-    for (const w of [w0, w1 - f]) this.slat(side, [s0 + f, s1 - f], [w, w + f], o, frame, 'Renk')
-    for (let k = 1; k <= bars[0]; k++) {
-      const s = s0 + ((s1 - s0) * k) / (bars[0] + 1)
-      this.slat(side, [s - 2, s + 2], [w0 + f, w1 - f], [o[0], o[1] - 1.5], frame, 'Renk')
-    }
-    for (let k = 1; k <= bars[1]; k++) {
-      const w = w0 + (w1 - w0) * (bars[1] === 1 ? 0.66 : k / (bars[1] + 1))
-      this.slat(side, [s0 + f, s1 - f], [w - 2, w + 2], [o[0], o[1] - 1.5], frame, 'Renk')
-    }
-    if (sill) this.slat(side, [s0 - 9, s1 + 9], [w0 - 7, w0], [0, 11], shade(WHITE, 0.8), 'Renk')
-    if (shutters) {
-      const long = (s1 - s0) * 0.5
-      for (const [a, b] of [
-        [s0 - long - 3, s0 - 3],
-        [s1 + 3, s1 + long + 3],
-      ]) {
-        this.slat(side, [a, b], [w0 - 2, w1 + 2], [1, 6], shutters, 'Meşe')
-        for (const w of [w0 + 14, w1 - 20])
-          this.slat(side, [a + 4, b - 4], [w, w + 7], [6, 8], shade(shutters, 0.78), 'Meşe')
-      }
-    }
-    if (box) {
-      this.slat(side, [s0 - 4, s1 + 4], [w0 - 26, w0 - 8], [2, 22], shade(DARK, 1.6), 'Meşe')
-      for (let s = s0 + 8; s < s1; s += 24) {
-        const [u, v, w] = p(s, w0 - 12, 13)
-        this.tuft([u, v, w], 34, 32, [0.5, 0.5], box, 2)
-      }
-    }
-  }
-  door(
-    side,
-    [s0, s1, w0, w1],
-    tint,
-    { deep = 14, frame = shade(tint, 0.7), glass = false, lit = false, leaves = 1 } = {},
-  ) {
-    const p = (s, w, o) => side.at(s, w, o)
-    for (const [points, out] of [
-      [[p(s0, w0, 0), p(s0, w1, 0), p(s0, w1, -deep), p(s0, w0, -deep)], side.way],
-      [[p(s1, w0, 0), p(s1, w1, 0), p(s1, w1, -deep), p(s1, w0, -deep)], shade(side.way, -1)],
+        })
+    this.glass(
       [
-        [p(s0, w1, 0), p(s1, w1, 0), p(s1, w1, -deep), p(s0, w1, -deep)],
-        [0, 0, -1],
+        [p(s0, w0, -deep), 0, 0],
+        [p(s1, w0, -deep), 1, 0],
+        [p(s1, w1, -deep), 1, 1],
+        [p(s0, w1, -deep), 0, 1],
       ],
-    ])
-      this.face('Meşe', points, frame, { out, dim: 0.8 })
-    this.slat(side, [s0 - 9, s0], [w0, w1 + 9], [0, 4], frame)
-    this.slat(side, [s1, s1 + 9], [w0, w1 + 9], [0, 4], frame)
-    this.slat(side, [s0, s1], [w1, w1 + 9], [0, 4], frame)
-    const wide = (s1 - s0) / leaves
-    for (let n = 0; n < leaves; n++) {
-      const [a, b] = [s0 + n * wide, s0 + (n + 1) * wide],
-        count = Math.max(3, Math.round(wide / 17))
-      for (let k = 0; k < count; k++) {
-        const [x, y] = [a + (wide * k) / count, a + (wide * (k + 1)) / count]
-        this.face(
-          'Meşe',
-          [p(x + 0.6, w0, -deep), p(y - 0.6, w0, -deep), p(y - 0.6, w1, -deep), p(x + 0.6, w1, -deep)],
-          tint,
-          {
-            out: side.n,
-            grain: [0, 0, 1],
-            dim: 0.84 + 0.2 * this.rand(),
-          },
-        )
-      }
-      this.face(
-        'Renk',
-        [p(a, w0, -deep - 1), p(b, w0, -deep - 1), p(b, w1, -deep - 1), p(a, w1, -deep - 1)],
-        shade(tint, 0.25),
-        { out: side.n },
-      )
-      if (glass) {
-        const [c, d] = [a + wide * 0.2, b - wide * 0.2],
-          [e, f] = [w0 + (w1 - w0) * 0.52, w1 - 16],
-          [top, low] = lit ? LIT : GLASS
-        this.face(
-          'Renk',
-          [p(c, e, -deep + 1.5), p(d, e, -deep + 1.5), p(d, f, -deep + 1.5), p(c, f, -deep + 1.5)],
-          (q) => (q[2] > e + 1 ? top : low),
-          { glow: true },
-        )
-        for (const s of [c - 4, d])
-          this.slat(side, [s, s + 4], [e - 4, f + 4], [-deep, -deep + 3], frame)
-        for (const w of [e - 4, f]) this.slat(side, [c, d], [w, w + 4], [-deep, -deep + 3], frame)
-      }
-      const hand = n % 2 ? a + 9 : b - 12
-      this.slat(side, [hand, hand + 3], [w0 + 92, w0 + 112], [-deep + 1, -deep + 5], IRON, 'Renk')
+      room ?? Math.floor(this.rand() * 8),
+      lit,
+    )
+    plate(s0, s0 + f, w0, w1)
+    plate(s1 - f, s1, w0, w1)
+    plate(s0 + f, s1 - f, w1 - f, w1, o, 0.8)
+    plate(s0 + f, s1 - f, w0, w0 + f)
+    const wide = (s1 - s0) / halves
+    for (let k = 1; k < halves; k++) plate(s0 + k * wide - 5.5, s0 + k * wide + 5.5, w0 + f, w1 - f)
+    for (let k = 1; k <= bars; k++) {
+      const w = w0 + ((w1 - w0) * k) / (bars + 1)
+      plate(s0 + f, s1 - f, w - 1.8, w + 1.8, o - 1)
     }
+    if (!sill) return
+    const stone = shade(WHITE, 0.8),
+      [a, b] = [s0 - 8, s1 + 8]
+    quad('Renk', p(s0, w0, -deep), p(s1, w0, -deep), p(b, w0 - 1, 9), p(a, w0 - 1, 9), stone, {
+      out: [0, 0, 1],
+      fade: 1,
+    })
+    quad('Renk', p(a, w0 - 1, 9), p(b, w0 - 1, 9), p(b, w0 - 6, 9), p(a, w0 - 6, 9), stone, {
+      out: side.n,
+      fade: 1,
+    })
+    quad('Renk', p(a, w0 - 6, 9), p(b, w0 - 6, 9), p(b, w0 - 6, 0), p(a, w0 - 6, 0), stone, {
+      out: [0, 0, -1],
+      fade: 1,
+      dim: 0.7,
+    })
   }
   // A lamp beside a door, with its warm light on.
   lamp(side, s, w) {
@@ -464,11 +476,15 @@ export class Yapi {
       across = false,
       soffit = true,
       thick = 15,
-      tiles = 'Kiremit',
+      tiles = 'Köy kiremidi',
+      moss = 0.4,
+      gutter,
+      most,
     },
   ) {
     // With `across` the ridge runs from front to back.
     const turn = (p) => (across ? [p[1], p[0], p[2]] : p),
+      boards = dye('Köy tahtası', wood),
       [a0, a1, b0, b1] = across ? [v0, v1, u0, u1] : [u0, u1, v0, v1],
       half = (b1 - b0) / 2,
       mid = (b0 + b1) / 2,
@@ -491,7 +507,25 @@ export class Yapi {
         )
       }
     const slope = (points, out, along) =>
-      this.patches(tiles, points.map(turn), colour, { out: turn(out), grain: turn(along) })
+      this.patches(
+        tiles,
+        points.map(turn),
+        colour,
+        {
+          out: turn(out),
+          grain: turn(along),
+          fade: 1,
+          // Moss grows where the sun does not come, and toward the eaves.
+          dirt: (p) =>
+            clamp(
+              moss * (0.5 + 0.7 * stain(this.world(plus(p, [170, 90, 0])))) +
+                0.25 * moss * (1 - (p[2] - w) / Math.max(1, top - w)),
+              0,
+              1,
+            ),
+        },
+        most,
+      )
     slope([low[0], low[1], ridge[1], ridge[0]], [0, -1, 1], [1, 0, 0])
     slope([low[2], low[3], ridge[0], ridge[1]], [0, 1, 1], [1, 0, 0])
     if (hip) {
@@ -501,10 +535,10 @@ export class Yapi {
     // The edge boards, a gutter shade below the tiles and the boards under the eaves.
     const edge = (p, q, out) =>
       this.face(
-        'Meşe',
+        'Köy tahtası',
         [p, q, plus(q, [0, 0, -1], thick), plus(p, [0, 0, -1], thick)].map(turn),
-        wood,
-        { out: turn(out) },
+        boards,
+        { out: turn(out), fade: 1 },
       )
     edge(low[0], low[1], [0, -1, 0])
     edge(low[2], low[3], [0, 1, 0])
@@ -521,13 +555,39 @@ export class Yapi {
         edge(p, end, [out, 0, 0])
         edge(q, end, [out, 0, 0])
       }
+    // A gutter along the eaves: its bottom, its outer side and the dark hollow.
+    if (gutter)
+      for (const [a, b, out] of [
+        [0, 1, [0, -1, 0]],
+        [2, 3, [0, 1, 0]],
+        ...(hip
+          ? [
+              [1, 2, [1, 0, 0]],
+              [3, 0, [-1, 0, 0]],
+            ]
+          : []),
+      ]) {
+        const at = (p, o, h) => turn(plus(plus(p, out, o), [0, 0, 1], h)),
+          [p, q] = [low[a], low[b]]
+        for (const [o0, h0, o1, h1, way, k] of [
+          [0, -13, 9, -11, [0, 0, -1], 1],
+          [9, -11, 13, -2, turn(out), 1],
+          [0, -4, 13, -2, [0, 0, 1], 0.3],
+        ])
+          this.face(
+            'Renk',
+            [at(p, o0, h0), at(q, o0, h0), at(q, o1, h1), at(p, o1, h1)],
+            shade(gutter, k),
+            { out: way, fade: 1 },
+          )
+      }
     if (soffit)
       if (hip)
         this.face(
-          'Meşe',
+          'Köy tahtası',
           low.map((p) => turn(plus(p, [0, 0, -1], thick))),
-          wood,
-          { out: [0, 0, -1], dim: 3 },
+          boards,
+          { out: [0, 0, -1], dim: 2.4, fade: 1 },
         )
       else
         for (const [p, q] of [
@@ -535,19 +595,20 @@ export class Yapi {
           [low[3], low[2]],
         ])
           this.face(
-            'Meşe',
+            'Köy tahtası',
             [p, q, ridge[1], ridge[0]].map((v) => turn(plus(v, [0, 0, -1], thick))),
-            wood,
-            { out: [0, 0, -1], dim: 3 },
+            boards,
+            { out: [0, 0, -1], dim: 2.4, fade: 1 },
           )
     // Round tiles along the ridge and the corners.
     const cap = (p, q) =>
       this.bar(
         turn(plus(p, [0, 0, 1], 1)),
         turn(plus(q, [0, 0, 1], 1)),
-        [9, 6],
-        shade(tint, 0.86),
+        [8, 4.5],
+        shade(tint, 0.4),
         'Renk',
+        { fade: 1 },
       )
     if (Math.abs(ridge[1][0] - ridge[0][0]) > 5) cap(...ridge)
     if (hip)
@@ -560,10 +621,14 @@ export class Yapi {
         cap(low[k], ridge[n])
     return top
   }
-  chimney([u, v], [w0, w1], half, material = 'Kaba taş', tint = [150, 138, 128]) {
-    this.box(material, [u - half, u + half], [v - half, v + half], [w0, w1], tint, { skip: 'e' })
+  chimney([u, v], [w0, w1], half, material, tint) {
+    this.box(material, [u - half, u + half], [v - half, v + half], [w0, w1], tint, {
+      skip: 'e',
+      grain: 'u',
+      dirt: (p) => (p[2] > w1 - 5 ? 0.9 : 0.4),
+    })
     this.box(
-      'Sıva',
+      'Köy sıvası',
       [u - half - 5, u + half + 5],
       [v - half - 5, v + half + 5],
       [w1, w1 + 7],
@@ -579,7 +644,7 @@ export class Yapi {
         { skip: 'e' },
       )
     this.box(
-      'Sıva',
+      'Köy sıvası',
       [u - half - 3, u + half + 3],
       [v - half - 3, v + half + 3],
       [w1 + 24, w1 + 30],

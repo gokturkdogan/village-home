@@ -8,7 +8,7 @@
 | V02 | Kamera ile salon, mutfak ve bahçe arasında dön | Ortak geometri yerinde. Kapıdan dışarı ve tekrar içeri geçilir |
 | V03 | Ön patika, garaj, atölye, hol arasında yürü | Araç ve çalışma tezgâhı engel. Kapı geçişleri açık |
 | V04 | Alt kat ve üst katın iki U merdivenini iki yönde geç | Kafa tavandan geçmez, sahanlıkta kat atlamaz |
-| V05 | Oda seçicisindeki 23 konumu dene | Zemin doğru, seçenek ekranı kapanıyor, görüş mobilya içinde başlamıyor |
+| V05 | Konum penceresindeki 28 konumu dene | Zemin doğru, seçenek ekranı kapanıyor, görüş mobilya içinde başlamıyor |
 | V06 | Esc, M, sekme değişimi ve on defa devam et | Odak kaybolunca tuşlar serbest, fare kilidi yalnız kullanıcı eylemiyle |
 | V07 | 390×844 ile 844×390 kullan | Dokunmatik alanlar ayrık. Dönüş sonrası zıplama ve taşma yok |
 | V08 | İki parmakla ileri git ve dön | Ayrı parmaklar farklı eksenleri kontrol eder. Bırakınca durur |

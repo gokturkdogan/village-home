@@ -1,8 +1,8 @@
 import { meadow, outside } from './cevre.ts'
-import { onSquare } from './koy.ts'
+import { quarter } from './koy.ts'
 import { STAIR } from './genis.ts'
 // The original model is authored in centimetres. Map Y points toward the road.
-export const floors = ['Bahçe', 'Giriş katı', 'Üst kat', 'Çatı katı']
+export const floors = ['Bahçe', 'Giriş katı', 'Üst kat', 'Çatı katı', 'Aktaş köyü']
 export type Stop = [
   name: string,
   floor: number,
@@ -36,6 +36,11 @@ export const stops: Stop[] = [
   ['Çatı sahanlığı', 3, 470, 471, 612, 0, -6],
   ['Çalışma odası', 3, 112, 384, 612, 22, -10],
   ['Sinema odası', 3, 786, 692, 612, 0, -10],
+  ['Çay bahçesi', 4, -20955, -15181, -3954, 126, 1],
+  ['İnce mevkii', 4, -23050, -30312, -4775, 320, 0],
+  ['Cami avlusu', 4, -107200, -59700, -12296, 230, 4],
+  ['Soğuksu mevkii', 4, -107200, -61500, -12680, 180, 4],
+  ['Çiçekören mevkii', 4, -145941, 37851, -16617, 200, 0],
 ]
 // The opening view in the living room. Also the safe place to return to.
 export const home = [560, 560, 0, 38, -8] as const
@@ -55,13 +60,13 @@ export function room(x: number, y: number, z: number): [number, string] {
     landmark: [number, string] | null = null
   for (const [label, level, px, py, pz] of stops) {
     const d2 = (px - x) ** 2 + (py - y) ** 2
-    if (d2 < best && Math.abs(pz - z) <= (level === 0 || px < 0 ? 55 : 12)) {
+    if (d2 < best && Math.abs(pz - z) <= (level === 0 || level === 4 || px < 0 ? 55 : 12)) {
       best = d2
       landmark = [level, label]
     }
   }
   if (landmark) return landmark
-  if (outside(x, y)) return [0, y < 0 ? 'Çayır' : onSquare(x, y) < 0 ? 'Köy meydanı' : 'Köy']
+  if (outside(x, y)) return [4, quarter(x, y)]
   // The stairs to the attic do not stand above the lower ones.
   if (y > 611 && y < 940 && z > -12) {
     if (z < 310 && x >= 450 && x < 667) return [1, 'Merdiven']
@@ -99,9 +104,8 @@ export function room(x: number, y: number, z: number): [number, string] {
   }
   return [0, 'Yan bahçe']
 }
-// What stands before the name. The village is no part of the house.
-export const storey = ([level, name]: [number, string]) =>
-  name.startsWith('Köy') ? '' : floors[level] + ' · '
+// What stands before the name.
+export const storey = ([level]: [number, string]) => floors[level] + ' · '
 // The displayed name. A new one must last 60 cm of travel, so borders and viewpoints
 // passed on the way do not flicker. A resting player always gets the exact name.
 export class Place {

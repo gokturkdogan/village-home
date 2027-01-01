@@ -278,7 +278,7 @@ const groups = {
       const el = (i) => document.getElementById(i),
         out = [],
         list = [...document.querySelectorAll('#groups button')]
-      if (list.length !== 23 || document.querySelectorAll('#groups section').length !== 4)
+      if (list.length !== 28 || document.querySelectorAll('#groups section').length !== 5)
         out.push('düğme/grup ' + list.length)
       for (const b of list) {
         el('choose').click()
@@ -312,7 +312,7 @@ const groups = {
     await p.click('#home')
     const s = await p.state()
     ok(s.x === 560 && s.y === 560 && s.state === 'playing', 'başlangıca dönüş ' + [s.x, s.y, s.state])
-    note('23 konum')
+    note('28 konum')
     return p
   },
   async klavye({ ok }) {
@@ -861,30 +861,34 @@ const routes = {
     ],
     'Bahçe · Sauna',
   ],
-  // Out of the garden gate and around the kitchen garden to the meadow on the left side.
-  'tur-cayir': [
+  // Out of the garden gate, along our drive and down the lane toward the village.
+  'tur-yol': [
     {},
     [271, 1860, -47],
     [
-      [271, 2500],
-      [-2300, 2450],
-      [-2300, -600],
+      [271, 2250],
+      [-1500, 2270],
+      [-3000, 2330],
+      [-3900, 2430],
+      [-4700, 2580],
+      [-5100, 3150],
+      [-5420, 3800],
     ],
-    'Bahçe · Çayır',
+    'Aktaş köyü · İnce mevkii',
   ],
-  // Along the village road and up to the square with its fountain.
+  // Up the lane to the mosque, past the parked car and between the tables to the fountain.
   'tur-koy': [
     {},
-    [271, 1860, -47],
+    [-106862, -61604, -12665],
     [
-      [271, 2560],
-      [2400, 2620],
-      [3560, 2900],
-      [3620, 4200],
-      [3480, 5300],
-      [3500, 6700],
+      [-106666, -60510],
+      [-106950, -60000],
+      [-107300, -59800],
+      [-107950, -59750],
+      [-107950, -58900],
+      [-107700, -58350],
     ],
-    'Köy meydanı',
+    'Aktaş köyü · Cami avlusu',
   ],
   'tur-garaj': [
     {},

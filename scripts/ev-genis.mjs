@@ -602,6 +602,7 @@ export function widen(input) {
   topPane(nodes)
   stairLight(nodes)
   facade(nodes)
-  village(glb, nodes, surroundings(nodes))
+  surroundings(nodes)
+  village(glb, nodes)
   return save(glb, nodes)
 }

@@ -23,18 +23,23 @@ const save = (file, data) => writeFileSync(file, Buffer.from(data, 'base64'))
 // beside its axis. lens: focal length in picture widths. middle, horizon: place of the axis, 0 to 1.
 function photograph({ size: [w, h], lens, from: [x, y, z], yaw, middle, horizon }) {
   const { renderer, scene, camera, walker, draw } = window.ev,
+    dome = scene.children.find((o) => o.renderOrder === -1000),
     fine = 1.5
   walker.spawn(271, 1360, 0, 0, 0)
   draw()
   renderer.setPixelRatio(1)
   renderer.setSize(w * fine, h * fine, false)
+  // The game draws the land and the house one after the other. One turn is enough for a picture.
   camera.near = 0.1
+  camera.far = 90000
   camera.fov = (2 * Math.atan((2 * h) / (lens * w)) * 180) / Math.PI
   camera.aspect = w / h
   camera.setViewOffset(4 * w, 4 * h, (2 - middle) * w, (2 - horizon) * h, w, h)
   camera.position.set((x - 470) / 100, z / 100, (y - 425) / 100)
   camera.rotation.set(0, (-yaw * Math.PI) / 180, 0, 'YXZ')
-  scene.children.find((o) => o.renderOrder === -1000).position.copy(camera.position)
+  dome.position.copy(camera.position)
+  dome.visible = true
+  renderer.clear()
   renderer.render(scene, camera)
   const small = document.createElement('canvas')
   small.width = w

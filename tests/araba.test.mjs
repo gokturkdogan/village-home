@@ -59,8 +59,11 @@ test('Arabanın her noktası bir yöne bakar ve bilinen bir kaplama taşır', ()
     for (let i = 0; i < t.length; i += 2)
       assert(known.has(t[i] + ',' + t[i + 1]), material + ' kaplama ' + [t[i], t[i + 1]])
   }
-  // Nothing else in the house pays for normals.
-  assert(nodes.every((o) => o === car || [...o.parts.values()].every((part) => !part.n)))
+  // Nothing else pays for normals, only the paint and chrome of the cars in the village.
+  for (const o of nodes)
+    for (const [material, part] of o.parts)
+      if (part.n)
+        assert(o === car || /^Eşya \| .* Köy (boyası|parçası)$/.test(o.name + ' ' + material), o.name)
 })
 
 test('Yansımaların oda ve floresan ölçüsü modeldeki garajla aynı', () => {

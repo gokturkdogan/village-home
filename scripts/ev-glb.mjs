@@ -46,7 +46,10 @@ export function open(glb) {
       }
       parts.set(json.materials[q.material].name, {
         p,
-        t: read(q.attributes.TEXCOORD_0),
+        t:
+          q.attributes.TEXCOORD_0 === undefined
+            ? new Float64Array((at.length / 3) * 2)
+            : read(q.attributes.TEXCOORD_0),
         c: read(q.attributes.COLOR_0),
         i: read(q.indices),
         ...(up && { n: up.map((_, k) => up[k - (k % 3) + [0, 2, 1][k % 3]]) }),
@@ -123,7 +126,14 @@ export function save({ json: old, bin }, nodes) {
       primitives = []
     for (const [material, part] of parts) {
       if (!part.i.length) continue
-      const { p, t, c, i, n } = weld(part),
+      const id = json.materials.findIndex((m) => m.name === material)
+      if (id < 0) throw new Error('Malzeme yok: ' + material)
+      // A surface of plain colour needs no place in a picture. Only what shines keeps its two numbers
+      // there, see src/parlak.ts. Without them many points are equal and the file is much smaller.
+      const flat =
+          !json.materials[id].pbrMetallicRoughness?.baseColorTexture &&
+          !(part.n && part.t.some(Boolean)),
+        { p, t, c, i, n } = weld(flat ? { ...part, t: new Float32Array(part.t.length) } : part),
         count = p.length / 3,
         position = new Float32Array(p.length)
       for (let k = 0; k < p.length; k += 3) {
@@ -137,12 +147,10 @@ export function save({ json: old, bin }, nodes) {
         if (position[k] < min[k % 3]) min[k % 3] = position[k]
         if (position[k] > max[k % 3]) max[k % 3] = position[k]
       }
-      const id = json.materials.findIndex((m) => m.name === material)
-      if (id < 0) throw new Error('Malzeme yok: ' + material)
       primitives.push({
         attributes: {
           POSITION: data(position, 'VEC3', 34962, { min, max }),
-          TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962),
+          ...(!flat && { TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962) }),
           COLOR_0: data(Uint8Array.from(c), 'VEC4', 34962, { normalized: true }),
           ...(n && {
             NORMAL: data(
@@ -204,6 +212,8 @@ export function save({ json: old, bin }, nodes) {
   Object.assign(json, { bufferViews: views, accessors })
   if (nodes.some((n) => n.copies))
     json.extensionsUsed = [...new Set([...json.extensionsUsed, 'EXT_mesh_gpu_instancing'])]
+  if (json.textures.some((t) => t.extensions?.EXT_texture_webp))
+    json.extensionsUsed = [...new Set([...json.extensionsUsed, 'EXT_texture_webp'])]
   json.buffers = [{ byteLength: total }]
   let text = Buffer.from(JSON.stringify(json))
   text = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 32)])
@@ -219,13 +229,18 @@ export function save({ json: old, bin }, nodes) {
   return Buffer.concat([head, text, mid, ...chunks])
 }
 
-// Drops points that no triangle uses and joins equal ones.
+// Drops points that no triangle uses and joins equal ones. The points stand in a table by a number
+// made of all their values, equal ones are found there without writing keys.
 function weld({ p, t, c, i, n }) {
-  const map = new Map(),
-    known = new Int32Array(p.length / 3).fill(-1),
-    out = { p: [], t: [], c: [], i: new Array(i.length), ...(n && { n: [] }) }
-  const f = new Float32Array(n ? 8 : 5),
-    bytes = new Uint32Array(f.buffer)
+  const known = new Int32Array(p.length / 3).fill(-1),
+    out = { p: [], t: [], c: [], i: new Array(i.length), ...(n && { n: [] }) },
+    words = n ? 9 : 6,
+    f = new Float32Array(words),
+    now = new Uint32Array(f.buffer),
+    size = 2 ** Math.ceil(Math.log2(Math.max(16, (p.length / 3) * 2))),
+    table = new Int32Array(size).fill(-1),
+    seen = new Uint32Array((p.length / 3) * words)
+  let count = 0
   for (let k = 0; k < i.length; k++) {
     const v = i[k]
     if (known[v] >= 0) {
@@ -238,12 +253,22 @@ function weld({ p, t, c, i, n }) {
     f[3] = t[v * 2]
     f[4] = t[v * 2 + 1]
     for (let q = 0; n && q < 3; q++) f[5 + q] = n[v * 3 + q]
-    const paint = c[v * 4] | (c[v * 4 + 1] << 8) | (c[v * 4 + 2] << 16) | (c[v * 4 + 3] << 24),
-      key = String.fromCharCode(...[...bytes, paint >>> 0].flatMap((b) => [b & 65535, b >>> 16]))
-    let id = map.get(key)
-    if (id === undefined) {
-      id = out.p.length / 3
-      map.set(key, id)
+    now[words - 1] = c[v * 4] | (c[v * 4 + 1] << 8) | (c[v * 4 + 2] << 16) | (c[v * 4 + 3] << 24)
+    let h = 2166136261
+    for (let q = 0; q < words; q++) {
+      h = Math.imul(h ^ now[q], 16777619)
+      h ^= h >>> 15
+    }
+    let at = h & (size - 1),
+      id
+    for (; (id = table[at]) >= 0; at = (at + 1) & (size - 1)) {
+      let same = 0
+      while (same < words && seen[id * words + same] === now[same]) same++
+      if (same === words) break
+    }
+    if (id < 0) {
+      id = table[at] = count++
+      seen.set(now, id * words)
       out.p.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])
       out.t.push(t[v * 2], t[v * 2 + 1])
       out.c.push(c[v * 4], c[v * 4 + 1], c[v * 4 + 2], c[v * 4 + 3])
