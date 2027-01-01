@@ -1,6 +1,7 @@
 // The two places at the road between Soğuksu and İnce where tea was bought: walls of blocks laid with
 // gaps, a flat lid of concrete with weeds on it. The first stands on pillars in the sharp bend, the
 // second follows the corner at the brook with two wings. Places: src/yamac.ts.
+import { RAISE } from '../src/aktas.ts'
 import { paint } from './avlu-sekil.mjs'
 import { GREY, PALE, blocks, hollow, strip } from './ince-ortak.mjs'
 import { CELLS } from './koy-doku.mjs'
@@ -43,7 +44,7 @@ const plate = (k, side, [s0, s1, w0, w1], tint, text, ink = paint(40, 44, 48), s
 }
 
 // The floor lies at a fixed height, the pillars go down to where the ground is.
-const FLOOR = -7028
+const FLOOR = -7028 - RAISE
 export function alim(k, { half: [U, V] }, ground) {
   const z = FLOOR - k.z,
     TOP = z + 256,
@@ -244,7 +245,7 @@ export function rampa(k, { half: [U, V] }, ground) {
 }
 
 // The corner at the brook. `wing` is the grey one nearer to the junction, the other is whitewashed.
-const BASE = -9440,
+const BASE = -9440 - RAISE,
   HIGH = 250
 const lid = (k, [U, V], top) => {
   slab(k, [-U - 20, U + 20, -V - 30, V + 24], [top, top + 13], paint(96, 92, 80), 0.9)

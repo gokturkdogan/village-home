@@ -7,6 +7,10 @@ export type Point = readonly [number, number]
 const bytes = (text: string) => unzlibSync(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)))
 const words = (text: string) => new Int16Array(bytes(text).slice().buffer)
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+// Our house stands on a hill of its own, this much above the place the map has for it. The house
+// keeps its heights, so the village lies lower. All heights written down in the plans of the village
+// (src/ince.ts to src/tepe.ts) still count from that place, whoever reads them takes this off.
+export const RAISE = 1350
 
 const relief = (() => {
   const { wide, high, unit } = RELIEF,
@@ -41,7 +45,7 @@ export function slope(x: number, y: number) {
       q[n] *
       (p[0] * relief[row] + p[1] * relief[row + 1] + p[2] * relief[row + 2] + p[3] * relief[row + 3])
   }
-  return sum
+  return sum - RAISE
 }
 
 // What covers the ground: 0 open green, tea for the most part, 1 forest, 2 dry grass, 3 bare earth.

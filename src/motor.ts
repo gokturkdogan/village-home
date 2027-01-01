@@ -1,5 +1,5 @@
-// The sound of an engine with four cylinders, made sample by sample from the turn of its crankshaft,
-// so it always fits the revs. Each cylinder sends one burst of gas into the exhaust every two turns.
+// The sound of an engine, made sample by sample from the turn of its crankshaft, so it always fits the
+// revs. It has as many cylinders as its voice has strengths. Each cylinder sends one burst of gas into the exhaust every two turns.
 // The pipes and the silencer keep their own tone while the revs climb through them, that is what
 // tells an engine from an organ. In a diesel the fuel catches fire all at once: each burst also knocks
 // on the block and the block rings. The numbers of each car stand in src/araclar.ts. Nothing here
@@ -61,7 +61,7 @@ export class Motor {
   bangs = 0
   puff = 0
   was = 0 // throttle a moment ago
-  burst = [0, 0, 0, 0] // strength of the burst each cylinder sends now
+  burst: number[] // strength of the burst each cylinder sends now
   rasp = 0
   tick = 0
   seed = 20270101
@@ -88,6 +88,7 @@ export class Motor {
     this.long = new Pipe(rate, long, back, dull)
     this.short = new Pipe(rate, short, back2, dull2)
     this.block = voice.ring.map(() => new Band())
+    this.burst = voice.strong.map(() => 0)
   }
   private chance() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) | 0
@@ -130,6 +131,7 @@ export class Motor {
   run(pipe: Float32Array, bay: Float32Array, ask: Ask) {
     const { rate, voice } = this,
       [still, loaded, higher] = voice.open,
+      many = voice.strong.length,
       h = 1 / rate
     if (!ask.on && this.speed < 25) {
       this.speed = this.life = this.load = this.spool = this.heat = 0
@@ -193,9 +195,9 @@ export class Motor {
       const noise = this.chance() * 2 - 1,
         wide = 0.02 + 0.03 * high
       let flow = 0
-      for (let k = 0; k < 4; k++) {
-        const from = before + 1 + k * 0.25 + voice.skew[k],
-          to = this.turn + 1 + k * 0.25 + voice.skew[k]
+      for (let k = 0; k < many; k++) {
+        const from = before + 1 + k / many + voice.skew[k],
+          to = this.turn + 1 + k / many + voice.skew[k]
         if (Math.floor(from) !== Math.floor(to)) this.fire(k, runs ? gas : 1)
         const t = to - Math.floor(to)
         if (t < 0.27) {
@@ -211,7 +213,7 @@ export class Motor {
         rough = noise * flow * (0.1 + 0.16 * this.load + 1.1 * this.rasp)
 
       // Through the pipes and the silencer. More throttle opens its flap and the tone gets brighter.
-      const gone = this.long.run((flow - 0.42 + rough) * power),
+      const gone = this.long.run((flow - 0.105 * many + rough) * power),
         rings = 0.62 * gone + 0.6 * this.short.run(gone),
         { box } = this,
         open =
@@ -259,7 +261,7 @@ export class Motor {
       // The starter: a small toothed wheel on a large one, slower on every compression.
       let crank = 0
       if (ask.on && !runs) {
-        const press = 0.5 + 0.5 * Math.sin(TAU * 4 * this.turn)
+        const press = 0.5 + 0.5 * Math.sin(TAU * many * this.turn)
         this.starter = (this.starter + ((speed * (1.06 - 0.12 * press)) / 60) * 132 * h) % 1
         crank = (this.starter * 2 - 1 + 0.5 * noise) * (0.07 + 0.07 * press) * Math.min(1, speed / 150)
       }

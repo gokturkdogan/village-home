@@ -108,7 +108,7 @@ function turuncgil(k, { high, paint: colour }) {
   for (let n = 0; n < 40; n++) {
     // Whoever passes below bumps into no fruit.
     const q = k.rand() * 6.3,
-      rim = g(wide * Math.cos(q), wide * Math.sin(q)) + 198,
+      rim = g(wide * Math.cos(q), wide * Math.sin(q)) + 204,
       z = Math.max(1.5 * k.rand() - 0.75, (rim - mid[2]) / ((high - low) * 0.54))
     if (z > 0.95) continue
     const r = Math.sqrt(1 - z * z) * wide * (0.94 + 0.14 * k.rand())

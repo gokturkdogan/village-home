@@ -19,6 +19,7 @@ const SIZES = {
   'Köy tuğlası': 1 / 130,
   'Kuru taş': 1 / 200,
   'Köy tahtası': 1 / 190,
+  Çakıl: 1 / 110,
 }
 // The mean of each picture as linear light: a surface gets the wanted colour with its picture on it.
 const MEAN = {
@@ -30,6 +31,7 @@ const MEAN = {
   'Kuru taş': [0.286, 0.276, 0.224],
   'Köy tahtası': [0.453, 0.391, 0.321],
   'Beton yol': [0.546, 0.529, 0.48],
+  Çakıl: [0.474, 0.406, 0.308],
 }
 export const dye = (material, tint) => {
   const c = tint.map((v, k) => v / MEAN[material][k])

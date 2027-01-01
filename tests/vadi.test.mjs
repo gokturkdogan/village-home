@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { roofs } from '../src/aktas.ts'
+import { RAISE, roofs } from '../src/aktas.ts'
 import { brook, land, meadow } from '../src/cevre.ts'
 import {
   fromHouses,
@@ -189,7 +189,8 @@ test('Yol sola dönüp dereye iner, dere altından geçer, yol sağa kıvrılıp
   BROOK.line.forEach(([x, y, z], k) => {
     if (k) assert(z < BROOK.line[k - 1][2], 'su yokuş çıkıyor ' + k)
     if (onRoad(x, y) < 130) return
-    assert(Math.abs(land(x, y) - z) < 30, 'yatak ' + [x, y, Math.round(land(x, y) - z)])
+    const off = land(x, y) + RAISE - z
+    assert(Math.abs(off) < 30, 'yatak ' + [x, y, Math.round(off)])
     assert(brook(x, y)[0] < 1)
   })
   const [up, down] = [-1, 1].map((side) =>
@@ -235,13 +236,14 @@ test('Rampa beyaz eve çıkar, avlu düz ve boş durur', () => {
     p.slide(x - p.x, y - p.y)
     assert(Math.hypot(p.x - x, p.y - y) < 1, 'rampada takıldı ' + [x, y])
   }
-  assert(p.z - up[0][2] > 600, 'rampa ' + Math.round(p.z - up[0][2]))
+  const high = p.z + RAISE - up[0][2]
+  assert(high > 600, 'rampa ' + Math.round(high))
   for (const { line: open } of OPEN)
     for (const at of open)
       if (!PIECES.some((q) => Math.hypot(q.at[0] - at[0], q.at[1] - at[1]) < 330))
         assert(meadow(...at) !== NONE, 'açıklıkta engel ' + at)
   for (const at of OPEN[0].line.slice(1))
-    assert(Math.abs(land(...at) + 3030) < 30, 'avlu düz değil ' + [at, Math.round(land(...at))])
+    assert(Math.abs(land(...at) + RAISE + 3030) < 30, 'avlu düz değil ' + [at, Math.round(land(...at))])
 })
 test('Çay, ağaç, sarmaşık ve su yerinde durur', () => {
   let bushes = 0
@@ -281,6 +283,7 @@ test('Duvarlar ve direkler yürüyeni durdurur, düzlükler düzdür', () => {
   for (const p of PADS) {
     if (onRoad(...p.at) < 400) continue
     if (ALL.some((o) => o !== p && outsideBox(o.at, o.a, o.half, ...p.at) < 300)) continue
-    assert(Math.abs(land(...p.at) - p.level) < 35, 'düzlük ' + [p.at, Math.round(land(...p.at))])
+    const off = land(...p.at) + RAISE - p.level
+    assert(Math.abs(off) < 35, 'düzlük ' + [p.at, Math.round(off)])
   }
 })

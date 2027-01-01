@@ -1,5 +1,5 @@
-// The looks of the cars. Their models are the ones the user gave, made ready by scripts/araba.mjs and
-// scripts/kamyonet.mjs. Unlike the house nothing is baked into them, for they drive about in the
+// The looks of the cars. Their models are the ones the user gave, made ready by scripts/araba.mjs,
+// scripts/kamyonet.mjs and scripts/raptor.mjs. Unlike the house nothing is baked into them, for they drive about in the
 // evening sun: they mirror the room of the garage and the sky outside. Their dials show what they
 // really do.
 import {
@@ -131,6 +131,25 @@ const RED = [1, 0.004, 0.009],
       beams: [0xfff1da, 0.5, 2.28, 0.915, 0.6],
       stops: [0xff1408, 0.6, -2.62, 1.0, 0.79],
       back: [0xe8f0ff, 0.3, -2.61, 0.87, 0.685],
+    },
+    raptor: {
+      root: 'Full',
+      dials: 'Gauges',
+      glass: ['Glass', 'Windscreen'],
+      cabin: [0.82, 0.62, 1.4, -1.15],
+      roof: [1.985, -0.35, 0.9, 0.8],
+      rise: [0.75, 1.6, 1.4, 0.25],
+      under: [0.4, 0.7, 0.8, 1.05],
+      brake: ['Brake lamp', [1, 0.0021, 0.0048], 3.5],
+      backing: ['Reverse lamp', [0.91, 0.958, 1], 9],
+      low: [
+        ['Head lamp', [1, 0.96, 0.9], 7],
+        ['Front lamp', [1, 0.96, 0.9], 0.9],
+      ],
+      tail: [['Tail lamp', RED, 1.1]],
+      beams: [0xfff1da, 0.56, 2.56, 1.09, 0.76],
+      stops: [0xff1408, 0.66, -3.06, 1.12, 0.88],
+      back: [0xe8f0ff, 0.3, -3.08, 1.05, 0.86],
     },
   }
 const PROBE = [(ROOM[0][0] + ROOM[1][0]) / 2, 0.9, (ROOM[0][2] + ROOM[1][2]) / 2] as const
@@ -548,17 +567,21 @@ export function createCars(
     // Only the nearest pickup shows all it has, and any whose door stands open.
     let nearest: unknown,
       least = BESIDE
-    for (const { mid, root } of models) {
+    for (const { car, mid, root } of models) {
       const d = eye.distanceTo(root.position)
-      if (!mid || d > least) continue
+      if (!mid || !car.out || d > least) continue
       least = d
       nearest = root
     }
-    for (const { car, root, follow } of models)
+    for (const { car, all, root, follow } of models) {
+      // One that nobody has called yet is nowhere to be seen.
+      all.visible = car.out
+      if (!car.out) continue
       follow(
         eye,
         root === nearest || (ride.inside && ride.car === car) || car.doors.some((d) => d.swing > 0),
       )
+    }
   }
   return { models, add, pose, follow }
 }

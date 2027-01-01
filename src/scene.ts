@@ -39,6 +39,7 @@ const titles: Record<string, string> = {
   [lock.f44.source]: 'BMW modeli',
   [lock.isuzu.source]: 'Isuzu modeli',
   [lock.l200.source]: 'L200 modeli',
+  [lock.raptor.source]: 'Raptor modeli',
 }
 const failed = (message: string) => (cause: unknown) => {
   throw new Error(message, { cause })
@@ -171,7 +172,7 @@ export function depths(x: number, y: number) {
 }
 // The village seen from here: beyond this many metres a square of houses shows only walls and roofs.
 const CLEAR = 150
-const TRIANGLES = 3745596
+const TRIANGLES = 3803607
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')

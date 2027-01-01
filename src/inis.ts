@@ -8,7 +8,7 @@ import type { Point } from './aktas.ts'
 import type { Mast, Own, Pad, Piece, TreeSpot } from './ince.ts'
 
 // A smooth line through some places, with a point every 1.5 m.
-const curve = (marks: Point[]): Point[] => {
+export const curve = (marks: Point[]): Point[] => {
   const at = (k: number) => marks[Math.max(0, Math.min(marks.length - 1, k))],
     out: Point[] = []
   for (let k = 0; k < marks.length - 1; k++) {

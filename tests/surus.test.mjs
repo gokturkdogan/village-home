@@ -11,6 +11,7 @@ import { chance, onRoad, roads } from '../src/koy.ts'
 import { news, where } from '../src/cagir.ts'
 import { meadow, outside } from '../src/cevre.ts'
 import { onMap, sight } from '../src/harita.ts'
+import { DRIVE, LEAVES_AT, RIGHT } from '../src/tepe.ts'
 
 const raw = readFileSync('assets/walk.bin'),
   grid = patch(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2)),
@@ -162,10 +163,10 @@ test('Kapalı araç kapısı durdurur, açılınca garajdan köy yoluna çarpmad
     [-494, 1500],
     [-496, 1750],
     [-500, 2050],
-    [-800, 2240],
-    [-1500, 2270],
-    [-3000, 2330],
-    [-3900, 2430],
+    // Down our own drive, then along the village road toward the fork.
+    ...DRIVE.toReversed().filter(([x, y], k) => (x < -560 || y > 2700) && k % 3 === 0),
+    RIGHT.spot(LEAVES_AT - 7, 0),
+    RIGHT.spot(LEAVES_AT - 12, 0),
   ])
     for (let t = 0; t < 12; t += DT) {
       const [side, ahead] = car.into(x, y)
@@ -181,10 +182,12 @@ test('Kapalı araç kapısı durdurur, açılınca garajdan köy yoluna çarpmad
       )
       worst = Math.max(worst, car.knock)
     }
-  assert(car.x < -3600 && Math.abs(car.y - 2400) < 200, 'yolda değil ' + [car.x, car.y])
+  const [x, y] = RIGHT.spot(LEAVES_AT - 12, 0)
+  assert(Math.hypot(car.x - x, car.y - y) < 400, 'yolda değil ' + [car.x, car.y])
   assert(worst < 0.3, 'çarptı ' + worst)
   assert(Math.abs(car.z - car.earth.height(car.x, car.y)) < 12, 'tekerler yerde değil')
-  assert.equal(car.earth.kind(car.x, car.y), 'beton')
+  assert(car.z < -300, 'tepeden inmedi ' + car.z)
+  assert.equal(car.earth.kind(car.x, car.y), 'toprak')
 })
 test('Köy yollarında dört teker yere basar', () => {
   const { car } = home()
@@ -413,7 +416,7 @@ test('Çağrılan arabanın nerede beklediği söylenir', () => {
   walker.spawn(560, 540, 0, 0, 0)
   assert.deepEqual(
     ride.cars.map((car) => where(car, walker)),
-    ['Garajda · 10 m', 'Evin önünde · 18 m', 'Evin önünde · 17 m'],
+    ['Garajda · 10 m', 'Evin önünde · 18 m', 'Evin önünde · 17 m', 'Çağırınca gelir'],
   )
   ride.cars[1].place(-3000, 2330, 0)
   assert.equal(where(ride.cars[1], walker), '40 m uzakta')

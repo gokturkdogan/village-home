@@ -2,30 +2,39 @@
 // from src/aktas.ts, this file says what stands there. scripts/koy.mjs builds it, src/cevre.ts lays
 // the ground below it and keeps visitors out of the walls. Sizes are design centimetres, see
 // docs/HARITA.md.
-import { clamp, lone, roofs, share, slope, ways, type Point, type Roof } from './aktas.ts'
+import { RAISE, clamp, lone, roofs, share, slope, ways, type Point, type Roof } from './aktas.ts'
 import * as ince from './ince.ts'
 import * as inis from './inis.ts'
+import * as tepe from './tepe.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
 export type { Point } from './aktas.ts'
 const RAD = Math.PI / 180
-// Four stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins,
-// src/vadi.ts goes on from its crossing around the valley, and src/inis.ts leaves its fork beside the
-// graves. The last yards are those of the slopes, see src/cevre.ts.
-const HOMES = { ...ince.HOMES, ...yamac.HOMES, ...vadi.HOMES, ...inis.HOMES },
-  OPEN = [...ince.OPEN, ...yamac.OPEN, ...vadi.OPEN, ...inis.OPEN],
-  WIDER = [...ince.WIDER, ...yamac.WIDER, ...vadi.WIDER, ...inis.WIDER],
-  PIECES = [...ince.PIECES, ...yamac.PIECES, ...vadi.PIECES, ...inis.PIECES],
-  TREES = [...ince.TREES, ...yamac.TREES, ...vadi.TREES, ...inis.TREES]
-export const PADS = [...ince.PADS, ...yamac.PADS, ...vadi.PADS, ...inis.PADS]
+// Five stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins,
+// src/vadi.ts goes on from its crossing around the valley, src/inis.ts leaves its fork beside the
+// graves, and src/tepe.ts leads from the crossing to our house. The last yards are those of the
+// slopes, see src/cevre.ts.
+const HOMES = { ...ince.HOMES, ...yamac.HOMES, ...vadi.HOMES, ...inis.HOMES, ...tepe.HOMES },
+  OPEN = [...ince.OPEN, ...yamac.OPEN, ...vadi.OPEN, ...inis.OPEN, ...tepe.OPEN],
+  WIDER: { from: Point; to: Point; half: number; kind?: Kind }[] = [
+    ...ince.WIDER,
+    ...yamac.WIDER,
+    ...vadi.WIDER,
+    ...inis.WIDER,
+    ...tepe.WIDER,
+  ],
+  PIECES = [...ince.PIECES, ...yamac.PIECES, ...vadi.PIECES, ...inis.PIECES, ...tepe.PIECES],
+  TREES = [...ince.TREES, ...yamac.TREES, ...vadi.TREES, ...inis.TREES, ...tepe.TREES],
+  GONE = [...ince.GONE, ...tepe.NONE]
+export const PADS = [...ince.PADS, ...yamac.PADS, ...vadi.PADS, ...inis.PADS, ...tepe.PADS].map(
+  (pad) => ({ ...pad, level: pad.level - RAISE }),
+)
 // Each list counts from its own first pole. −1 is the very first one of all, −2 the next: there a
 // cable goes on that another list began.
-export const MASTS: ince.Mast[] = [ince.MASTS, yamac.MASTS, vadi.MASTS, inis.MASTS].flatMap(
-  (list, n, all) => {
-    const before = all.slice(0, n).reduce((sum, { length }) => sum + length, 0)
-    return list.map((m) => ({ ...m, to: m.to.map((k) => (k < 0 ? -1 - k : k + before)) }))
-  },
-)
+export const MASTS: ince.Mast[] = [ince, yamac, vadi, inis, tepe].flatMap(({ MASTS: list }, n, all) => {
+  const before = all.slice(0, n).reduce((sum, { MASTS }) => sum + MASTS.length, 0)
+  return list.map((m) => ({ ...m, to: m.to.map((k) => (k < 0 ? -1 - k : k + before)) }))
+})
 
 // Whether a place belongs to one of them. No generated pole stands there, no hydrangeas by the walls,
 // and the concrete is as pale as in the photos.
@@ -33,6 +42,7 @@ const WAY = yamac.RISES[0].map(([x, y]): Point => [x, y])
 export const ours = (x: number, y: number) =>
   ince.ours(x, y) ||
   inis.ours(x, y) ||
+  tepe.ours(x, y) ||
   (x > -103000 &&
     x < -30000 &&
     y > -46500 &&
@@ -85,19 +95,8 @@ export function chance(i: number, j: number, salt = 0) {
 // Concrete for the village roads, earth for the tracks, stone slabs before our two gates.
 export type Kind = 'beton' | 'toprak' | 'taş'
 type Road = { kind: Kind; half: number; line: Point[] }
-// Our own drive leaves the track that comes up the hill beside the garden and runs past both gates.
-export const DRIVE: Road = {
-  kind: 'beton',
-  half: 175,
-  line: [
-    [-4560, 2560],
-    [-3900, 2430],
-    [-3000, 2330],
-    [-1500, 2270],
-    [0, 2260],
-    [900, 2260],
-  ],
-}
+// Our own drive climbs onto the hill and runs past both gates.
+export const DRIVE: Road = { kind: 'beton', half: 175, line: tepe.DRIVE }
 // A track that would run into the road from Soğuksu through the guardrail, see src/yamac.ts.
 const [apart0, apart1] = [yamac.APART.from, yamac.APART.to].map((at) => nearestOn(WAY, ...at)[3]),
   kept = (line: Point[]) =>
@@ -128,7 +127,7 @@ export const roads: Road[] = [
       line:
         inis.COURSE[n] ??
         vadi.COURSE[n] ??
-        (n === vadi.SWING.way ? swung(line) : kind === 2 ? kept(line) : line),
+        (n === vadi.SWING.way ? swung(line) : kind === 2 ? kept(tepe.COURSE[n] ?? line) : line),
     }),
   ),
   DRIVE,
@@ -164,16 +163,18 @@ export const stretch = (from: Point, to: Point) => {
     [first, last] = [near(road, from)[3], near(road, to)[3]].sort((a, b) => a - b)
   return { road: roads.indexOf(road), first, last }
 }
-const wider = WIDER.map(({ from, to, half }) => ({ ...stretch(from, to), half }))
+const wider = WIDER.map(({ from, to, half, kind }) => ({ ...stretch(from, to), half, kind }))
 roads.forEach(({ line, half: thin, kind: own }, road) => {
   for (let k = 1; k < line.length; k++) {
     const [a, b] = [line[k - 1], line[k]],
       wide = wider.find((w) => w.road === road && k > w.first && k <= w.last + 1),
-      // It grows over a few points, no step shows at its end.
-      half = wide
-        ? thin + (wide.half - thin) * clamp(Math.min(k - wide.first, wide.last + 1 - k, 6) / 6, 0, 1)
-        : thin,
-      kind = wide ? 'beton' : own,
+      // It grows over a few points, no step shows at its end. Gravel goes on where the line ends.
+      ends = wide && [
+        wide.kind && wide.first < 1 ? 6 : k - wide.first,
+        wide.kind && wide.last > line.length - 2 ? 6 : wide.last + 1 - k,
+      ],
+      half = wide ? thin + (wide.half - thin) * clamp(Math.min(...ends!, 6) / 6, 0, 1) : thin,
+      kind = wide ? (wide.kind ?? 'beton') : own,
       [x0, x1, y0, y1] = [
         Math.min(a[0], b[0]),
         Math.max(a[0], b[0]),
@@ -317,8 +318,9 @@ const aside = (house: House): House => {
   return { ...house, at }
 }
 export const houses: House[] = roofs.flatMap((roof, n) => {
-  if (ince.GONE.includes(n)) return []
-  const own = HOMES[n],
+  if (GONE.includes(n)) return []
+  const home = HOMES[n],
+    own = home?.z === undefined ? home : { ...home, z: home.z - RAISE },
     house = build(roof, n)
   return [own?.at ? { ...house, ...own } : { ...aside(house), ...own }]
 })
@@ -516,7 +518,7 @@ export const fromThings = (x: number, y: number) =>
   )
 
 // What grows in the forest and between the tea. `r` keeps visitors away from the trunk.
-type TreeKind = 'gürgen' | 'ceviz' | 'ladin' | 'çınar' | 'meyve' | 'fındık'
+type TreeKind = ince.Kind
 export type Tree = { kind: TreeKind; at: Point; h: number; turn: number; tone: number; r: number }
 const tree = (kind: TreeKind, x: number, y: number, h: number, turn: number, tone: number): Tree => ({
   kind,
@@ -526,20 +528,38 @@ const tree = (kind: TreeKind, x: number, y: number, h: number, turn: number, ton
   tone,
   // The branches of a spruce hang down to the ground.
   // A hazel is a bush of many rods.
-  r: { ladin: h * 0.19, çınar: 26 + h * 0.045, fındık: 78 }[kind as string] ?? 26 + h * 0.026,
+  r:
+    { ladin: h * 0.19, çınar: 26 + h * 0.045, fındık: 78, defne: 22 + h * 0.06, gül: h * 0.16 }[
+      kind as string
+    ] ?? 26 + h * 0.026,
 })
 // Along the roads of the photos only what they show.
-const clearings = [...ince.BARE, ...yamac.BARE, ...vadi.BARE, ...inis.BARE].map(([reach, line]) => ({
-  reach,
-  line,
-  x: [Math.min(...line.map((p) => p[0])) - reach, Math.max(...line.map((p) => p[0])) + reach],
-  y: [Math.min(...line.map((p) => p[1])) - reach, Math.max(...line.map((p) => p[1])) + reach],
-}))
+const strips = (all: [reach: number, line: Point[]][]) =>
+  all.map(([reach, line]) => ({
+    reach,
+    line,
+    x: [Math.min(...line.map((p) => p[0])) - reach, Math.max(...line.map((p) => p[0])) + reach],
+    y: [Math.min(...line.map((p) => p[1])) - reach, Math.max(...line.map((p) => p[1])) + reach],
+  }))
+const clearings = strips([...ince.BARE, ...yamac.BARE, ...vadi.BARE, ...inis.BARE, ...tepe.BARE])
 const bare = (x: number, y: number) =>
   clearings.some(
     ({ reach, line, x: [x0, x1], y: [y0, y1] }) =>
       x > x0 && x < x1 && y > y0 && y < y1 && nearestOn(line, x, y)[0] < reach,
   )
+// How much of the wood has lost its leaves, 1 beside the way to our house. Around our garden it stays
+// green.
+const cold = strips(tepe.WINTER)
+const winter = (x: number, y: number) =>
+  x > -2500 && y < 4600
+    ? 0
+    : cold.reduce(
+        (most, { reach, line, x: [x0, x1], y: [y0, y1] }) =>
+          x > x0 && x < x1 && y > y0 && y < y1
+            ? Math.max(most, 1 - nearestOn(line, x, y)[0] / reach)
+            : most,
+        0,
+      )
 const room = (x: number, y: number, r: number) =>
   !bare(x, y) &&
   fromHome(x, y) > 350 + r &&
@@ -570,6 +590,13 @@ export const stands = (i: number, j: number): Tree | null => {
     low = y < -1200 && Math.abs(x - 190) < 5200 ? near : 1
   const h =
     ({ ladin: 1150, fındık: 390 }[kind as string] ?? 900) * (0.85 + 0.55 * size) * (0.3 + 0.7 * low)
+  const frost = winter(x, y)
+  if (kind === 'ladin' ? frost > 0.4 : tone < Math.min(0.94, 2.4 * frost))
+    return kind !== 'fındık'
+      ? tree('çıplak', x, y, h, turn, tone)
+      : turn < 0.6
+        ? tree('defne', x, y, h, turn, tone)
+        : tree('gül', x, y, 0.75 * h, turn, tone)
   return tree(kind, x, y, h, turn, tone)
 }
 const singles: Tree[] = lone.flatMap(([x, y, crown], k) => {
@@ -587,7 +614,9 @@ const singles: Tree[] = lone.flatMap(([x, y, crown], k) => {
               : 'ceviz',
     // The crown gives the height.
     wide = { meyve: 0.72, ladin: 0.42, gürgen: 0.52, ceviz: 0.72, çınar: 0.8, fındık: 0.9 }[kind]
-  return [tree(kind, x, y, clamp((2 * crown) / wide, 260, 1500) * (0.9 + 0.2 * size), turn, tone)]
+  const grown =
+    kind !== 'ladin' && kind !== 'meyve' && tone < Math.min(0.94, 2.4 * winter(x, y)) ? 'çıplak' : kind
+  return [tree(grown, x, y, clamp((2 * crown) / wide, 260, 1500) * (0.9 + 0.2 * size), turn, tone)]
 })
 // Fruit trees and hazels around the houses.
 const orchard: Tree[] = houses.flatMap((h) => {
@@ -630,10 +659,16 @@ const within = (fields: Point[][]) => {
       return odd
     })
 }
-export const garden = within([...ince.GARDENS, ...yamac.GARDENS, ...vadi.GARDENS, ...inis.GARDENS]),
-  wild = within([...ince.WILD, ...yamac.WILD, ...vadi.WILD, ...inis.WILD]),
+export const garden = within([
+    ...ince.GARDENS,
+    ...yamac.GARDENS,
+    ...vadi.GARDENS,
+    ...inis.GARDENS,
+    ...tepe.GARDENS,
+  ]),
+  wild = within([...ince.WILD, ...yamac.WILD, ...vadi.WILD, ...inis.WILD, ...tepe.WILD]),
   // Earth the photos show bare.
-  soil = within(inis.SOIL),
+  soil = within([...inis.SOIL, ...tepe.SOIL]),
   // Tea cut back to its brown wood.
   pruned = within(vadi.PRUNED)
 // The wood on the ground: ferns, leaves and moss. None where the photos show tea or a yard.

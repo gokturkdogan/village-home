@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { roofs } from '../src/aktas.ts'
+import { RAISE, roofs } from '../src/aktas.ts'
 import { land, meadow } from '../src/cevre.ts'
 import { PIECES as FORK } from '../src/ince.ts'
 import {
@@ -149,7 +149,8 @@ test('Evler ve avlular fotoğraftaki yüksekliklerde durur', () => {
           at[1] + du * Math.sin(q) + dv * Math.cos(q),
         ]
       if (fromHouses(...spot) < 60) continue
-      assert(Math.abs(land(...spot) - level) < 60, 'düzlük ' + [spot.map(Math.round), land(...spot)])
+      const off = land(...spot) + RAISE - level
+      assert(Math.abs(off) < 60, 'düzlük ' + [spot.map(Math.round), off])
     }
   // The yard of the long house lies a whole storey below the straight arm beside its gable.
   const yard = land(-29230, -49900),

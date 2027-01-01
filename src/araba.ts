@@ -2,7 +2,7 @@
 // stands in src/araclar.ts. Nothing here draws, that is src/araba-model.ts. Sizes of the car are
 // metres, `side` counts toward the driver's left and `ahead` toward the nose, both from the middle
 // between the axles. Places and heights are plan centimetres like everywhere else, see docs/HARITA.md.
-import { F44, type Kind } from './araclar.ts'
+import { F44, type Kind, type Spot } from './araclar.ts'
 import { WALLS, land, meadow, outside } from './cevre.ts'
 import { paved, piecesNear, tea } from './koy.ts'
 import { clamp, exp, type Walk } from './world.ts'
@@ -70,6 +70,8 @@ type Visitor = { x: number; y: number; z: number; slide?: (dx: number, dy: numbe
 export type Pedals = { steer: number; gas: number; brake: number; hand: boolean }
 const REST: Pedals = { steer: 0, gas: 0, brake: 0, hand: false }
 const STEP = 1 / 240
+// Where a car without a place of its own is kept. Nobody gets there.
+const NOWHERE: Spot = { x: 0, y: 0, yaw: 0, z: 0 }
 
 // A weight on a spring, for the body above its wheels.
 type Spring = { at: number; v: number }
@@ -92,6 +94,7 @@ export class Car {
   kind: Kind
   earth: Earth
   here = false // its model has arrived
+  out = true // it stands somewhere, as one without a place of its own does only after a call
   // The other cars stand in its way.
   others: readonly Car[] = []
   x: number
@@ -126,7 +129,7 @@ export class Car {
   roll: Spring = { at: 0, v: 0 } // left side up
   doors: { swing: number; goal: number }[]
   constructor(ground: Earth, kind: Kind = F44 as Kind) {
-    const { x, y, z, yaw } = kind.home
+    const { x, y, z, yaw } = kind.home ?? NOWHERE
     this.kind = kind
     this.earth = ground
     this.x = x
@@ -139,16 +142,25 @@ export class Car {
     this.doors = kind.doors.map(() => ({ swing: 0, goal: 0 }))
     this.home()
   }
+  // Back to its own place. One that has none is gone until the next call.
   home() {
-    const { x, y, yaw } = this.kind.home
+    const { home } = this.kind,
+      { x, y, yaw } = home ?? NOWHERE
     this.place(x, y, yaw)
+    this.out = !!home
+  }
+  // Whether one can meet it, see it and get in.
+  get stands() {
+    return this.here && this.out
   }
   // Whether a place is free for this car.
   free(x: number, y: number) {
-    return this.earth.free(x, y, this.kind.height) && !this.others.some((o) => o.here && o.covers(x, y))
+    return (
+      this.earth.free(x, y, this.kind.height) && !this.others.some((o) => o.stands && o.covers(x, y))
+    )
   }
   covers(x: number, y: number) {
-    return Math.hypot(x - this.x, y - this.y) < 300 && beside(this.kind.box, ...this.into(x, y)) < 0.04
+    return Math.hypot(x - this.x, y - this.y) < 360 && beside(this.kind.box, ...this.into(x, y)) < 0.04
   }
   // Puts the car down somewhere, at rest and with closed doors.
   place(x: number, y: number, yaw: number) {
@@ -157,9 +169,10 @@ export class Car {
     Object.assign(this, { reverse: false, parked: true, slowing: false, boost: 0, knock: 0 })
     this.eager = this.rest = 0
     this.asleep = false
+    this.out = true
     this.push = { ahead: 0, aside: 0 }
     for (const d of this.doors) d.swing = d.goal = 0
-    this.wheels.fill(this.earth.height(x, y) ?? this.kind.home.z)
+    this.wheels.fill(this.earth.height(x, y) ?? (this.kind.home ?? NOWHERE).z)
     this.touch()
     const { z, pitch, roll } = this.plane()
     this.z = z

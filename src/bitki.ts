@@ -41,6 +41,7 @@ import {
   wood as woods,
   type Tree,
 } from './koy.ts'
+import { ours as gravelled } from './tepe.ts'
 
 // Trees nearer than this stand there with all their leaves, metres.
 const NEAR = 46,
@@ -62,9 +63,14 @@ const meshes = (o: Object3D) => {
   return all
 }
 // No two trees have the same green. Written down as linear light.
-const tint = ({ tone, turn }: { tone: number; turn: number }) => {
+const tint = ({ kind, tone, turn }: Tree) => {
   const k = 1.12 + 0.5 * tone,
     warm = 0.5 + 0.5 * Math.sin(turn * 7)
+  // A tree without leaves is grey brown, seen from afar a little violet.
+  if (kind === 'çıplak') return [k * (0.58 + 0.08 * warm), k * 0.62, k * (0.78 - 0.06 * warm)] as const
+  // Laurels and rhododendrons keep dark leaves.
+  if (kind === 'defne' || kind === 'gül')
+    return [k * (0.62 + 0.16 * warm), k * 0.66, k * (0.74 - 0.1 * warm)] as const
   return [k * (0.88 + 0.3 * warm), k * (0.97 + 0.06 * warm), k * (1.02 - 0.24 * warm)] as const
 }
 // Writes a place into a list of matrices: size, turn around the upright axis, position in metres.
@@ -495,15 +501,15 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           if (path > 0.9 && !hedge) continue
           const [steep, sun] = fall(x, y, z)
           // No bush holds on to a bank beside the road. The photos show tea on steeper slopes.
-          if (steep > (hedge ? 1.7 : mine ? 1.25 : 0.8)) continue
+          if (steep > (mine && gravelled(x, y) ? 2.3 : hedge ? 1.7 : mine ? 1.25 : 0.8)) continue
           const short = pruned(x, y),
             row: Row = [
               x,
               y,
-              z - 6 - 34 * steep,
+              z - 6 - 34 * Math.min(steep, 1.7),
               t * 6.3,
               (short ? 0.86 : 1.04) + 0.16 * s,
-              (short ? 0.5 : hedge ? 1.16 : 0.92) + 0.2 * p + 0.22 * steep,
+              (short ? 0.5 : hedge ? 1.16 : 0.92) + 0.2 * p + 0.22 * Math.min(steep, 1.7),
               // The leaves of the photos are dark and a little brown.
               sun * (1.05 + 0.26 * q) * (mine && !short ? 0.6 : 1),
               0.3 + 0.5 * s + (mine ? 0.3 : 0),
@@ -535,6 +541,8 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
         const z = land(x, y),
           [steep, sun] = fall(x, y, z),
           wood = woods(x, y) > 0.45
+        // No stone holds on to the banks of red earth below our house.
+        if (steep > 1.5 && gravelled(x, y)) continue
         // Stones come to light in the wood and on steep banks.
         if (wood || steep > 0.55) {
           if (s < 0.013 && wood && steep < 0.6)
@@ -574,8 +582,15 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           put2 = (name: string, wide: number, high: number, light: number, warm: number) =>
             // On a bank the lower edge of a tuft must not hang in the air.
             put(name, [x, y, z - 2 - 26 * steep * wide, t * 40, wide, high, sun * light, warm]),
-          size = 0.6 + 0.8 * s
-        if (wood) {
+          size = 0.6 + 0.8 * s,
+          // Beside the gravel to our house the grass is dry, and no flowers stand in it.
+          dry = off > 700 && road < 400 && gravelled(x, y) ? 1 - road / 560 : 0
+        if (dry && p < 1.3 * dry) {
+          if (t < 0.1) put2('başak', (0.34 + 0.2 * q) * size, (0.28 + 0.24 * q) * size, 0.75, 1.2)
+          else if (t < 0.44) put2('ot', 0.42 * size, 0.24 * size, 0.85, 1.4)
+          else if (t < 0.58) put2('eğrelti', 0.8 * size, 0.5 * size, 0.8, q < 0.7 ? 1.7 : 0.35)
+          else if (t < 0.63) put2('yaban', 0.5 * size, 0.4 * size, 0.8, 0.3)
+        } else if (wood) {
           if (t < 0.07) put2('eğrelti', 0.85 * size, 0.72 * size, 1.15, 0.35)
           else if (t < 0.12) put2('yaban', 0.5 * size, 0.48 * size, 1.0, 0.3)
           else if (t < 0.34) put2('ot', 0.42 * size, 0.34 * size, 0.92, 0.4)

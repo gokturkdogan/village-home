@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { roofs } from '../src/aktas.ts'
+import { RAISE, roofs } from '../src/aktas.ts'
 import { land, meadow } from '../src/cevre.ts'
 import {
   fromHouses,
@@ -142,6 +142,7 @@ test('Duvarlar ve direkler yürüyeni durdurur, düzlükler düzdür', () => {
     if (onRoad(...p.at) < 400) continue
     // Another pad may lie lower or higher on the same ground.
     if (ALL.some((o) => o !== p && outsideBox(o.at, o.a, o.half, ...p.at) < 300)) continue
-    assert(Math.abs(land(...p.at) - p.level) < 35, 'düzlük ' + [p.at, Math.round(land(...p.at))])
+    const off = land(...p.at) + RAISE - p.level
+    assert(Math.abs(off) < 35, 'düzlük ' + [p.at, Math.round(off)])
   }
 })

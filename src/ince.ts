@@ -11,7 +11,8 @@ import type { Point } from './aktas.ts'
 // Pieces of road that are wider than the map says, or concrete where it says earth.
 export const WIDER: { from: Point; to: Point; half: number }[] = [
   { from: [-35404, -43019], to: [-27990, -30131], half: 195 },
-  { from: [-28290, -33130], to: [-21343, -27574], half: 190 },
+  // As far as the big laurels, src/tepe.ts goes on from there.
+  { from: [-28290, -33130], to: [-20757, -24200], half: 190 },
   { from: [-28200, -33690], to: [-33060, -35820], half: 168 },
 ]
 // Open concrete: before the graves at the fork, and the crossing of the four roads.
@@ -72,12 +73,6 @@ export const PADS: Pad[] = [
   { at: [-26651, -33088], a: 119, half: [480, 685], level: -5352, bank: 1.2, cut: true },
   // Where a car stands before the old wooden house.
   { at: [-25880, -31610], a: 14, half: [250, 130], level: -5085, bank: 0.7 },
-  // The bank behind the stone wall, where the road reaches the top. It climbs with the road.
-  { at: [-22522, -28726], a: 58, half: [125, 135], level: -4478, bank: 1.6 },
-  { at: [-22368, -28480], a: 58, half: [165, 135], level: -4438, bank: 1.6 },
-  { at: [-22193, -28200], a: 58, half: [165, 135], level: -4404, bank: 1.6 },
-  // Behind it the bank goes on up to the tea.
-  { at: [-22416, -28367], a: 58, half: [285, 65], level: -4345, bank: 0.8 },
 ]
 
 // Houses by their number in src/aktas.ts. `z` is the height of the entrance floor, `more` are the
@@ -143,8 +138,6 @@ export const HOMES: Record<number, Own> = {
   160: { look: 'camlı ev' },
   66: { look: 'tuğla köşe evi' },
   67: { look: 'taş duvarlı ev', z: -4560 },
-  // Seen over the bank at the top of the road: low walls of blocks under grey sheet metal.
-  162: { look: 'briket ahır', roof: 'sac' },
 }
 export const GONE = [84]
 
@@ -335,7 +328,17 @@ export const BARE: [reach: number, line: Point[]][] = [
     ],
   ],
 ]
-type Kind = 'gürgen' | 'ceviz' | 'ladin' | 'çınar' | 'meyve' | 'fındık'
+// A bare alder, a laurel and a rhododendron are the last three.
+export type Kind =
+  | 'gürgen'
+  | 'ceviz'
+  | 'ladin'
+  | 'çınar'
+  | 'meyve'
+  | 'fındık'
+  | 'çıplak'
+  | 'defne'
+  | 'gül'
 export type TreeSpot = [kind: Kind, x: number, y: number, h: number]
 export const TREES: TreeSpot[] = [
   // Alders on both sides of the road that leads down from the fork, and on the edge above the sea.
@@ -423,13 +426,14 @@ export const MASTS: Mast[] = [
   { kind: 'ahşap', at: [-28300, -30900], h: 820, lamp: false, to: [] },
   { kind: 'kafes', at: [-31090, -35160], h: 900, lamp: true, to: [] },
   { kind: 'ahşap', at: [-21300, -28060], h: 820, lamp: false, to: [13] },
-  { kind: 'ahşap', at: [-20990, -25000], h: 820, lamp: true, to: [] },
+  { kind: 'beton', at: [-20830, -27060], h: 800, lamp: true, to: [] },
   { kind: 'ahşap', at: [-23564, -29481], h: 800, lamp: false, to: [] },
-  // The transmitters on the mountain, a thousand metres away, rise over the wood where the road ends.
-  { kind: 'verici', at: [40400, 51650], h: 3400, lamp: false, to: [] },
-  { kind: 'verici', at: [37330, 48980], h: 3200, lamp: false, to: [] },
-  { kind: 'verici', at: [35630, 50250], h: 4900, lamp: false, to: [] },
-  { kind: 'verici', at: [33330, 49140], h: 4500, lamp: false, to: [] },
+  // The transmitters on the ridge above, 750 m from the road, where the photos from five places along
+  // it meet.
+  { kind: 'verici', at: [18300, 42780], h: 2900, lamp: false, to: [] },
+  { kind: 'verici', at: [17700, 43130], h: 2700, lamp: false, to: [] },
+  { kind: 'verici', at: [16050, 44080], h: 4000, lamp: false, to: [] },
+  { kind: 'verici', at: [15500, 44400], h: 4800, lamp: false, to: [] },
 ]
 // Whether a place belongs to this road. No generated pole stands here, no hydrangeas by the walls, and
 // the concrete is as pale as in the photos.
@@ -485,6 +489,4 @@ export const PIECES: Piece[] = [
   { name: 'palmiye', at: [-25362, -32430], a: 0, half: [34, 34] },
   wall([-26020, -32575], [-26098, -32418], { look: 'briket', top: -4985 }),
   wall([-26070, -32380], [-25660, -32235], { look: 'briket', top: -5000 }),
-  wall([-22473, -28998], [-21970, -28190], { look: 'taş', top: [-4474, -4384] }, 16),
-  wall([-22489, -28988], [-22753, -28823], { look: 'kuru taş', top: [-4472, -4500] }, 14),
 ]

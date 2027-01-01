@@ -144,6 +144,56 @@ diffuseColor.rgb*=c;`,
     .replace('#include <color_fragment>', '')
 }
 
+// Gravel on the way to our house. The alpha of its points says how far the edge is: 0 right there,
+// .4 in the wheel tracks, .9 between them, 1 on all other tracks of the village.
+const gravel = (dirt: Texture, litter: Texture, sky: Texture) => (shader: Shader) => {
+  Object.assign(shader.uniforms, {
+    uDirt: { value: dirt },
+    uLitter: { value: litter },
+    uSky: { value: sky },
+  })
+  seen(shader)
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>\nvarying vec3 vRay;uniform sampler2D uDirt,uLitter;\n${SKY}`,
+    )
+    .replace(
+      '#include <map_fragment>',
+      `vec2 p=vMapUv;
+vec3 c=texture2D(map,p).rgb;
+if(vColor.a>.985)c*=vColor.rgb;
+else{
+ float way=length(vRay),lat=vColor.a;
+ // Small grey stones, the same picture twice and turned, so it does not repeat.
+ c=mix(texture2D(map,p*2.3).rgb,texture2D(map,mat2(1.07,.6,-.6,1.07)*p+.37).rgb,.34+.3*smoothstep(8.,60.,way));
+ c=mix(c,vec3(dot(c,vec3(.36,.42,.22))),.7)*vec3(.84,.89,.96);
+ float stain=texture2D(uDirt,p*.09+.29).g*2.18,spot=texture2D(uDirt,p*.37+.53).g*2.18,
+  fine=texture2D(uDirt,p*1.3+.11).g*2.18;
+ c*=mix(1.,clamp(stain,.55,1.2),.5);
+ // Wheels press the stones into brown earth, grass and leaves stay between them and at the rim.
+ float mid=smoothstep(.56,.78,lat+.16*(1.-fine)+.14*(1.-stain))*(1.-smoothstep(.93,.965,lat)),
+  rut=exp(-pow((lat-.4+.1*(spot-1.))/.13,2.)),
+  rim=1.-smoothstep(.0,.17,lat+.16*(fine-1.)+.12*(spot-1.));
+ c=mix(c,c*vec3(.84,.74,.64),.8*rut);
+ vec3 leaves=texture2D(uLitter,p*1.9).rgb;
+ c=mix(c,leaves*mix(vec3(1.42,1.22,1.25),vec3(1.1,1.4,.9),smoothstep(.85,1.15,stain)),
+  .72*mid*smoothstep(.72,1.05,spot*.6+fine*.42));
+ c=mix(c,leaves*vec3(1.6,1.24,1.22),.88*rim);
+ float mark=smoothstep(1.2,1.7,vColor.b/vColor.r);
+ c*=mix(vColor.rgb,vColor.ggg,mark);
+ // Water in the tracks: brown from the earth, and the sky in it.
+ float damp=smoothstep(.56,.74,mark+.3*(1.-stain)+.3*(1.-spot))*smoothstep(.3,.5,mark);
+ vec3 look=normalize(vRay),r=reflect(look,normalize(vec3(.05*(spot-1.),1.,.05*(stain-1.))));
+ float edge=1.-clamp(-look.y,0.,1.);
+ vec3 air=pow(sky(vec3(r.x,abs(r.y),r.z)),vec3(2.2));
+ c=mix(c,c*vec3(.62,.5,.36)+mix(air,vec3(dot(air,vec3(.3333))),.6)*(.12+.78*pow(edge,3.)),damp);
+}
+diffuseColor.rgb*=c;`,
+    )
+    .replace('#include <color_fragment>', '')
+}
+
 // Gives the materials of the village their light. `sharp` keeps roads and walls clear at an angle.
 export function gleam(root: Object3D, sky: Texture, sharp: number) {
   const all = new Set<MeshBasicMaterial>()
@@ -159,9 +209,10 @@ export function gleam(root: Object3D, sky: Texture, sharp: number) {
     if (WALLS.includes(name)) material.onBeforeCompile = weather(dirt, false)
     if (MOSSY.includes(name)) material.onBeforeCompile = weather(dirt, true)
     if (name === 'Beton yol') material.onBeforeCompile = concrete(dirt, litter, sky)
+    if (name === 'Çakıl') material.onBeforeCompile = gravel(dirt, litter, sky)
     if (name === 'Köy camı') material.onBeforeCompile = pane(sky)
     if (COATED.includes(name)) material.onBeforeCompile = varnish(sky)
     // The programs differ only in what these functions remember, three.js cannot see that.
-    if (/^(Köy|Kuru|Beton)/.test(name)) material.customProgramCacheKey = () => 'köy ' + name
+    if (/^(Köy|Kuru|Beton|Çakıl)/.test(name)) material.customProgramCacheKey = () => 'köy ' + name
   }
 }

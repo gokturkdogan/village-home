@@ -972,23 +972,6 @@ function kose(k, house, ground, far) {
 }
 
 // By the `look` in src/ince.ts.
-// A low stable of blocks, its sheet metal lies nearly flat.
-function ahir(k, house, ground, far) {
-  const [U, V] = house.half,
-    TOP = 168,
-    tin = paint(118, 134, 148)
-  for (const side of Object.values(four(k, [-U, U, -V, V]))) {
-    const low =
-      Math.min(...[0, 0.5, 1].map((t) => ground(...side.at(side.long * t, 0, 0).slice(0, 2)))) - 40
-    blocks(k, far, side, [0, side.long], [low, TOP], GREY, { dirt: 0.5 })
-  }
-  const order = ['left', 'right', 'back', 'front'],
-    side = four(k, [-U, U, -V, V])[order[house.door]]
-  strip(k, side, [side.long / 2 - 48, side.long / 2 + 48], [6, 156], 4, TIN, 'Köy sacı')
-  cover(k, far, [-U - 30, U + 30], [-V - 30, V + 30], TOP, 0.12, { tint: tin, hip: false })
-  gables(k, far, [-U, U], [-V, V], TOP, 0.12, 'Köy sıvası', GREY)
-}
-
 export const HOMES = {
   'beyaz ev': beyaz,
   'kaplamalı ev': kapli,
@@ -1002,5 +985,4 @@ export const HOMES = {
   'camlı ev': camli,
   'tuğla köşe evi': kose,
   'taş duvarlı ev': tasli,
-  'briket ahır': ahir,
 }

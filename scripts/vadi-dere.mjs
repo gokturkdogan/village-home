@@ -1,6 +1,7 @@
 // The brook at the bottom of the gully: it falls down the slope over stones, runs through a channel
 // of concrete below the road and on between ferns into the valley. Its course and the height of its
 // bed stand in src/vadi.ts, src/cevre.ts digs the bed.
+import { RAISE } from '../src/aktas.ts'
 import { brook, land } from '../src/cevre.ts'
 import { BROOK } from '../src/vadi.ts'
 import { mix, paint } from './avlu-sekil.mjs'
@@ -50,7 +51,7 @@ export function menfez(k, { half: [U, V], top }) {
 
 // The bed and the water in it, and the stones it runs around.
 export function stream(shape) {
-  const DEEP = 5200,
+  const DEEP = 5200 + RAISE,
     k = new Yapi(shape, { at: [0, 0], z: -DEEP, seed: 61 }),
     { line, half, road } = BROOK,
     rows = []

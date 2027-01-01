@@ -8,6 +8,7 @@ import { news, where } from './cagir.ts'
 import f44 from './cagir-f44.jpg'
 import isuzu from './cagir-isuzu.jpg'
 import l200 from './cagir-l200.jpg'
+import raptor from './cagir-raptor.jpg'
 import { floors, stops, home, storey, Place } from './world.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -15,7 +16,7 @@ const canvas = $<HTMLCanvasElement>('world'),
   dialog = $<HTMLDialogElement>('locations'),
   fleet = $<HTMLDialogElement>('cars'),
   // The cars in the menu that calls them. Drawn by npm run simge.
-  pictures = { f44, isuzu, l200 }
+  pictures = { f44, isuzu, l200, raptor }
 const spot = $<HTMLButtonElement>('spot')
 const expand = $('expand')
 let failed = false,
@@ -108,6 +109,7 @@ async function init() {
     for (const b of list) b.removeAttribute('aria-current')
     current?.setAttribute('aria-current', 'location')
     $('here').textContent = 'Buradasın: ' + storey(here.at) + name
+    meet()
     if (!dialog.open)
       dialog.showModal()
       // The map above the list stays in view.
@@ -413,9 +415,11 @@ async function init() {
     $('visits').append(button)
     return button
   })
+  // One that nobody has called yet has no place to go to.
+  const meet = () => visits.forEach((button, k) => (button.hidden = !ride.cars[k].stands))
   const arrived = () => {
     $('visits').hidden = $('garage').hidden = !ride.here
-    visits.forEach((button, k) => (button.hidden = !ride.cars[k].here))
+    meet()
     park()
     redraw()
     atlas.draw()

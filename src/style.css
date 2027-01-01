@@ -605,14 +605,14 @@ body:has(#cars[open]) :is(#welcome, #controls, #version, header) {
   visibility: hidden;
 }
 #cars {
-  width: 940px;
+  width: 1160px;
 }
 #cars .title {
   padding-bottom: 14px;
 }
 #fleet {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
 }
 #fleet button {
@@ -730,6 +730,12 @@ h3 {
 @media (max-width: 850px) {
   #hint {
     bottom: calc(var(--edge) + 180px);
+  }
+}
+/* A tablet held upright has the height for two rows. */
+@media (max-width: 900px) and (min-height: 501px) {
+  #fleet {
+    grid-template-columns: 1fr 1fr;
   }
 }
 @media (pointer: coarse), (any-pointer: coarse) {
@@ -892,32 +898,6 @@ h3 {
   #groups button {
     font-size: 0.89rem;
   }
-  /* One below the other, the picture beside the words. */
-  #fleet {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  #fleet button {
-    grid-template-columns: 42% 1fr;
-    align-content: center;
-    padding: 0;
-  }
-  #fleet img {
-    grid-row: 1 / 5;
-    height: 100%;
-    margin: 0;
-    object-fit: cover;
-  }
-  #fleet :is(b, span, small) {
-    padding: 0 12px;
-  }
-  #fleet b {
-    align-self: end;
-    padding-top: 10px;
-  }
-  #fleet small {
-    padding-bottom: 10px;
-  }
 }
 @media (max-height: 500px) {
   .title {
@@ -968,6 +948,46 @@ h3 {
   #hint {
     bottom: var(--edge);
     max-width: 44vw;
+  }
+}
+/* No room for four cards side by side: one below the other, the picture beside the words. A small phone
+held sideways takes two in a row. */
+@media (max-width: 535px), (max-width: 700px) and (max-height: 500px) {
+  #fleet {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  #fleet button {
+    grid-template-columns: 42% 1fr;
+    align-content: center;
+    padding: 0;
+  }
+  #fleet img {
+    grid-row: 1 / 5;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+  }
+  #fleet :is(b, span, small) {
+    padding: 0 12px;
+  }
+  #fleet b {
+    align-self: end;
+    padding-top: 10px;
+  }
+  #fleet small {
+    padding-bottom: 10px;
+  }
+}
+@media (min-width: 536px) and (max-width: 700px) and (max-height: 500px) {
+  #fleet {
+    grid-template-columns: 1fr 1fr;
+  }
+  #fleet button {
+    grid-template-columns: 34% 1fr;
+  }
+  #fleet small {
+    white-space: normal;
   }
 }
 /* On a phone held sideways the speed stands beside the buttons at the top. */

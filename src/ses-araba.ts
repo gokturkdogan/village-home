@@ -86,7 +86,7 @@ export class CarSound {
       { now } = desk,
       { shut } = this,
       on = ride.drives && inside
-    if (!car.here) return
+    if (!car.stands) return
     this.knob('rpm', car.rpm)
     this.knob('gas', on ? gas : 0)
     this.knob('boost', on ? car.boost : 0)

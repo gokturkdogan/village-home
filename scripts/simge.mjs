@@ -1,7 +1,8 @@
 // Photographs the house in its own model and draws from that the picture of the loading page, the
 // launch pictures of iOS and the app icons. Run after the look of the house changes, then build.
 // npm run simge -- ikon draws only the icons, from scripts/simge.svg. npm run simge -- araba takes only
-// the pictures of the cars for the menu that calls them (src/cagir-*.jpg).
+// the pictures of the cars for the menu that calls them (src/cagir-*.jpg), or only those of the cars
+// named after it: npm run simge -- araba raptor.
 import { spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { KINDS } from '../src/araclar.ts'
@@ -93,10 +94,13 @@ async function drawIcons() {
 function portrait(k, [w, h]) {
   const { renderer, scene, camera, walker, draw, pose, ride } = window.ev,
     dome = scene.children.find((o) => o.renderOrder === -1000),
-    car = ride.cars[k]
+    car = ride.cars[k],
+    { ends, box } = car.kind,
+    // A long one stands clear of the shutter, seen from further off.
+    off = Math.max(1, box.half / 2.68)
   ride.cars.forEach((other, n) => other.place(-30000, 2330 + 900 * n, 0))
-  car.place(-470, 1230, Math.PI)
-  const [x, y] = car.at(-4.3, 4.1)
+  car.place(-470, Math.max(1230, 950 - 100 * ends[1]), Math.PI)
+  const [x, y] = car.at(-4.3 * off, 4.1 * off)
   walker.spawn(271, 1360, 0, 0, 0)
   Object.assign(walker, { x, y })
   pose(0)
@@ -108,7 +112,7 @@ function portrait(k, [w, h]) {
   camera.fov = 37
   camera.aspect = w / h
   camera.position.set((x - 470) / 100, 1.1, (y - 425) / 100)
-  const [tx, ty] = car.at(0.1, car.kind.box.middle)
+  const [tx, ty] = car.at(0.1, box.middle)
   camera.up.set(0, 1, 0)
   camera.lookAt((tx - 470) / 100, 0.26, (ty - 425) / 100)
   camera.updateProjectionMatrix()
@@ -129,8 +133,10 @@ async function drawCars() {
   const studio = await browser.page()
   if (!(await studio.until(() => window.ev?.ride.cars.every((car) => car.here), [], 20000)))
     throw new Error('Arabalar gelmedi.')
+  const asked = process.argv.slice(3)
   for (const [k, { id }] of KINDS.entries())
-    save(`src/cagir-${id}.jpg`, await studio.eval(portrait, k, [640, 400]))
+    if (!asked.length || asked.includes(id))
+      save(`src/cagir-${id}.jpg`, await studio.eval(portrait, k, [640, 400]))
   await studio.close()
 }
 async function drawHouse() {

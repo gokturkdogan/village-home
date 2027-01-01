@@ -1,9 +1,9 @@
 {
   "model": {
     "source": "Dag-Evi-2.glb",
-    "sha256": "7d0d12c4678d7c62a42def39e3f506d456e159fa82a70a4b18e31e922914193f",
-    "bytes": 102044644,
-    "packed": "ev-7d0d12c4678d7c62.bin"
+    "sha256": "3903edfd8503fb3be76337e2cb731eb9ef4e1353c4d5d6139e0008f1ec82309a",
+    "bytes": 103731452,
+    "packed": "ev-3903edfd8503fb3b.bin"
   },
   "grid": {
     "source": "walk.bin",
@@ -34,5 +34,11 @@
     "sha256": "c886aa09693f2fd9622652e3d37350a307c33f8848c03256c7d8b256c89dbab8",
     "bytes": 13929836,
     "packed": "araba-c886aa09693f2fd9.bin"
+  },
+  "raptor": {
+    "source": "Raptor.glb",
+    "sha256": "ac5bab57ce95be713a6e568ba6932911e2a588570ee41e91eee032efc036d855",
+    "bytes": 9286048,
+    "packed": "araba-ac5bab57ce95be71.bin"
   }
 }

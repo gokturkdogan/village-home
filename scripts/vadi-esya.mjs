@@ -212,7 +212,7 @@ function meyve(k, { half: [U], high, paint: colour }) {
         (0.82 + 0.2 * k.rand()),
       [x, y] = [r * Math.cos(q), r * Math.sin(q)],
       // Nobody runs his head against them.
-      low = Math.max(foot + high * 0.05, g(x, y) + 182),
+      low = Math.max(foot + high * 0.05, g(x, y) + 190),
       at = [x, y, low + (high * 0.89 - low) * t]
     ball(at, 4.4 + 1.2 * k.rand())
     // Some hang in bunches.

@@ -3,7 +3,7 @@
 // itself: whole trees for the far forest, tea from above, and the map of what grows where. Each run
 // draws the same.
 import { readFileSync } from 'node:fs'
-import { crc32, deflateSync, inflateSync } from 'node:zlib'
+import { constants, crc32, deflateSync, inflateSync } from 'node:zlib'
 import jpeg from 'jpeg-js'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -87,21 +87,42 @@ function spread(d, w, h, rounds = 24) {
     if (!known[k]) for (let q = 0; q < 3; q++) d[k * 4 + q] = mean[q] / count
   return d
 }
-export function png(d, w, h) {
+// What a PNG may write instead of a value: the value itself, or how far it is from the one before, from
+// the one above, or from whichever of three is nearest.
+const GUESS = {
+  0: () => 0,
+  1: (a) => a,
+  2: (_, b) => b,
+  4: (a, b, c) => {
+    const p = a + b - c,
+      [da, db, dc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)]
+    return da <= db && da <= dc ? a : db <= dc ? b : c
+  },
+}
+// `tight` tries every way to pack it and takes the shortest. The pixels are the same.
+export function png(d, w, h, tight = false) {
   const row = w * 4,
-    raw = Buffer.alloc((row + 1) * h),
-    px = Uint8Array.from(d, (v, k) => clamp(Math.round(k % 4 === 3 ? v * 255 : v), 0, 255))
-  for (let y = 0; y < h; y++) {
-    raw[y * (row + 1)] = 4
-    for (let x = 0; x < row; x++) {
-      const at = (i, j) => (i < 0 || j < 0 ? 0 : px[j * row + i]),
-        [a, b, c] = [at(x - 4, y), at(x, y - 1), x < 4 ? 0 : at(x - 4, y - 1)],
-        p = a + b - c,
-        [da, db, dc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)]
-      raw[y * (row + 1) + 1 + x] =
-        (px[y * row + x] - (da <= db && da <= dc ? a : db <= dc ? b : c)) & 255
-    }
-  }
+    px = Uint8Array.from(d, (v, k) => clamp(Math.round(k % 4 === 3 ? v * 255 : v), 0, 255)),
+    at = (i, j) => (i < 0 || j < 0 ? 0 : px[j * row + i]),
+    pack = (kind, more) => {
+      const raw = Buffer.alloc((row + 1) * h)
+      for (let y = 0; y < h; y++) {
+        raw[y * (row + 1)] = kind
+        for (let x = 0; x < row; x++)
+          raw[y * (row + 1) + 1 + x] =
+            (px[y * row + x] - GUESS[kind](at(x - 4, y), at(x, y - 1), at(x - 4, y - 1))) & 255
+      }
+      return deflateSync(raw, { level: 9, ...more })
+    },
+    body = tight
+      ? [0, 1, 2, 4]
+          .flatMap((kind) =>
+            [constants.Z_DEFAULT_STRATEGY, constants.Z_FILTERED].map((strategy) =>
+              pack(kind, { memLevel: 9, strategy }),
+            ),
+          )
+          .reduce((a, b) => (b.length < a.length ? b : a))
+      : pack(4)
   const chunk = (name, body) => {
     const out = Buffer.alloc(12 + body.length)
     out.writeUInt32BE(body.length, 0)
@@ -117,7 +138,7 @@ export function png(d, w, h) {
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     chunk('IHDR', head),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IDAT', body),
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
@@ -177,7 +198,7 @@ export function map({ x: [x0, x1], y: [y0, y1] }, step, at) {
       d[o + 2] = Math.round(b * 15) * 17
       d[o + 3] = 1
     }
-  return png(d, w, h)
+  return png(d, w, h, true)
 }
 // How bright a surface without holes is on average, linear. Bark is a photograph of its own.
 const PLAIN = {
@@ -265,8 +286,8 @@ export function portraits(models, leafSheet) {
   })
   // Fewer steps of colour pack much better, and nobody sees them from 50 m.
   for (let k = 0; k < out.length; k++)
-    out[k] = k % 4 === 3 ? Math.round(out[k] * 15) / 15 : Math.min(255, Math.round(out[k] / 6) * 6)
-  return { png: png(out, all, h), sizes }
+    out[k] = k % 4 === 3 ? Math.round(out[k] * 15) / 15 : Math.min(255, Math.round(out[k] / 8) * 8)
+  return { png: png(out, all, h, true), sizes }
 }
 
 // An endless picture of a tea garden from above, made of the bushes themselves. `bushes` are

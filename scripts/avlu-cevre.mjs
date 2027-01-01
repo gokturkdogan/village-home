@@ -18,6 +18,7 @@ import {
   things,
 } from '../src/koy.ts'
 import { LEAVES as SLOPE, ours as down } from '../src/inis.ts'
+import { LEAVES as EDGES, MUD as EARTH, WET as PUDDLES, ours as gravelled } from '../src/tepe.ts'
 import { LEAVES, MUD, WET as VALLEY } from '../src/vadi.ts'
 import { WET } from '../src/yamac.ts'
 import { far } from './aktas-uzak.mjs'
@@ -108,7 +109,17 @@ const speck = (x, y) =>
 
 // Shade below single trees and beside walls, warm light below the street lamps. A table of squares
 // keeps the search short.
-const WIDE = { ladin: 0.24, ceviz: 0.42, gürgen: 0.3, meyve: 0.38, çınar: 0.46, fındık: 0.4 }
+const WIDE = {
+  ladin: 0.24,
+  ceviz: 0.42,
+  gürgen: 0.3,
+  meyve: 0.38,
+  çınar: 0.46,
+  fındık: 0.4,
+  çıplak: 0.12,
+  defne: 0.3,
+  gül: 0.55,
+}
 function soft() {
   const CELL = 1000,
     table = new Map(),
@@ -211,9 +222,10 @@ const closest = (lines, far) => (x, y) =>
       const [d] = nearestOn(line, x, y)
       return Math.max(most, clamp(1.25 - d / half, 0, 1))
     }, 0),
-  wet = closest([...WET, ...VALLEY], 4000),
-  fallen = closest([...LEAVES, ...SLOPE], 9000),
-  mud = closest(MUD, 9000)
+  wet = closest([...WET, ...VALLEY, ...PUDDLES], 4000),
+  fallen = closest([...LEAVES, ...SLOPE, ...EDGES], 9000),
+  mud = closest(MUD, 9000),
+  earth = closest(EARTH, 4000)
 // How bright a slope lies in the evening light, 1 on level ground.
 const sunny = (dx, dy) => clamp(1 + 0.42 * dx - 0.3 * dy, 0.62, 1.34)
 // Pieces of ground 435 m wide, so only those in view are drawn.
@@ -248,7 +260,14 @@ function ground(edge) {
       // Blue means water there.
       c = mix(c, [c[1] * 0.62, c[1], c[1] * 1.24], wet(x, y))
     } else if (name === 'taş') c = [175, 170, 170].map((v) => v * (1 + 0.03 * noise))
-    else if (name === 'toprak') {
+    else if (name === 'toprak' && gravelled(x, y)) {
+      // Grey gravel. The last number says how far its edge is, up to 190 cm, the rest happens in
+      // src/koy-isik.ts: wheel tracks, grass between them, leaves, and water where it is blue.
+      c = paint(212, 211, 214).map((v) => v * (1 + 0.05 * noise + 0.07 * patch(x * 2, y * 2)))
+      c = mix(c, paint(200, 152, 116), 0.8 * clamp(earth(x, y) + 0.3 * noise, 0, 1))
+      last = 246 * clamp(-f[2] / 190, 0, 1) * (1 - 0.85 * fallen(x, y))
+      c = mix(c, [c[1] * 0.62, c[1], c[1] * 1.24], wet(x, y))
+    } else if (name === 'toprak') {
       c = (ours(x, y) ? paint(196, 180, 152) : paint(206, 176, 136)).map((v) => v * (1 + 0.07 * noise))
       // Grass grows between the two tracks.
       const green = clamp(1 - Math.abs(f[2] + 135) / 42, 0, 1) * (0.6 + 0.3 * noise)
@@ -263,7 +282,17 @@ function ground(edge) {
       c = c.map((v, n) => v * (1 + worn * [0.16, -0.02, -0.1][n]))
       c = mix(c, paint(158, 116, 82), 0.75 * fallen(x, y))
       if (pruned(x, y)) c = mix(c, paint(206, 150, 122), 0.8)
+      // Dry leaves and old grass beside the gravel to our house.
+      const verge = wild && gravelled(x, y) ? clamp(1.4 - f[2] / 300, 0, 1) : 0
+      c = mix(c, paint(172, 138, 104), verge * (0.62 + 0.3 * noise))
       if (soil(x, y)) c = mix(c, paint(178, 104, 70), 0.72 + 0.2 * noise)
+      // Moss on the damp side of the bank below our garden.
+      if (x > -6000 && soil(x, y) && gravelled(x, y))
+        c = mix(
+          c,
+          paint(116, 128, 62),
+          0.62 * clamp(1.6 * patch(x * 1.7, y * 1.7) + 0.2, 0, 1) * clamp((f[2] - 70) / 70, 0, 1),
+        )
     }
     // Where something grows the last number tells src/bitki.ts how steep the ground is, 255 on the
     // level and 0 at 1.4.

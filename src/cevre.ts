@@ -2,8 +2,9 @@
 // way. scripts/avlu-cevre.mjs builds the same ground into the model, src/world.ts walks on it. The
 // slope is that of Aktaş köyü, src/aktas.ts, what stands on it is written down in src/koy.ts. All
 // sizes are design centimetres, see docs/HARITA.md.
-import { AREA, border, clamp, slope } from './aktas.ts'
+import { AREA, RAISE, border, clamp, slope } from './aktas.ts'
 import {
+  DRIVE,
   GROVE,
   MASTS,
   PADS,
@@ -27,12 +28,15 @@ import {
   type Point,
 } from './koy.ts'
 import * as inis from './inis.ts'
+import * as tepe from './tepe.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
-const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS],
-  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES]
+const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS, ...tepe.BANKS],
+  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES, ...tepe.RISES]
 const NONE = -1e6,
-  FLAT = -49
+  FLAT = -49,
+  // The level the map has for our garden. The land of the village runs toward it, our hill rises there.
+  BASE = FLAT - RAISE
 // The middle line of the garden walls, and the level ground around them on top of the hill.
 export const WALLS = { x: [-1564, 1944], y: [-1842, 1720] } as const,
   LAWN = { x: [-2100, 2500], y: [-2500, 3000] } as const
@@ -89,6 +93,7 @@ function lift(x: number, y: number) {
   }
   return (sum / all) * (1 - ease(Math.sqrt(near)))
 }
+const sinks = stretch(tepe.AROUND.from, tepe.AROUND.to)
 // Takes over the heights of the photos for the stretch of a road, evened out over 24 m.
 function climb(line: Point[], run: number[], out: Float64Array, n: number) {
   for (const one of climbs) {
@@ -99,7 +104,7 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
       way = marks.map(([x, y, z]) => {
         const t = nearestOn(line, x, y)[3],
           k = Math.min(line.length - 2, Math.floor(t))
-        return [run[k] + (run[k + 1] - run[k]) * (t - k), z]
+        return [run[k] + (run[k + 1] - run[k]) * (t - k), z - RAISE]
       }),
       level = (s: number) => {
         const k = Math.max(
@@ -109,6 +114,8 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
           [[a, from], [b, to]] = [way[k - 1], way[k]]
         return from + (to - from) * clamp((s - a) / (b - a || 1), 0, 1)
       }
+    // Where the old village road goes on.
+    const end = Math.min(line.length - 1, Math.ceil(last))
     let past = -Infinity
     for (let k = Math.ceil(first); k <= Math.floor(last); k++) {
       let [sum, all] = [0, 0]
@@ -122,11 +129,26 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
       const want = sum / all
       if (run[k] - past > 350) {
         past = run[k]
-        const more = want - out[k],
-          // Where the road around the valley leaves İnce.
-          begins = one === climbs[yamac.RISES.length] && run[k] - way[0][0] < 10000,
-          reach = begins ? clamp(Math.abs(more) * 15, 2500, LIFT) : LIFT
-        lifts.push([line[k][0], line[k][1], more, reach])
+        if (tepe.RISES.includes(marks)) {
+          // Around our hill the land goes up and down with the road, but not beyond the places from
+          // where on both old roads stay as they were, nor at the wall with the graves.
+          const more = want - lawned(...line[k], 0),
+            reach =
+              road === sinks.road
+                ? k > sinks.first &&
+                  k < sinks.last &&
+                  Math.min(3600, 0.8 * (run[end] - run[k]), 0.8 * (run[k] - way[0][0]))
+                : road === climbs[climbs.length - tepe.RISES.length].road
+                  ? Math.min(LIFT, 0.8 * (run[k] - way[0][0]))
+                  : LIFT
+          if (reach && reach > 300) lifts.push([line[k][0], line[k][1], more, reach])
+        } else {
+          const more = want - out[k],
+            // Where the road around the valley leaves İnce.
+            begins = one === climbs[yamac.RISES.length] && run[k] - way[0][0] < 10000,
+            reach = begins ? clamp(Math.abs(more) * 15, 2500, LIFT) : LIFT
+          lifts.push([line[k][0], line[k][1], more, reach])
+        }
       }
       out[k] = want
     }
@@ -141,7 +163,7 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
 // The height of each road along its line, in the points of the line: the slope below it, evened out
 // over 50 m and never too steep. Where a road meets an earlier one it takes the height of that.
 const levels: Float64Array[] = [],
-  YARDS = yamac.OPEN.length + vadi.OPEN.length + inis.OPEN.length
+  YARDS = yamac.OPEN.length + vadi.OPEN.length + inis.OPEN.length + tepe.OPEN.length
 {
   const onEarlier = (n: number, [x, y]: Point, far = 200) => {
     let best = [Infinity, 0]
@@ -169,9 +191,9 @@ const levels: Float64Array[] = [],
         sum += raw[q] * w
         all += w
       }
-      // The track that passes our garden stays level with the lawn there.
+      // What passes our hill keeps to the level ground the map has there.
       const lawn = 0.25 * Math.max(0, away(LAWN, ...line[k]) - 500)
-      out[k] = flat ? raw[k] : clamp(sum / all, FLAT - lawn, FLAT + lawn)
+      out[k] = flat ? FLAT : clamp(sum / all, BASE - lawn, BASE + lawn)
     }
     // No car climbs more than this. Halfway between the lowest line above the slope and the highest
     // one below it, cuts and banks stay alike.
@@ -211,22 +233,29 @@ const levels: Float64Array[] = [],
       }
     }
     // The yards along the photos lie level with the road they open onto and with the place they lead to.
-    if (kind === 'beton' && n >= roads.length - YARDS)
+    if (n >= roads.length - (kind === 'beton' ? YARDS : tepe.OPEN.length))
       line.forEach((at, k) => {
         const pad = PADS.find((p) => outsideBox(p.at, p.a, p.half, ...at) < 100)
         out[k] = onEarlier(n, at, 320) ?? pad?.level ?? out[k]
       })
     climb(line, run, out, n)
+    // Our drive climbs evenly from the village road to the edge of the lawn.
+    if (roads[n] === DRIVE) {
+      const top = line.findIndex((at) => away(LAWN, ...at) === 0),
+        foot = onEarlier(n, line[0], 320)!
+      for (let k = 0; k < line.length; k++)
+        out[k] = foot + (FLAT - foot) * clamp(run[k] / run[top], 0, 1)
+    }
     levels.push(out)
   })
 }
-// The bare slope with the level place for our garden: banks run up and down from its edge.
-function lawned(x: number, y: number) {
+// The bare slope, level where the map has our garden: banks run up and down from its edge.
+function lawned(x: number, y: number, more = lift(x, y)) {
   const d = away(LAWN, x, y)
-  if (d === 0) return FLAT
-  const off = slope(x, y) + lift(x, y) - FLAT,
+  if (d === 0) return BASE
+  const off = slope(x, y) + more - BASE,
     most = 0.62 * d
-  return d > 9000 ? FLAT + off : FLAT + most * Math.tanh(off / most)
+  return d > 9000 ? BASE + off : BASE + most * Math.tanh(off / most)
 }
 const yardLevel = lawned(...YARD.at)
 // Beside some roads the slope was dug away: how high the steep bank on their upper side is, for each
@@ -265,7 +294,7 @@ function dale(x: number, y: number) {
     k = Math.min(DALE.length - 2, Math.floor(t)),
     [, , low, flat] = vadi.DALE.line[k],
     [, , next, steep] = vadi.DALE.line[k + 1]
-  let h = low + (next - low) * (t - k) + (flat + (steep - flat) * (t - k)) * round(d, 420)
+  let h = low - RAISE + (next - low) * (t - k) + (flat + (steep - flat) * (t - k)) * round(d, 420)
   for (const { line, level } of LEGS) {
     const [d, , , t] = nearestOn(line, x, y),
       k = Math.min(line.length - 2, Math.floor(t))
@@ -285,15 +314,63 @@ export function brook(x: number, y: number): [far: number, bed: number] | undefi
   if (away(GULLY, x, y) > 900) return
   const [d, , , t] = nearestOn(BROOK, x, y),
     k = Math.min(BROOK.length - 2, Math.floor(t)),
-    [a, b] = [vadi.BROOK.line[k][2], vadi.BROOK.line[k + 1][2]]
+    [a, b] = [vadi.BROOK.line[k][2] - RAISE, vadi.BROOK.line[k + 1][2] - RAISE]
   return [d, a + (b - a) * (t - k)]
+}
+// The hill below our garden: how high the ground lies there at least, and at most. From the lawn it
+// falls gently to the heights written down for its edge. Outside that run banks, above the roads
+// steep and as ragged as earth is.
+const EDGES = tepe.HILL.map(([x, y]): Point => [x, y]),
+  RIM = [...EDGES, EDGES[0]],
+  CREST = frameOf(RIM),
+  // Where its edge is a steep bank.
+  STEEP = EDGES.filter((_, k) => tepe.HILL[k][3] > 2),
+  // The edge in steps of 1.5 m: place, height and how steep it falls from there.
+  rim = tepe.HILL.flatMap((from, k) => {
+    const to = tepe.HILL[(k + 1) % tepe.HILL.length],
+      n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 150)
+    return Array.from({ length: n }, (_, j) => from.map((v, i) => v + ((to[i] - v) * j) / n))
+  })
+function hill(x: number, y: number): [low: number, high: number] | undefined {
+  if (away(CREST, x, y) > 3000) return
+  let odd = false
+  for (let k = 1; k < RIM.length; k++) {
+    const [ax, ay] = RIM[k - 1],
+      [bx, by] = RIM[k]
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd
+  }
+  // What is nearest counts most.
+  let [edge, steep, all] = [0, 0, 0]
+  for (const [px, py, z, fall] of rim) {
+    const w = 1 / ((px - x) ** 2 + (py - y) ** 2 + 400) ** 2
+    edge += (z - RAISE) * w
+    steep += fall * w
+    all += w
+  }
+  edge /= all
+  steep /= all
+  const far = nearestOn(RIM, x, y)[0]
+  if (odd) {
+    const lawn = away(LAWN, x, y),
+      t = far / (far + lawn),
+      wave = 16 * Math.sin(x / 310 + Math.sin(y / 270)) * ease(lawn / 900) * ease(far / 600),
+      h = edge + (FLAT - edge) * t * (1.35 - 0.35 * t) + wave
+    return [h, h]
+  }
+  const ragged =
+      (24 * Math.sin(x / 130 + 1.3 * Math.sin(y / 190)) + 14 * Math.sin((x - y) / 83)) *
+      ease(steep - 1),
+    d = Math.max(0, far + ragged)
+  return [edge - d * steep, edge + d]
 }
 // Roads are cut into the slope and stand on banks above it, with a level verge 2 m wide on both
 // sides: the squares of the net that cross the edge of a road lie level then. The net below follows this within half a
 // metre, good enough for whatever is seen from far away.
 export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
-  const own = Math.min(lawned(x, y), dale(x, y))
   if (away(LAWN, x, y) === 0) return FLAT
+  const mound = hill(x, y),
+    bare = Math.min(lawned(x, y), dale(x, y)),
+    own = mound ? clamp(bare, ...mound) : bare
   let low = -Infinity,
     high = Infinity,
     sum = 0,
@@ -337,6 +414,7 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
   let h = !all ? own : low > high ? sum / all : clamp(own, low, high)
   // A bank never spills over onto a second road.
   for (const top of dug.values()) h = Math.max(h, Math.min(top, most))
+  if (mound) h = Math.max(h, Math.min(mound[0], most))
   // Places that people filled up or dug out. The roads beside them keep their height.
   for (const pad of PADS) {
     if (Math.abs(x - pad.at[0]) > 2400 || Math.abs(y - pad.at[1]) > 2400) continue
@@ -368,9 +446,13 @@ export const NET = {
 export const place = (i: number, j: number): Point => [AREA.x[0] + i * MESH, AREA.y[0] + j * MESH]
 export type Leaf = { i: number; j: number; n: number }
 type Cell = Leaf & { near: Piece[]; kids?: Cell[] | null }
-const seen = [[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN, ...inis.SEEN].map(([a, b]) =>
-  stretch([a[0], a[1]], [b[0], b[1]]),
-)
+const gravel = new Set(tepe.BANKS.map(({ from, to }) => stretch(from, to).road))
+const seen = [
+  ...[[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN, ...inis.SEEN].map(([a, b]) =>
+    stretch([a[0], a[1]], [b[0], b[1]]),
+  ),
+  ...tepe.SEEN.map(({ from, to }) => stretch(from, to)),
+]
 const wanted = (x: number, y: number, size: number, near: Piece[]) => {
   // How fine the ground must be here, for a square of this size around its middle.
   const r = size * 0.7072
@@ -386,12 +468,15 @@ const wanted = (x: number, y: number, size: number, near: Piece[]) => {
     if (seen.some(({ road, first, last }) => p.road === road && p.k > first && p.k <= last))
       ask(d - 60, 85)
     const steep = banks.get(p.road)
-    if (steep && (steep[p.k] || steep[p.k - 1])) ask(d - 480, 85)
+    const dug = steep ? Math.max(Math.abs(steep[p.k]), Math.abs(steep[p.k - 1])) : 0
+    // Behind the low banks on the way to our hill nothing needs it.
+    if (dug) ask(d - (gravel.has(p.road) ? Math.min(480, 140 + dug) : 480), 85)
   }
   ask(outsideBox(YARD.at, YARD.a, YARD.half, x, y) - 120, 170)
   const water = brook(x, y)
   if (water) ask(water[0] - vadi.BROOK.half - 60, 85)
   for (const { at, a, half, wall } of PADS) ask(outsideBox(at, a, half, x, y) - 250, wall ? 85 : 170)
+  if (away(CREST, x, y) < 1500) ask(nearestOn(STEEP, x, y)[0] - 330, 85)
   const lawn = away(LAWN, x, y)
   ask(lawn - 300, lawn === 0 && r < 340 ? 680 : 340)
   if (fromHouses(x, y) < 1500) ask(fromHouses(x, y), 680)

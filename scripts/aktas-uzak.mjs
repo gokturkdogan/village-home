@@ -3,7 +3,7 @@
 // horizon, src/scene.ts. Heights stand in scripts/aktas-uzak-veri.mjs.
 import { inflateSync } from 'node:zlib'
 import { ALTITUDE } from '../src/aktas-veri.ts'
-import { AREA } from '../src/aktas.ts'
+import { AREA, RAISE } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
 import { Shape, mix, paint } from './avlu-sekil.mjs'
 import { X, Y, packed } from './aktas-uzak-veri.mjs'
@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 // The earth bends away, light follows it a little.
 const BEND = 2 * 6371000 * 1.15
 const drop = (x, y) => (((x / 100) ** 2 + (y / 100) ** 2) / BEND) * 100
-const plan = (metres, x, y) => (metres - ALTITUDE) * 100 - 49 - drop(x, y)
+const plan = (metres, x, y) => (metres - ALTITUDE) * 100 - 49 - RAISE - drop(x, y)
 const heights = (() => {
   const raw = inflateSync(Buffer.from(packed, 'base64')),
     step = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)),

@@ -1,4 +1,4 @@
-// The dials of the two pickups, drawn over the pictures that came with their models: the needles, the
+// The dials of the three pickups, drawn over the pictures that came with their models: the needles, the
 // letter of the gear and the lamp of the parking brake. Places are points of those pictures.
 import type { Car } from './araba.ts'
 
@@ -87,7 +87,10 @@ function hub(g: CanvasRenderingContext2D, { x, y }: Dial, r: number, face: strin
 const ROUND: Dial = { x: 535, y: 385, from: 160.2, turn: 219.6, reach: 314, back: 74 },
   // Revs on the left, speed on the right.
   REVS: Dial = { x: 416, y: 408, from: 131.5, turn: 277, reach: 303, back: 0 },
-  SPEED: Dial = { ...REVS, x: 1632 }
+  SPEED: Dial = { ...REVS, x: 1632 },
+  // 0 to 8000 revs and 0 to 160 miles per hour, each over three quarters of a turn.
+  TACHO: Dial = { x: 394, y: 563, from: 135, turn: 270, reach: 148, back: 24 },
+  MILES: Dial = { ...TACHO, x: 1628 }
 export const dials = {
   isuzu: (picture: CanvasImageSource) =>
     panel(
@@ -142,6 +145,44 @@ export const dials = {
         needle(g, REVS, car.parked ? 0 : Math.min(1, car.rpm / 6000), 10, '#f6fbfd')
         needle(g, SPEED, Math.min(1, (car.speed * 3.6) / 200), 10, '#f6fbfd')
         for (const dial of [REVS, SPEED]) hub(g, dial, 39, '#0d1014', '#565f69')
+      },
+    ),
+  raptor: (picture: CanvasImageSource) =>
+    panel(
+      picture,
+      [2048, 1024],
+      0.6,
+      (b) => {
+        // The painted needles go, and the two numbers below them come back.
+        b.lineCap = 'round'
+        b.lineWidth = 15
+        b.strokeStyle = '#090c14'
+        for (const [x, y, u, v] of [
+          [256, 607, 416, 556],
+          [1527, 665, 1645, 546],
+        ]) {
+          b.beginPath()
+          b.moveTo(x, y)
+          b.lineTo(u, v)
+          b.stroke()
+        }
+        b.fillStyle = '#dce6ee'
+        b.font = font(31)
+        b.fillText('1', 273, 588)
+        b.fillText('0', 1541, 651)
+        // Both turn signals were always on, and the gear was every one at once.
+        b.fillStyle = '#04070b'
+        b.fillRect(750, 236, 500, 48)
+        b.fillStyle = '#0a1f29'
+        b.fillRect(752, 627, 188, 48)
+      },
+      (g, car) => {
+        g.fillStyle = '#8bd6dd'
+        g.font = font(38)
+        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, 846, 652)
+        needle(g, TACHO, car.parked ? 0 : Math.min(1, car.rpm / 8000), 7, '#ff5f4c')
+        needle(g, MILES, Math.min(1, (car.speed * 2.23694) / 160), 7, '#ff5f4c')
+        for (const dial of [TACHO, MILES]) hub(g, dial, 14, '#23303c', '#97a3ac')
       },
     ),
 }

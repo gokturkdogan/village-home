@@ -1009,8 +1009,9 @@ export const MASTS: Mast[] = [
   // The lamp behind the unfinished house.
   { kind: 'ahşap', at: [-31250, -29150], h: 760, lamp: true, to: [] },
   // The next masts of the high voltage stand on the hill above the white house and behind it, the
-  // wires cross the road before the drive.
-  { kind: 'pilon', at: [-20300, -18200], h: 1900, lamp: false, to: [12] },
+  // wires cross the road before the drive. The way to our house passes behind the first one and does
+  // not see it.
+  { kind: 'pilon', at: [-23500, -19300], h: 1300, lamp: false, to: [12] },
   { kind: 'pilon', at: [-26600, -26500], h: 1300, lamp: false, to: [-41] },
 ]
 const wall = (

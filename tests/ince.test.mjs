@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { roofs } from '../src/aktas.ts'
+import { RAISE, roofs } from '../src/aktas.ts'
 import { land, meadow } from '../src/cevre.ts'
 import { GONE, HOMES, MASTS, OPEN, PADS, PIECES } from '../src/ince.ts'
 import { fromHouses, houses, onRoad, outsideBox, tea, turned } from '../src/koy.ts'
@@ -47,7 +47,8 @@ const NONE = -1e6,
 test('Dört yoldaki ev tek evdir', () => {
   // From above its terraces looked like a second roof.
   assert.deepEqual(GONE, [84])
-  assert.equal(houses.length, roofs.length - 1)
+  // The roof over the hollow beside our own road, which the later photos show empty, is gone as well.
+  assert.equal(houses.length, roofs.length - 2)
   const home = houses.find(({ n }) => n === 83)
   assert.equal(home.look, 'beyaz ev')
   const near = houses.filter(({ at }) => Math.hypot(at[0] - home.at[0], at[1] - home.at[1]) < 2300)
@@ -108,7 +109,7 @@ test('Kazılan yer eşiği örtmez, doldurulan yer evi havada bırakmaz', () => 
         // Another pad may lie lower or higher on the same ground.
         if (PADS.some((o) => o !== p && outsideBox(o.at, o.a, o.half, ...place) < 300)) continue
         // The net of the land has squares of 1.7 m and more, it rounds the edges off.
-        const off = land(...place) - p.level
+        const off = land(...place) + RAISE - p.level
         assert(p.cut ? off < 35 : Math.abs(off) < 35, 'düzlük ' + [p.at, Math.round(off)])
       }
 })

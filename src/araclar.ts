@@ -1,5 +1,5 @@
 // The cars of the house and what makes each of them drive, sound and look like itself: the BMW in the
-// garage and the two pickups on the lane outside the garden. src/araba.ts moves them, src/motor.ts makes their
+// garage, the two pickups on the lane outside the garden, and the Raptor that only comes when called. src/araba.ts moves them, src/motor.ts makes their
 // sound, src/araba-model.ts draws them. Sizes are metres, `side` counts toward the driver's left and
 // `ahead` toward the nose, both from the middle between the axles. Places and heights are plan
 // centimetres, see docs/HARITA.md.
@@ -49,7 +49,7 @@ export type Voice = {
   cut: readonly [seconds: number, gas: number] // no power between two gears, from this throttle on
   door: number // pitch of its doors
 }
-type Spot = { x: number; y: number; yaw: number; z: number }
+export type Spot = { x: number; y: number; yaw: number; z: number }
 type Half = readonly (readonly [side: number, ahead: number])[]
 
 const door = (
@@ -194,7 +194,12 @@ export const F44 = {
     door: 1,
   } as Voice,
 }
-export type Kind = Omit<typeof F44, 'id'> & { id: 'f44' | 'isuzu' | 'l200' }
+// A car without a `home` stands nowhere until somebody calls it.
+export type Kind = Omit<typeof F44, 'id' | 'home' | 'place'> & {
+  id: 'f44' | 'isuzu' | 'l200' | 'raptor'
+  home?: Spot
+  place?: string
+}
 
 // The Isuzu TFR with the 4JA1: a diesel without a turbo that blows its fuel straight into the
 // cylinders, 172 Nm at 2000 rpm and 59 kW at 4000. Five gears by hand, the rear axle drives.
@@ -400,5 +405,114 @@ export const L200: Kind = {
     door: 0.93,
   },
 }
+
+// The Ford F-150 Raptor of 2018, its V6 with two turbos: 691 Nm at 3500 rpm, 336 kW at 5000. Ten gears,
+// all four wheels drive, and no faster than 172 km/h. It has no place of its own.
+export const RAPTOR: Kind = {
+  id: 'raptor',
+  name: 'Ford F-150 Raptor',
+  about: '4×4 V6 · 450 beygir',
+  it: 'Raptor',
+  wheelbase: 3.75,
+  track: 1.804,
+  radius: 0.477,
+  height: 220, // of the bar behind the cabin, the thin aerial reaches a little higher
+  mass: 2700,
+  inertia: 7600,
+  cg: 0.14 * (3.75 / 2),
+  tall: 0.8,
+  lock: 0.61, // 14.6 m from kerb to kerb
+  rim: 17,
+  torque: [
+    [650, 230],
+    [1200, 420],
+    [2000, 610],
+    [2500, 660],
+    [3500, 691],
+    [4500, 668],
+    [5000, 642],
+    [5500, 575],
+    [6000, 470],
+    [6300, 0],
+  ],
+  gears: [4.696, 2.985, 2.146, 1.769, 1.52, 1.275, 1, 0.854, 0.689, 0.636],
+  back: 4.866,
+  final: 4.1,
+  gain: 0.84,
+  idle: 650,
+  redline: 5900,
+  top: 172 / 3.6,
+  held: [480, 600],
+  most: 691,
+  backing: 380,
+  slip: 1500,
+  converter: 0.8,
+  shift: 0.18,
+  blow: [4, 12],
+  early: 1700,
+  share: [0.42, 0.58],
+  wind: 0.9,
+  brakes: 1.1,
+  // Coarse tyres: less hold on a road than the BMW, far more off it.
+  hold: [0.88, 1.34],
+  bite: 0.84,
+  lean: [0.005, 0.0078],
+  firm: 0.8,
+  box: { side: 1.09, half: 3.055, middle: -0.19 },
+  ends: [2.87, -3.245],
+  outline: around([
+    [0, 2.87],
+    [0.5, 2.85],
+    [0.78, 2.7],
+    [0.95, 2.56],
+    [1.06, 2.36],
+    [1.09, 2],
+    [1.09, 1.3],
+    [1.065, 1],
+    [1.065, -1.2],
+    [1.078, -1.8],
+    [1.07, -2.35],
+    [0.99, -2.75],
+    [0.93, -3.12],
+    [0.6, -3.2],
+    [0, -3.245],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [1, 1.19], 1.23, [0.45, 1.71, 0.26]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [1, 1.19], 1.23, [0.45, 1.71, 0.24]),
+    door('Door_RL', 'Sol arka kapıyı', 1, [1.01, -0.03], 1.01, [0.42, 1.68, -0.66]),
+    door('Door_RR', 'Sağ arka kapıyı', -1, [1.01, -0.03], 1.01, [0.42, 1.68, -0.66]),
+  ],
+  chase: [9, 1.5],
+  tint: '#f2766b',
+  voice: {
+    idle: 650,
+    top: 5900,
+    crank: 210,
+    cranking: 0.68,
+    flare: 850,
+    // Six cylinders, and its exhaust is hardly silenced.
+    strong: [1, 0.9, 1.06, 0.94, 1.03, 0.91],
+    skew: [0, 0.0025, -0.002, 0.003, -0.0015, 0.002],
+    lope: 0.2,
+    pipes: [0.0066, 0.58, 1250, 0.0024, 0.44, 2600],
+    open: [400, 1900, 800],
+    drone: 74,
+    rest: 0.22,
+    loud: 1,
+    cabin: 1,
+    knock: 0,
+    ring: [],
+    whine: 0,
+    fan: 0,
+    turbo: 1.3,
+    spin: 3000,
+    whistle: [2700, 6600],
+    valve: 0.8,
+    crackle: 1,
+    cut: [0.09, 0.4],
+    door: 0.86,
+  },
+}
 // In the order of the menu that calls them.
-export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200]
+export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200, RAPTOR]

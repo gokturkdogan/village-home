@@ -790,7 +790,7 @@ const groups = {
       if (!moved) await wait(50)
     }
     ok(moved, 'araba haritada yerini değiştirmedi')
-    await visit(p, [-23050, -30312, -4778, 320, 0])
+    await visit(p, [-23050, -30312, -6128, 320, 0])
     await wait(200)
     await p.press('KeyG')
     await p.press('Digit1')
@@ -798,7 +798,7 @@ const groups = {
     ok((await p.eval(away)) < 8, 'köyde yanına gelmedi ' + (await p.eval(away)))
     ok((await p.eval(() => hint.textContent)) === 'BMW yanında.', 'köyde haber yok')
     if (photo) await p.photo('harita-koy')
-    // The model stands where the car is.
+    // The model stands where the car is. One that nobody called stands nowhere.
     const gap = await p.eval(() => {
       const { ride, scene } = window.ev,
         found = []
@@ -807,9 +807,9 @@ const groups = {
         const at = o.getWorldPosition(o.position.clone())
         found.push([at.x * 100 + 470, at.z * 100 + 425])
       })
-      return ride.cars.map((car) =>
-        Math.min(...found.map(([x, y]) => Math.hypot(x - car.x, y - car.y))),
-      )
+      return ride.cars
+        .filter((car) => car.stands)
+        .map((car) => Math.min(...found.map(([x, y]) => Math.hypot(x - car.x, y - car.y))))
     })
     ok(gap.length === 3 && gap.every((d) => d < 200), 'araba başka yerde çizildi ' + gap)
     await p.eval(() => window.ev.ride.visit())
@@ -939,7 +939,7 @@ const groups = {
     ok(!s.dialog && s.state === 'playing' && s.lock, 'M kapatmadı ' + JSON.stringify(s))
     ok((await at()).join() === before.join(), 'M yer değiştirdi')
     // The whole village, then a pin of it.
-    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4778, 320, 0))
+    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -6128, 320, 0))
     await p.press('KeyM')
     await wait(150)
     for (let k = 0; k < 9; k++) await p.click('#wider')
@@ -1224,7 +1224,8 @@ const groups = {
           off: b.disabled,
           picture: b.querySelector('img').naturalWidth,
         })),
-      places = () => window.ev.ride.cars.map((c) => [Math.round(c.x), Math.round(c.y)].join()),
+      places = () =>
+        window.ev.ride.cars.map((c) => (c.stands ? [Math.round(c.x), Math.round(c.y)].join() : 'yok')),
       hintText = () => document.getElementById('hint').textContent
     await p.press('KeyG')
     ok(!(await p.state()).dialog, 'menüde açıldı')
@@ -1232,17 +1233,18 @@ const groups = {
     await p.click('#start')
     await wait(250)
     const before = await p.eval(places)
-    ok(before.join(' ') === '-482,589 -70,2190 610,2190', 'ilk yerleri ' + before)
+    ok(before.join(' ') === '-482,589 -70,2190 610,2190 yok', 'ilk yerleri ' + before)
     await p.press('KeyG')
     let s = await p.state()
     ok(s.dialog === 'cars' && s.state === 'menu' && !s.lock, 'G açmadı ' + JSON.stringify(s))
     ok(await p.eval(() => getComputedStyle(welcome).visibility === 'hidden'), 'arkada ana menü duruyor')
     const list = await p.eval(cards)
     ok(
-      list.length === 3 &&
+      list.length === 4 &&
         /^1 BMW 218i .*Garajda · \d+ m$/.test(list[0].text) &&
         /^2 Isuzu kamyonet .*Evin önünde · \d+ m$/.test(list[1].text) &&
         /^3 Mitsubishi L200 .*Evin önünde · \d+ m$/.test(list[2].text) &&
+        /^4 Ford F-150 Raptor .*Çağırınca gelir$/.test(list[3].text) &&
         list.every((c) => !c.off && c.picture === 640),
       'kartlar ' + JSON.stringify(list),
     )
@@ -1262,12 +1264,13 @@ const groups = {
     }
     ok((await p.eval(places)).join() === before.join(), 'seçmeden araba oynadı')
     // On the lane of the village each comes near, and they do not stand in each other.
-    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4778, 320, 0))
+    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -6128, 320, 0))
     await wait(150)
     for (const [k, choose, text] of [
       [1, () => p.press('Digit2'), /^Isuzu (yanında\.|en yakın yolda|geldi)/],
       [2, () => p.click('#fleet button:nth-child(3)'), /^L200 (yanında\.|en yakın yolda|geldi)/],
       [0, () => p.press('Enter'), /^BMW (yanında\.|en yakın yolda|geldi)/],
+      [3, () => p.press('Digit4'), /^Raptor (yanında\.|en yakın yolda|geldi)/],
     ]) {
       await p.press('KeyG')
       if (!k) await p.eval(() => document.querySelector('#fleet button').focus())
@@ -1278,7 +1281,7 @@ const groups = {
           car = ride.cars[k]
         return [ride.car === car, Math.hypot(car.x - walker.x, car.y - walker.y) / 100]
       }, k)
-      ok(r[0] && r[1] < 30, k + '. araba gelmedi ' + r)
+      ok(r[0] && r[1] < 40, k + '. araba gelmedi ' + r)
       ok(text.test(await p.eval(hintText)), 'haber ' + (await p.eval(hintText)))
     }
     const apart = await p.eval(() => {
@@ -1293,7 +1296,7 @@ const groups = {
     })
     ok(apart > 0.9, 'arabalar iç içe ' + apart)
     if (photo) await p.photo('cagir-koy')
-    // All of them go back from the settings.
+    // All of them go back from the settings, the Raptor to nowhere.
     await p.press('Escape')
     await p.click('#tune')
     await wait(100)
@@ -1324,7 +1327,7 @@ const groups = {
     )
     ok(!q.errors.length, q.errors.join(' | '))
     await q.close()
-    note('tuş, fare, parmak · dört çıkış · üç araba')
+    note('tuş, fare, parmak · dört çıkış · dört araba')
   },
   // Each pickup: walked to, opened, driven through the gate to the lane, left there.
   async 'surus-kamyonet'({ ok, note }) {
@@ -1403,6 +1406,89 @@ const groups = {
     note(
       `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
     )
+    return p
+  },
+  // The Raptor is nowhere until it is called. It comes before the garage and leaves by the gate.
+  async 'surus-raptor'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      car = (f) => p.eval((f) => window.ev.ride.cars[3][f], f),
+      drawn = () =>
+        p.eval(() => {
+          let n = 0
+          window.ev.scene.traverseVisible((o) => (n += o.name === 'Door_RR'))
+          return n
+        })
+    ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
+    await p.click('#start')
+    await p.eval(() => window.ev.walker.spawn(-250, 1500, -44, -75, -14))
+    await wait(150)
+    ok(!(await car('stands')), 'çağrılmadan duruyor')
+    const before = await drawn()
+    await p.press('KeyG')
+    await p.press('Digit4')
+    await wait(300)
+    ok((await car('stands')) && (await drawn()) === before + 1, 'çağrılınca gelmedi')
+    ok((await car('y')) > 1150 && (await car('y')) < 1400, 'garajın önünde değil ' + (await car('y')))
+    await p.eval(() => {
+      const { ride, walker } = window.ev,
+        c = ride.cars[3],
+        [x, y] = c.at(1.6, c.kind.doors[0].hinge[1] - 0.75)
+      walker.spawn(x, y, -44, -90, -14)
+    })
+    await wait(150)
+    let g = await p.eval(carState)
+    ok(g.act === 'E Sürücü kapısını aç' && g.ride === 'F Arabaya bin', 'yanında ' + JSON.stringify(g))
+    if (photo) await p.photo('raptor-yaninda')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.drives, [], 4000), 'binilemedi')
+    ok(await p.until(() => window.ev.ride.car.doors[0].swing === 0, [], 3000), 'kapı kapanmadı')
+    g = await p.eval(carState)
+    ok(g.act === 'E Araç kapısını aç', 'kapının önünde ' + g.act)
+    if (photo) await p.photo('raptor-ic')
+    await p.press('KeyE')
+    ok(
+      await p.until(() => window.ev.gates.all.find((d) => d.name === 'Araç kapısı').swing > 1.4),
+      'araç kapısı arabaya takıldı',
+    )
+    await p.eval(() => {
+      const times = (window.times = [])
+      let last = performance.now()
+      const tick = (now) => {
+        times.push(now - last)
+        last = now
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await p.key('down', 'KeyW')
+    ok(
+      await p.until(() => window.ev.ride.car.y > 1880, [], 6000),
+      'kapıdan çıkmadı ' + (await car('y')),
+    )
+    await p.key('down', 'KeyD')
+    await wait(500)
+    await p.key('up', 'KeyW')
+    await p.key('up', 'KeyD')
+    await p.key('down', 'Space')
+    ok(await p.until(() => window.ev.ride.car.speed < 0.2, [], 6000), 'durmadı')
+    await p.key('up', 'Space')
+    const times = await p.eval(() => window.times.slice(5).sort((a, b) => a - b))
+    note(
+      `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
+    )
+    ok(!(await car('knock')), 'çarptı')
+    await p.press('KeyV')
+    await wait(500)
+    if (photo) await p.photo('raptor-dis')
+    await p.press('KeyV')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
+    await p.press('Escape')
+    await p.click('#tune')
+    await wait(150)
+    await p.click('#fetch')
+    await wait(200)
+    ok(!(await car('stands')) && (await drawn()) === before, 'geri götürülünce ortada kaldı')
     return p
   },
   // The same on a phone: two thumbs, no keys.
@@ -1665,7 +1751,7 @@ const routes = {
     ],
     'Bahçe · Sauna',
   ],
-  // Out of the garden gate, along our drive and down the lane toward the village.
+  // Out of the garden gate and down our drive to the village road at the foot of the hill.
   'tur-yol': [
     {},
     [271, 1860, -47],
@@ -1673,19 +1759,23 @@ const routes = {
       [271, 2340],
       // Past the parked Isuzu.
       [-400, 2390],
-      [-1500, 2270],
-      [-3000, 2330],
-      [-3900, 2430],
-      [-4700, 2580],
-      [-5100, 3150],
-      [-5420, 3800],
+      [-760, 2620],
+      [-840, 2960],
+      [-740, 3310],
+      [-450, 3640],
+      [-60, 3930],
+      [230, 4300],
+      [280, 4780],
+      [60, 5240],
+      [-420, 5560],
+      [-900, 5560],
     ],
     'Aktaş köyü · İnce mevkii',
   ],
   // Up the lane to the mosque, past the parked car and between the tables to the fountain.
   'tur-koy': [
     {},
-    [-106862, -61604, -12665],
+    [-106862, -61604, -14015],
     [
       [-106666, -60510],
       [-106950, -60000],

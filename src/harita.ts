@@ -267,7 +267,7 @@ export function createMap(canvas: HTMLCanvasElement, walker: Walk, ride: Ride) {
     far += (want - far) * (far ? exp(2.5, dt) : 1)
     if (Math.abs(want - far) < 15) far = want
     const now = [x, y, yaw * 300, far / 4, cars.indexOf(car)]
-      .concat(cars.flatMap((c) => [+c.here, c.x, c.y, c.yaw * 300]))
+      .concat(cars.flatMap((c) => [+c.stands, c.x, c.y, c.yaw * 300]))
       .map((v) => Math.round(Number(v) / 2))
       .join()
     if (now === shown) return
@@ -296,8 +296,8 @@ export function createMap(canvas: HTMLCanvasElement, walker: Walk, ride: Ride) {
     pin(HOUSE.x, HOUSE.y, () => house(g), false)
     // The car used last stays in sight on the rim, the others show only where they are.
     for (const c of cars)
-      if (c.here && c !== car) pin(c.x, c.y, () => auto(g, c.yaw - yaw, c.kind.tint), undefined)
-    if (car.here && !inside) pin(car.x, car.y, () => auto(g, car.yaw - yaw, car.kind.tint), true)
+      if (c.stands && c !== car) pin(c.x, c.y, () => auto(g, c.yaw - yaw, c.kind.tint), undefined)
+    if (car.stands && !inside) pin(car.x, car.y, () => auto(g, car.yaw - yaw, car.kind.tint), true)
     // Oneself, always in the middle and looking up.
     alone(g, () => self(g, 0))
   }
@@ -400,7 +400,7 @@ export function createAtlas(
         })
     if (scale * 1200 < 24) place(HOUSE, () => house(g))
     for (const c of cars)
-      if (c.here && !(inside && c === car)) place(c, () => auto(g, c.yaw, c.kind.tint))
+      if (c.stands && !(inside && c === car)) place(c, () => auto(g, c.yaw, c.kind.tint))
     place(walker, () => {
       disc(g, 19, '#5fb0ff66')
       self(g, inside ? car.yaw : walker.yaw)

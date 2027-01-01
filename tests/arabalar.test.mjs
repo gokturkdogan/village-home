@@ -1,10 +1,10 @@
-// The three cars together: where they stand, how the two pickups drive, and that each has an engine
-// of its own. The BMW alone is tested in surus.test.mjs and ses.test.mjs.
+// The cars together: where they stand, how the three pickups drive, and that each has an engine of its
+// own. The Raptor stands nowhere until it is called. The BMW alone is tested in surus.test.mjs and ses.test.mjs.
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Car } from '../src/araba.ts'
-import { F44, ISUZU, KINDS, L200 } from '../src/araclar.ts'
+import { F44, ISUZU, KINDS, L200, RAPTOR } from '../src/araclar.ts'
 import { outside } from '../src/cevre.ts'
 import { Gates } from '../src/gates.ts'
 import { Motor } from '../src/motor.ts'
@@ -12,6 +12,7 @@ import { onRoad } from '../src/koy.ts'
 import { patch } from '../src/nav-patches.ts'
 import { Ride } from '../src/surus.ts'
 import { Walk, clamp, stops } from '../src/world.ts'
+import { where } from '../src/cagir.ts'
 
 const raw = readFileSync('assets/walk.bin'),
   grid = patch(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2)),
@@ -22,7 +23,7 @@ function plain(kind, more = {}) {
   car.place(0, 0, 0)
   return car
 }
-// The real place with all three cars, somebody in the front garden.
+// The real place with all cars, somebody in the front garden.
 function home(own = 0) {
   const walker = new Walk(grid),
     gates = new Gates(),
@@ -66,10 +67,11 @@ test('Kamyonetler bahçenin dışındaki yolda park hâlinde, iki kapının ön�
   const { ride } = home()
   assert.deepEqual(
     ride.cars.map((c) => c.kind.id),
-    ['f44', 'isuzu', 'l200'],
+    ['f44', 'isuzu', 'l200', 'raptor'],
   )
-  for (const car of ride.cars) assert.equal(blocked(car), 0, car.kind.name + ' bir şeyin içinde')
-  for (const car of ride.cars.slice(1)) {
+  for (const car of ride.cars.slice(0, 3))
+    assert.equal(blocked(car), 0, car.kind.name + ' bir şeyin içinde')
+  for (const car of ride.cars.slice(1, 3)) {
     const { name } = car.kind
     for (const [x, y] of car.rim()) {
       assert(outside(x, y) && onRoad(x, y) < 0, name + ' yolun dışında ' + [x, y])
@@ -80,6 +82,33 @@ test('Kamyonetler bahçenin dışındaki yolda park hâlinde, iki kapının ön�
     assert.equal(car.yaw, -Math.PI / 2)
     assert(Math.abs(car.plane().pitch) < 0.03 && Math.abs(car.plane().roll) < 0.03, 'yan yatıyor')
   }
+})
+test('Raptor çağrılana kadar hiçbir yerde değildir, yerlerine dönüşte yine kaybolur', () => {
+  const { ride, walker, run } = home(),
+    raptor = ride.cars[3],
+    unseen = (when) => {
+      const { x, y } = raptor
+      assert(raptor.here && !raptor.out && !raptor.stands, when)
+      assert.equal(where(raptor, walker), 'Çağırınca gelir')
+      assert(!ride.cars[0].others.some((o) => o.stands && o.covers(x, y)), when + ': yolu kapatıyor')
+      assert(!ride.stops(x + 50, y, { x: x + 400, y, z: raptor.z }), when + ': yürüyeni durduruyor')
+      assert.equal(ride.rims().length, 3 * F44.outline.length + more, when + ': kapılar onu görüyor')
+    },
+    more = ISUZU.outline.length + L200.outline.length - 2 * F44.outline.length
+  assert.equal(RAPTOR.home, undefined)
+  unseen('başta')
+  run(0.5)
+  unseen('bir süre sonra')
+  const to = ride.call(raptor)
+  assert(to && raptor.stands && ride.car === raptor, 'çağrılınca gelmedi')
+  assert(!where(raptor, walker).startsWith('Çağırınca'), where(raptor, walker))
+  // Somebody may even sit in it when all cars are sent back.
+  ride.seat = 0
+  ride.fetch()
+  assert.equal(ride.seat, -1)
+  unseen('yerlerine dönünce')
+  run(0.5)
+  assert(ride.call(raptor) && raptor.stands, 'ikinci kez gelmedi')
 })
 test('Üç arabanın her biri, öbürleri yerindeyken köy yoluna çıkar', () => {
   const lane = [
@@ -107,7 +136,7 @@ test('Üç arabanın her biri, öbürleri yerindeyken köy yoluna çıkar', () =
   })
 })
 test('Garajın önüne çağrılan her araba kapıdan çıkar, kapı ona takılmadan açılır', () => {
-  for (const k of [0, 1, 2]) {
+  for (const k of [0, 1, 2, 3]) {
     for (const y of [1300, 1900]) {
       const { ride, gate, run } = home(k)
       ride.call(ride.cars[k])
@@ -118,7 +147,7 @@ test('Garajın önüne çağrılan her araba kapıdan çıkar, kapı ona takılm
     const all = home(k),
       { car, ride, gate, run } = all
     ride.call(car)
-    assert(car.y > 1180 && car.y < 1260 && blocked(car) === 0, car.kind.name + ' ' + car.y)
+    assert(car.y > 1180 && car.y < 1270 && blocked(car) === 0, car.kind.name + ' ' + car.y)
     // The tail is clear of the shutter.
     assert(Math.min(...car.rim().map(([, y]) => y)) > 935, car.kind.name + ' kepengin altında')
     gate.toggle({ x: car.x, y: 1300 })
@@ -162,19 +191,24 @@ test('Kamyonetler kendi motorları gibi hızlanır, durur ve döner', () => {
       circle: (Math.max(...xs) - Math.min(...xs)) / 100,
     }
   }
-  const [a, b] = [run(ISUZU), run(L200)]
-  // 59 kW against 1.4 tons, and 131 kW against 2.
+  const [a, b, c] = [ISUZU, L200, RAPTOR].map(run)
+  // 59 kW against 1.4 tons, 131 kW against 2, and 336 kW against 2.7.
   assert(a.hundred > 15 && a.hundred < 21, 'Isuzu 0-100 ' + a.hundred)
   assert(b.hundred > 9 && b.hundred < 12, 'L200 0-100 ' + b.hundred)
   assert(Math.abs(a.top - 138) < 5, 'Isuzu son hız ' + a.top)
   assert(Math.abs(b.top - 176) < 4, 'L200 son hız ' + b.top)
+  assert(c.hundred > 5 && c.hundred < 7.5, 'Raptor 0-100 ' + c.hundred)
+  assert(Math.abs(c.top - 172) < 4, 'Raptor son hız ' + c.top)
+  // Far longer than the others, it needs more room to turn.
+  assert(c.stop > 37 && c.stop < 47, 'Raptor fren ' + c.stop)
+  assert(c.circle > 13 && c.circle < 15, 'Raptor dönüş çapı ' + c.circle)
   for (const r of [a, b]) {
     assert(r.stop > 37 && r.stop < 46, 'fren ' + r.stop)
     assert(r.circle > 11 && r.circle < 12.4, 'dönüş çapı ' + r.circle)
   }
 })
 test('Kamyonetler virajda devrilmeden döner ve köyün en dik yolunu çıkar', () => {
-  for (const kind of [ISUZU, L200]) {
+  for (const kind of [ISUZU, L200, RAPTOR]) {
     for (const v of [50, 90]) {
       const car = plain(kind)
       while (car.ahead * 3.6 < v) car.drive(DT, pedals(0, 1), true)
@@ -196,7 +230,7 @@ test('Kamyonetler virajda devrilmeden döner ve köyün en dik yolunu çıkar', 
   }
 })
 test('Kare hızı kamyonetlerin yolunu da değiştirmez, duran araba uyur', () => {
-  for (const kind of [ISUZU, L200]) {
+  for (const kind of [ISUZU, L200, RAPTOR]) {
     const ends = [1 / 30, 1 / 60, 1 / 120].map((h) => {
       const car = plain(kind)
       for (let k = 0; k < 8 / h; k++) car.drive(h, pedals(k * h > 4 ? 0.5 : 0, 1), true)
@@ -230,16 +264,28 @@ test('Arabalar birbirinin içinden geçmez', () => {
 })
 test('Her arabaya kendi kapısından binilir, bakılan kapı sunulur, inince yanında durulur', () => {
   const { ride, walker, run } = home()
+  // On the open lane, for it has no place of its own.
+  ride.cars[3].place(-1700, 2290, -Math.PI / 2)
   ride.cars.slice(1).forEach((car) => {
     const turn = (car.yaw * 180) / Math.PI
     car.kind.doors.forEach(({ side, hinge, long, object }, k) => {
-      walker.spawn(...car.at(side * 1.6, hinge[1] - long * 0.7), -49, turn + side * 90, 0)
+      walker.spawn(
+        ...car.at(side * (car.kind.box.side + 0.67), hinge[1] - long * 0.7),
+        car.z,
+        turn + side * 90,
+        0,
+      )
       assert.equal(ride.free(), k, car.kind.name + ' ' + object)
       assert.equal(ride.offer().text, object + ' aç')
       walker.yaw += Math.PI
       assert(ride.offer()?.text !== object + ' aç', object + ' sırtı dönükken')
     })
-    walker.spawn(...car.at(1.6, car.kind.doors[0].hinge[1] - 0.8), -49, turn + 90, 0)
+    walker.spawn(
+      ...car.at(car.kind.box.side + 0.67, car.kind.doors[0].hinge[1] - 0.8),
+      car.z,
+      turn + 90,
+      0,
+    )
     ride.press('KeyF')
     run(2)
     assert(ride.drives && ride.car === car, car.kind.name + ' sürülmüyor')
@@ -276,7 +322,9 @@ test('Kepenk yüksek kamyoneti de bekler', () => {
     assert.equal(blocked(car), 0, car.kind.name + ' kepengin altına sığmıyor')
     shutter.toggle()
     run(4)
-    assert(shutter.lift >= car.kind.height + 15 && shutter.lift < shutter.top, 'kepenk ' + shutter.lift)
+    // Above the bar of the Raptor it has to stay fully open.
+    const most = car === ride.cars[3] ? shutter.top : shutter.top - 1
+    assert(shutter.lift >= car.kind.height + 15 && shutter.lift <= most, 'kepenk ' + shutter.lift)
     car.place(-3000, 3000, 0)
     run(4)
     assert.equal(shutter.lift, 0)
@@ -294,7 +342,10 @@ test('Menüden istenen araba gelir, öbürleri yerinde kalır', () => {
       const to = ride.call(car)
       assert(to, name + ': ' + car.kind.name + ' gelmedi')
       assert.equal(ride.car, car)
-      assert(car.x === -482 && car.y > 1180 && car.y < 1260, name + ' ' + [car.x, car.y])
+      assert(
+        car.x === (car.kind === RAPTOR ? -496 : -482) && car.y > 1180 && car.y < 1270,
+        name + ' ' + [car.x, car.y],
+      )
       assert.equal(blocked(car), 0, name)
       assert.deepEqual(
         ride.cars.filter((c) => c !== car).map((c) => [c.x, c.y]),
@@ -303,9 +354,10 @@ test('Menüden istenen araba gelir, öbürleri yerinde kalır', () => {
     }
     // The yard holds one. The others wait on the lane, clear of the gate and of each other.
     for (const order of [
-      [0, 1, 2],
-      [2, 1, 0],
-      [1, 0, 2],
+      [0, 1, 2, 3],
+      [3, 2, 1, 0],
+      [1, 0, 2, 3],
+      [2, 3, 0, 1],
     ]) {
       ride.fetch()
       for (const [n, c] of order.entries()) {
@@ -319,7 +371,7 @@ test('Menüden istenen araba gelir, öbürleri yerinde kalır', () => {
       for (const car of ride.cars) assert.equal(blocked(car), 0, name + ': ' + car.kind.name)
     }
   })
-  // Out in the village all three find a place beside each other.
+  // Out in the village all of them find a place beside each other.
   stops.forEach(([name, floor], k) => {
     if (floor !== 4) return
     ride.fetch()
@@ -339,8 +391,9 @@ test('Menüden istenen araba gelir, öbürleri yerinde kalır', () => {
     }
   })
   ride.fetch()
-  for (const { x, y, yaw, kind } of ride.cars)
-    assert.deepEqual([x, y, yaw], [kind.home.x, kind.home.y, kind.home.yaw])
+  for (const { x, y, yaw, kind, out } of ride.cars)
+    if (kind.home) assert.deepEqual([x, y, yaw], [kind.home.x, kind.home.y, kind.home.yaw])
+    else assert(!out, kind.name + ' kaybolmadı')
 })
 test('Çağrılan her arabanın sürücü kapısına varılır', () => {
   const { ride, walker } = home()

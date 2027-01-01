@@ -29,6 +29,7 @@ import {
 } from '../src/koy.ts'
 import { OPEN as DESCENT } from '../src/inis.ts'
 import { OPEN as VALLEY } from '../src/vadi.ts'
+import { DRIVE, OPEN as HILL } from '../src/tepe.ts'
 import { OPEN as SLOPE } from '../src/yamac.ts'
 import { ShaderLib, Mesh, MeshBasicMaterial, Object3D, Texture, Vector3 } from 'three'
 import { looks, stand } from '../src/koy-esya.ts'
@@ -38,7 +39,7 @@ import { Walk, room, stops, storey } from '../src/world.ts'
 import { open } from '../scripts/ev-glb.mjs'
 
 const NONE = -1e6,
-  OPEN = [...SLOPE, ...VALLEY, ...DESCENT]
+  OPEN = [...SLOPE, ...VALLEY, ...DESCENT, ...HILL]
 const buf = readFileSync('assets/walk.bin'),
   grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)),
   { nodes } = open(readFileSync('assets/Dag-Evi-2.glb')),
@@ -91,9 +92,9 @@ test('Ev işaretlenen tepede düz çimde durur, köyde hiçbir şey bahçemize g
     assert(fromHome(...at) > Math.hypot(...half), (name ?? type ?? 'direk') + ' bahçemizde ' + at)
   for (const { at, r, kind } of [...forest, ...planted])
     assert(fromHome(...at) > 300 + r, kind + ' bahçemizde ' + at)
-  // The village lies lower, the slope behind it rises above our roof.
+  // The village lies lower, the slope behind it rises above our hill.
   assert(
-    land(...mosque.at) < -11000 && land(-60000, 0) > 1000,
+    land(...mosque.at) < -12000 && land(-60000, 0) > 200,
     [land(...mosque.at), land(-60000, 0)].join(),
   )
 })
@@ -220,21 +221,11 @@ test('Yolların ortasında yürüyen hiçbir yerde takılmaz', () => {
   assert(steep < 0.5, 'en dik beton yol ' + steep)
   // One of them with real steps: from our gate down our own drive.
   const p = out(271, 1900)
-  for (const [x, y] of [
-    [271, 2260],
-    [-1500, 2260],
-  ]) {
+  for (const [x, y] of [[271, 2260], ...DRIVE.toReversed().filter(([x, y]) => x < 271 || y > 2260)]) {
     p.slide(x - p.x, y - p.y)
     assert(Math.hypot(p.x - x, p.y - y) < 0.5, 'araç yolu ' + [x, y, p.x, p.y])
   }
-  for (const [x, y] of roads
-    .find(({ line }) => line.some(([a, b]) => a === -3900 && b === 2430))
-    .line.toReversed()) {
-    if (x > -1500) continue
-    p.slide(x - p.x, y - p.y)
-    assert(Math.hypot(p.x - x, p.y - y) < 0.5, 'araç yolu ' + [x, y, p.x, p.y])
-  }
-  assert(p.z < -200, 'yamaçtan inilmedi ' + p.z)
+  assert(p.z < -300, 'tepeden inilmedi ' + p.z)
 })
 test('Duvarın, evlerin, ağaçların ve eşyaların içine girilmez, köyün ucunda durulur', () => {
   const near = (x, y, what) => {
@@ -509,7 +500,7 @@ test('Köyün ışığı bütün malzemelere bağlanır', () => {
 test('Köyün yapıları, durakları ve yer adları yerindedir', () => {
   const kinds = {}
   for (const { type } of houses) kinds[type] = (kinds[type] ?? 0) + 1
-  assert.deepEqual(kinds, { ev: 157, ek: 30, cami: 1, indra: 4 })
+  assert.deepEqual(kinds, { ev: 157, ek: 29, cami: 1, indra: 4 })
   assert.deepEqual(
     things.filter(({ name }) => name === 'tabela').map(({ text }) => text[1]),
     ['SOĞUKSU MEVKİİ', 'ÇİÇEKÖREN MEVKİİ', 'İNCE MEVKİİ'],

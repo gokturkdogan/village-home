@@ -19,7 +19,7 @@ Aşağıdaki bağlantılar uygulamanın çalışması için gerekmeyen resmî ba
 | Çatıların yeri, ölçüsü ve rengi, orman, çay ve toprak alanları, tek ağaçlar, haritada olmayan yollar | Esri World Imagery uydu görüntüsü | Görüntünün kendisi projede yoktur, üstünden elle ve betikle çizildi |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), bu bölgede SRTM | Yaklaşık 30 m çözünürlük. Yamaçtaki küçük basamaklar görünmez |
 
-Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun ve mezarlıklı çataldan aşağı inen yolun evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
+Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun mezarlıklı çataldan aşağı inen yolun ve dört yoldan evin tepesine gelen yolun evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
 
 ## Köyün fotoğrafları
 
@@ -63,6 +63,8 @@ Yeniden üretmek için Python, numpy ve ffmpeg gerekir: `python3 scripts/ses-kay
 `assets/218i/` içindeki 2021 BMW 218i Gran Coupé SketchUp modelini kullanıcı verdi, yanında lisans dosyası yoktur. Oyundaki BMW ondan üretilir. Ondan önce kullanılan BMW M235i xDrive Gran Coupé (F44) modeli `assets/f44/` içinde durur ve artık okunmaz, onu da kullanıcı vermişti. Sürüşün hedefleri M235i'nindir (beygir, tork, ağırlık, vites oranları, 0-100, son hız, dönüş çapı) [BMW Group basın bilgisi](https://www.press.bmwgroup.com/belux/article/attachment/T0301792FR/440075) ile [auto motor und sport teknik verisinden](https://www.auto-motor-und-sport.de/fahrbericht/bmw-m235i-xdrive-gran-coupe-m-performance/technische-daten/) alındı. Kamuya açık veya ticari bir yayından önce modelin ve BMW markasının kullanım hakkını ayrıca denetle.
 
 `assets/isuzu/` ve `assets/l200/` içindeki Isuzu kamyonet ile Mitsubishi L200 modellerini de kullanıcı verdi, yanlarında lisans dosyası yoktur. Aynı denetim bu iki model ve marka için de geçerlidir. Isuzu'nun motor değerleri (4JA1, turbosuz 2.5 dizel) [Barrington Diesel Club 4J](https://barringtondieselclub.co.za/isuzu/isuzu-4j.html) ve [4JA1](https://barringtondieselclub.co.za/isuzu/isuzu-4ja1-4jh1-tc.html) sayfalarından, L200'ünkiler (2.5 DI-D, 178 beygir, otomatik) [auto-data.net](https://www.auto-data.net/en/mitsubishi-l200-iv-double-cab-facelift-2010-2.5-hp-di-d-178hp-automatic-18120) ve [autodata1.com](https://www.autodata1.com/en/car/mitsubishi/l200/l200-2010-25-hp-di-d-178-hp-automatic/m:amp) sayfalarından alındı. Vites oranları yaklaşıktır. Motor sesleri kayıt değildir, `src/motor.ts` üretir.
+
+`assets/raptor/Raptor.glb` içindeki Ford F-150 Raptor modelini kullanıcı verdi (`ford-f-150-raptor`, Sketchfab'dan dışa aktarılmış). Yanında lisans dosyası yoktur, içindeki adlar bir oyun modundan geldiğini düşündürür. Yapanı ve izni belli olmadan kamuya açık veya ticari bir yayında kullanma. Motor ve vites değerleri gerçeğine yakın seçilmiştir, resmî kaynakla karşılaştırılmadı.
 
 ## Lisans
 

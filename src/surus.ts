@@ -64,11 +64,11 @@ export class Ride {
     return this.outsideView && this.drives
   }
   stops(x: number, y: number, from: { x: number; y: number; z: number }) {
-    return this.cars.some((car) => car.here && car.stops(x, y, from))
+    return this.cars.some((car) => car.stands && car.stops(x, y, from))
   }
   // The outlines of all cars, for the gates.
   rims() {
-    return this.cars.flatMap((car) => (car.here ? car.rim() : []))
+    return this.cars.flatMap((car) => (car.stands ? car.rim() : []))
   }
   // The car and its door that somebody on foot looks at.
   private near(): [car: Car, door: number] | undefined {
@@ -76,7 +76,7 @@ export class Ride {
     let best: [Car, number] | undefined,
       most = 0
     for (const car of this.cars) {
-      const sight = car.here ? car.sight(x, y, z, yaw) : undefined
+      const sight = car.stands ? car.sight(x, y, z, yaw) : undefined
       if (!sight || sight[1] <= most) continue
       most = sight[1]
       best = [car, sight[0]]
@@ -227,11 +227,11 @@ export class Ride {
     const { walker, car } = this
     let moved = false
     for (const other of this.cars)
-      if (other !== car && other.here) {
+      if (other !== car && other.stands) {
         moved = other.drive(dt) || moved
         moved = other.swing(dt, this.inside ? undefined : walker) || moved
       }
-    if (!car.here) return moved
+    if (!car.stands) return moved
     this.clock += dt
     if (this.moving) {
       this.time += dt

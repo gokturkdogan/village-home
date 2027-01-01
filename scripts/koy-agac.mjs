@@ -142,6 +142,7 @@ export function leafy({
   forks = 4,
   size = 150,
   bark = [150, 136, 116],
+  green = [1, 1, 1],
   rise = 0.55,
   sink = 0.16,
   fruit,
@@ -172,7 +173,9 @@ export function leafy({
         (p, t) => {
           const [open, d] = out(p)
           // The lower ends lie in the shade of the leaves above them.
-          return lit(unit(plus(d, look, 0.45)), clamp(open ** 1.7 * (0.72 + 0.34 * t), 0, 1), own)
+          return lit(unit(plus(d, look, 0.45)), clamp(open ** 1.7 * (0.72 + 0.34 * t), 0, 1), own).map(
+            (v, k) => v * green[k],
+          )
         },
         { sink },
       )
@@ -324,6 +327,76 @@ const wave = (seed, high, lean, n = 6) => {
       high * t,
     ]
   })
+}
+
+// An alder in winter: one straight trunk, limbs that rise all around it, and fine rods on these.
+// `fat` makes them thicker for the picture from afar, where a thin rod would be lost.
+function winter(seed, lean, fat = 1) {
+  const s = new Bitki(),
+    rand = random(seed),
+    path = wave(seed, 965, lean, 8),
+    bark = [158, 150, 140],
+    thick = (t) => 12.5 * (1 - 0.9 * t ** 0.9),
+    wood = (ray, p) => lit(ray, clamp(0.5 + p[2] / 1400, 0, 1), 1).map((v, k) => (v * bark[k]) / 200),
+    rod = (p, way, long, r) => {
+      const side = unit(cross(way, [rand() - 0.5, rand() - 0.5, rand() - 0.5])),
+        q = plus(p, way, long),
+        part = s.part('Kabuk')
+      s.sheet(
+        part,
+        [
+          [p, r],
+          [q, r * 0.45],
+        ].map(([at, w], k) =>
+          [-1, 1].map((n) =>
+            s.put(part, plus(at, side, n * w * fat), [0.5 + 0.02 * n, k], wood(way, at)),
+          ),
+        ),
+      )
+    }
+  s.limb(
+    [plus(path[0], [0, 0, -1], 40), ...path],
+    [20, 15, ...path.slice(1).map((_, k) => Math.max(1.2, thick((k + 1) / 7)))],
+    wood,
+    8,
+  )
+  const turn = 6.3 * rand()
+  for (let k = 0; k < 24; k++) {
+    const t = 0.27 + (0.7 * (k + 0.5 * rand())) / 24,
+      q = turn + k * 2.39996 + 0.6 * (rand() - 0.5),
+      long = (70 + 250 * (1.08 - t)) * (0.78 + 0.44 * rand()),
+      from = along(path, t),
+      up = 0.55 + 0.55 * t,
+      way = [0, 0.4, 0.75, 1].map((u) =>
+        plus(from, unit([Math.cos(q), Math.sin(q), up * (0.6 + 0.9 * u)]), long * u),
+      ),
+      first = Math.max(1.5, thick(t) * 0.46)
+    s.limb(
+      way,
+      [first, first * 0.7, first * 0.45, 0.8].map((r) => r * (1 + 0.5 * (fat - 1))),
+      wood,
+      4,
+    )
+    for (let m = 0; m < 6; m++) {
+      const u = 0.2 + (0.8 * (m + 0.5 * rand())) / 6,
+        foot = along(way, u),
+        a = q + (m % 2 ? 1 : -1) * (0.55 + 0.6 * rand()),
+        far = long * (0.5 - 0.24 * u) * (0.75 + 0.5 * rand()),
+        dir = unit([Math.cos(a), Math.sin(a), 0.5 + 0.7 * rand()])
+      rod(foot, dir, far, 1.15)
+      rod(foot, dir, far * 0.9, 1.15)
+      for (let n = 0; n < 4; n++) {
+        const b = a + (n % 2 ? 1 : -1) * (0.5 + 0.5 * rand())
+        rod(
+          plus(foot, dir, far * (0.3 + 0.19 * n)),
+          unit([Math.cos(b), Math.sin(b), 0.35 + 0.9 * rand()]),
+          far * (0.34 + 0.3 * rand()),
+          0.72,
+        )
+      }
+    }
+  }
+  return s
 }
 
 // Oriental spruce: branches in whorls, long and hanging below, short and rising on top.
@@ -532,13 +605,41 @@ export function kinds() {
         rise: 0.3,
       })
     }
+  // Laurel: some thin stems from one root, dark leaves down to the ground. A rhododendron is wider
+  // than it is high and hangs over on all sides.
+  const evergreen = (seed, n, far, more) => {
+    const r = random(seed)
+    return leafy({
+      seed,
+      cells: ['çay', 'çay', 'kayın'],
+      stems: Array.from({ length: n }, (_, k) => {
+        const q = (k * 6.3) / n + 0.5 * r(),
+          out = far * (0.55 + 0.6 * r())
+        return {
+          girth: 11,
+          share: 1 / n,
+          path: [0, 0.3, 0.65, 1].map((t) => [
+            (14 + out * t ** 1.3) * Math.cos(q),
+            (14 + out * t ** 1.3) * Math.sin(q),
+            (700 + 200 * r()) * t,
+          ]),
+        }
+      }),
+      high: 985,
+      forks: 3,
+      rise: 0.35,
+      sink: 0.1,
+      ...more,
+    })
+  }
   const r = random(91),
     // Every sample is exactly 10 m high.
     even = (s) => {
       let high = 0
       for (const { p } of s.parts.values())
         for (let k = 2; k < p.length; k += 3) high = Math.max(high, p[k])
-      for (const { p } of s.parts.values()) for (let k = 0; k < p.length; k++) p[k] *= 1000 / high
+      for (const { parts } of [s, s.far ?? { parts: new Map() }])
+        for (const { p } of parts.values()) for (let k = 0; k < p.length; k++) p[k] *= 1000 / high
       return s
     }
   const all = {
@@ -575,6 +676,30 @@ export function kinds() {
       }),
     ],
     fındık: [hazel(61), hazel(66)],
+    çıplak: [
+      [71, [34, -20]],
+      [78, [-52, 30]],
+    ].map(([seed, lean]) => Object.assign(winter(seed, lean), { far: winter(seed, lean, 3.2) })),
+    defne: [
+      evergreen(83, 4, 130, {
+        low: 70,
+        wide: 285,
+        profile: (t) => 0.6 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.8 * t)) - 0.5 * t ** 3,
+        branches: 29,
+        size: 148,
+        green: [0.6, 0.68, 0.74],
+      }),
+    ],
+    gül: [
+      evergreen(87, 5, 300, {
+        low: 210,
+        wide: 540,
+        profile: (t) => Math.sqrt(Math.max(0.1, 1 - (1.3 * t - 0.3) ** 2)),
+        branches: 30,
+        size: 306,
+        green: [0.56, 0.62, 0.66],
+      }),
+    ],
   }
   for (const shapes of Object.values(all)) shapes.forEach(even)
   return all
