@@ -59,7 +59,7 @@ function fail(e: unknown) {
   for (const open of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) open.close()
   $('play').hidden = $('pause').hidden = $('menu').hidden = true
   $('welcome').hidden = false
-  $('start').hidden = true
+  $('first').hidden = true
   $('status').textContent = e instanceof Error ? e.message : 'Model açılamadı.'
   $('retry').hidden = false
   $('retry').onclick = () => location.reload()
@@ -330,7 +330,7 @@ async function init() {
   sway.dispatchEvent(new Event('change'))
   world.hover(flight(0))
   loading(100)
-  $('start').hidden = false
+  $('first').hidden = false
   rest()
   window.addEventListener('resize', () => {
     world.resize()

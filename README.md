@@ -26,14 +26,14 @@ npm run dev
 | W A S D | Yürü ve yana geç |
 | Fare, sürükleme veya klavye okları | Etrafa bak |
 | Shift, C | Koş, basılı tutarak eğil |
-| M | Büyük harita: yerini ve arabaları gösterir, sürüklenir ve yakınlaştırılır. Altında ışınlanma konumları vardır. M yeniden basınca gezinti sürer |
-| Esc | Duraklat |
+| M | Tam ekran harita: yerini ve arabaları gösterir. Sürüklenir, tekerlekle veya iki parmakla yakınlaştırılır, bir noktaya basınca oraya ışınlanırsın. M yeniden basınca gezinti sürer |
+| Esc | Tam ekran menü: Harita, Kontroller, Ayarlar. Q ve E sayfa değiştirir, Esc yeniden basınca gezinti sürer |
 | G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet, Mitsubishi L200 veya Ford F-150 Raptor. Dokun, tıkla ya da 1, 2, 3, 4'e bas, seçtiğin araba gelir. Raptor yalnız çağırınca vardır |
 | E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
 | F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |
 | Arabada W S A D veya oklar | Gaz, fren ve geri, direksiyon |
 | Arabada Boşluk, V, L | El freni, iç ve dış kamera, farlar |
-| Ayarlar, Ses düzeyi | Doğa, ev ve araba seslerini kıs veya kapat. Ses ilk basışta başlar, menüde susar |
+| İlk ekranda veya menüde Ayarlar, Ses | Doğa, ev ve araba seslerini kıs veya kapat. Ses ilk basışta başlar, menüde susar |
 | Sol alttaki harita | Baktığın yön yukarıdadır. Köyün yollarını ve evlerini, arabaları ve uzaktayken evin yönünü gösterir |
 | Telefon | Solda hareket çubuğu, üstünde harita ve araba çağırma düğmesi, sağda sürükleme, koşma düğmesi. Arabada solda direksiyon, sağda gaz ve fren |
 

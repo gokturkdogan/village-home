@@ -315,9 +315,107 @@ const ink = (name) => {
   return (n * 4) / data.length
 }
 
+// Every screen the layout has to fit, with its safe areas.
+const sizes = {
+  '1366x768': 0,
+  '390x844': [47, 0, 34, 0],
+  '844x390': [0, 47, 21, 47],
+  '932x430': [0, 59, 21, 59],
+  // Dynamic Island: the inset is the island and the clock, or the island on its side.
+  '402x874': [62, 0, 34, 0],
+  '874x402': [0, 62, 20, 62],
+  '320x568': [0, 0, 0, 0],
+  '568x320': [0, 0, 0, 0],
+  '768x1024': [24, 0, 20, 0],
+  '1180x820': [24, 0, 20, 0],
+}
+// Runs in the page: what overlaps, is cut off, too small or outside the safe area.
+const audit = ([top, right, bottom, left]) => {
+  const open = document.querySelector('dialog[open]'),
+    box = open ?? document,
+    out = [],
+    seen = []
+  for (const e of box.querySelectorAll(
+    'button, input, h1, h2, h3, p, kbd, .touch-note, #stick, #map, #keysPage span, .setting span',
+  )) {
+    if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
+    const r = e.getBoundingClientRect(),
+      // A page of the menu scrolls on its own. What it hides below its edge cannot be met.
+      page = e.closest('#keysPage, #tunePage')?.getBoundingClientRect()
+    if (page && (r.bottom > page.bottom || r.top < page.top)) {
+      if (r.left < page.left - 1 || r.right > page.right + 1) out.push(e.id + ' sayfadan taşıyor')
+      continue
+    }
+    const name = e.id || e.textContent.trim().slice(0, 18),
+      font = parseFloat(getComputedStyle(e).fontSize)
+    if (!r.width) continue
+    // List buttons have a clear 10 px margin around their text.
+    const slack = open ? 11 : 1
+    const scrolls = open && box.scrollHeight > box.clientHeight
+    if (
+      r.left < left - slack ||
+      r.right > innerWidth - right + slack ||
+      (!scrolls && (r.top < top - 1 || r.bottom > innerHeight - bottom + 1))
+    )
+      out.push(name + ' güvenli alanın dışında')
+    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden')
+      out.push(name + ' kesik')
+    if (font < 13.5 && e.textContent.trim()) out.push(name + ' yazısı ' + font)
+    // A row of the settings is pressed as a whole, its slider lies in it.
+    if (!e.matches('button, input, #stick, #map, #hint, #dash p')) continue
+    const area = r
+    if (!e.matches('p') && Math.min(area.width, area.height) < 44) out.push(name + ' küçük')
+    if (box === document)
+      for (const [other, o] of seen)
+        if (r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom)
+          out.push(name + ' × ' + other)
+    seen.push([name, r])
+  }
+  if (document.documentElement.scrollWidth > innerWidth) out.push('sayfa taşıyor')
+  if (box !== document) {
+    const r = box.getBoundingClientRect()
+    if (r.left < left || r.top < top || r.right > innerWidth - right || r.bottom > innerHeight - bottom)
+      out.push('pencere güvenli alanın dışında')
+  }
+  return out
+}
+// The loading page of a visit whose model never comes, once its styles and letters are there.
+async function openHeld(p) {
+  await p.open()
+  const there = () =>
+    document.readyState === 'complete' && document.getElementById('status').offsetWidth > 0
+  if (!(await p.until(there))) throw new Error('Yükleme ekranı açılmadı')
+  await p.eval(() => document.fonts.ready.then(() => 0))
+  await wait(300)
+}
+// Takes every screen through the same steps, three at a time.
+async function everyScreen(ok, steps) {
+  const queue = Object.entries(sizes)
+  const work = async () => {
+    for (let next; (next = queue.shift()); ) {
+      const [name, safe] = next,
+        p = await browser.page({
+          size: name.split('x').map(Number),
+          phone: !!safe,
+          safe: safe || undefined,
+        }),
+        see = async (step) => {
+          await wait(120)
+          const bad = await p.eval(audit, safe || [0, 0, 0, 0])
+          ok(!bad.length, `${name} ${step}: ${bad.join(', ')}`)
+          if (photo) await p.photo(`yerlesim-${name}-${step}`)
+        }
+      await steps(p, see, name)
+      ok(!p.errors.length, name + ' ' + p.errors.join(' | '))
+      await p.close()
+    }
+  }
+  await Promise.all([work(), work(), work()])
+}
+
 // ok(condition, what was measured) and note(short fact for the summary line)
 const groups = {
-  // The loading page and the first screen: the village from the air and a single button.
+  // The loading page and the first screen: the village from the air, the start and three pages.
   async acilis({ ok, note }) {
     const slow = await browser.page({
       size: [1366, 768],
@@ -325,15 +423,7 @@ const groups = {
       // The model never comes, so the page stays in its first moment.
       init: () => void (window.fetch = () => new Promise(() => {})),
     })
-    await slow.open()
-    ok(
-      await slow.until(
-        () => document.readyState === 'complete' && document.getElementById('status').offsetWidth > 0,
-      ),
-      'yükleme ekranı yok',
-    )
-    await slow.eval(() => document.fonts.ready.then(() => 0))
-    await wait(300)
+    await openHeld(slow)
     const page = await slow.eval(() => {
       const shown = (id) => document.getElementById(id).checkVisibility({ checkOpacity: true }),
         { left } = document.getElementById('rider').getBoundingClientRect()
@@ -367,17 +457,68 @@ const groups = {
       buttons: [...document.querySelectorAll('button, a, input')]
         .filter((b) => b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
         .map((b) => b.id),
-      words: [...document.querySelectorAll('h1, h2, p, kbd, output')].filter((e) =>
-        e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
-      ).length,
+      words: [...document.querySelectorAll('h1, h2, p, kbd, output')]
+        .filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        .map((e) => e.textContent)
+        .join(' | '),
       text: document.getElementById('start').textContent,
       size: document.getElementById('start').getBoundingClientRect().height,
     }))
     ok(
-      seen.buttons.join() === 'start' && !seen.words && seen.text === 'Oyuna başla' && seen.size >= 44,
+      seen.buttons.join() === 'start,tuneOpen,aboutOpen,creditOpen' &&
+        /^Sürüm \d+\.\d+\.\d+$/.test(seen.words) &&
+        seen.text === 'Oyuna başla' &&
+        seen.size >= 44,
       'ilk ekranda başka bir şey var ' + JSON.stringify(seen),
     )
     if (photo) await p.photo('acilis-ilk')
+    // The pages over the flight, which goes on behind them. Two ways back, M and the tabs do nothing.
+    const open = () =>
+      p.eval(() => ({
+        pages: [...document.querySelectorAll('#tunePage > [role=tabpanel]')]
+          .filter((e) => e.checkVisibility())
+          .map((e) => e.id)
+          .join(),
+        title: document.getElementById('menuTitle').textContent,
+        first: document.getElementById('first').checkVisibility(),
+        tabs: ['tabs', 'sorts', 'open'].some((id) => document.getElementById(id).checkVisibility()),
+        words: document.getElementById('tunePage').innerText,
+        frame: window.ev.renderer.info.render.frame,
+        state: document.body.dataset.state,
+        focus: document.activeElement.id,
+      }))
+    for (const [id, title, pages, words] of [
+      ['tuneOpen', 'Ayarlar', 'viewSet,soundSet', /Ses düzeyi/],
+      ['aboutOpen', 'Hakkında', 'about', /Geliştirici\s+Göktürk Doğan[^]*Sürüm\s+\d+\.\d+\.\d+/],
+      ['creditOpen', 'Kaynaklar', 'credits', /OpenStreetMap[^]*Wikimedia[^]*L200/],
+    ]) {
+      await p.click('#' + id)
+      for (const key of ['KeyM', 'KeyE', 'KeyQ']) await p.press(key)
+      await wait(150)
+      const page = await open()
+      ok(
+        page.pages === pages &&
+          page.title === title &&
+          words.test(page.words) &&
+          !page.first &&
+          !page.tabs,
+        title + ' sayfası ' + JSON.stringify(page),
+      )
+      await wait(150)
+      ok((await open()).frame > page.frame, title + ' arkasında uçuş durdu')
+      if (id === 'aboutOpen') await p.click('#back')
+      else await p.press('Escape')
+      const back = await open()
+      ok(
+        back.first && !back.pages && back.focus === id && back.state === 'menu',
+        title + ' kapanmadı ' + JSON.stringify(back),
+      )
+    }
+    // What is set here holds in the game.
+    await p.click('#tuneOpen')
+    await p.eval(() => document.getElementById('volume').focus())
+    await p.press('ArrowLeft')
+    await p.press('Escape')
     // The flight: high on the slope across from İnce mevkii, slow, and never at rest.
     const a = await look()
     await p.eval(() => {
@@ -432,6 +573,14 @@ const groups = {
     )
     ok(Math.hypot(c.at[0], c.at[2]) < 15 && c.fov > 56, 'salona inmedi ' + JSON.stringify(c))
     ok(!(await p.eval(visible, 'welcome')), 'ilk ekran kapanmadı')
+    await p.press('Escape')
+    await p.click('#tuneTab')
+    await p.click('#soundTab')
+    const kept = await open()
+    ok(
+      kept.pages === 'soundSet' && /%75/.test(kept.words) && kept.title === 'Dağ Evi' && kept.tabs,
+      'oyunda ayarlar ' + JSON.stringify(kept),
+    )
     await p.close()
     // Whoever wants less motion gets a picture that stands still.
     const q = await browser.page({ size: [960, 540], go: false })
@@ -440,7 +589,9 @@ const groups = {
     })
     await q.open()
     ok(await q.menu(), 'az hareketle açılmadı')
-    await wait(300)
+    // A car that arrives is drawn once.
+    ok(await q.until(carHere, [], 15000), 'az hareketle arabalar gelmedi')
+    await wait(500)
     const count = () => q.eval(() => window.ev.renderer.info.render.frame),
       before = await count()
     await wait(300)
@@ -785,82 +936,14 @@ const groups = {
       await own.close()
     }
   },
-  async yerlesim({ ok, note }) {
-    const sizes = {
-      '1366x768': 0,
-      '390x844': [47, 0, 34, 0],
-      '844x390': [0, 47, 21, 47],
-      '932x430': [0, 59, 21, 59],
-      // Dynamic Island: the inset is the island and the clock, or the island on its side.
-      '402x874': [62, 0, 34, 0],
-      '874x402': [0, 62, 20, 62],
-      '320x568': [0, 0, 0, 0],
-      '568x320': [0, 0, 0, 0],
-      '768x1024': [24, 0, 20, 0],
-      '1180x820': [24, 0, 20, 0],
-    }
-    const audit = ([top, right, bottom, left]) => {
-      const open = document.querySelector('dialog[open]'),
-        box = open ?? document,
-        out = [],
-        seen = []
-      for (const e of box.querySelectorAll(
-        'button, input, h1, h2, h3, p, kbd, .touch-note, #stick, #map, #keysPage span, .setting span',
-      )) {
-        if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
-        const r = e.getBoundingClientRect(),
-          // A page of the menu scrolls on its own. What it hides below its edge cannot be met.
-          page = e.closest('#keysPage, #tunePage')?.getBoundingClientRect()
-        if (page && (r.bottom > page.bottom || r.top < page.top)) {
-          if (r.left < page.left - 1 || r.right > page.right + 1) out.push(e.id + ' sayfadan taşıyor')
-          continue
-        }
-        const name = e.id || e.textContent.trim().slice(0, 18),
-          font = parseFloat(getComputedStyle(e).fontSize)
-        if (!r.width) continue
-        // List buttons have a clear 10 px margin around their text.
-        const slack = open ? 11 : 1
-        const scrolls = open && box.scrollHeight > box.clientHeight
-        if (
-          r.left < left - slack ||
-          r.right > innerWidth - right + slack ||
-          (!scrolls && (r.top < top - 1 || r.bottom > innerHeight - bottom + 1))
-        )
-          out.push(name + ' güvenli alanın dışında')
-        if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden')
-          out.push(name + ' kesik')
-        if (font < 13.5 && e.textContent.trim()) out.push(name + ' yazısı ' + font)
-        // A row of the settings is pressed as a whole, its slider lies in it.
-        if (!e.matches('button, input, #stick, #map, #hint, #dash p')) continue
-        const area = r
-        if (!e.matches('p') && Math.min(area.width, area.height) < 44) out.push(name + ' küçük')
-        if (box === document)
-          for (const [other, o] of seen)
-            if (r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom)
-              out.push(name + ' × ' + other)
-        seen.push([name, r])
-      }
-      if (document.documentElement.scrollWidth > innerWidth) out.push('sayfa taşıyor')
-      if (box !== document) {
-        const r = box.getBoundingClientRect()
-        if (
-          r.left < left ||
-          r.top < top ||
-          r.right > innerWidth - right ||
-          r.bottom > innerHeight - bottom
-        )
-          out.push('pencere güvenli alanın dışında')
-      }
-      return out
-    }
+  async 'yerlesim-yukleme'({ ok, note }) {
     // The loading page, held in its first moment, then with the longest thing that can go wrong.
     const held = await browser.page({
       phone: true,
       go: false,
       init: () => void (window.fetch = () => new Promise(() => {})),
     })
-    await held.open()
-    await held.until(() => document.getElementById('status')?.offsetWidth > 0)
+    await openHeld(held)
     for (const wrong of [false, true]) {
       if (wrong)
         await held.eval(() => {
@@ -879,75 +962,72 @@ const groups = {
       }
     }
     await held.close()
-    const queue = Object.entries(sizes)
-    const work = async () => {
-      for (let next; (next = queue.shift()); ) {
-        const [name, safe] = next,
-          p = await browser.page({
-            size: name.split('x').map(Number),
-            phone: !!safe,
-            safe: safe || undefined,
-          }),
-          see = async (step) => {
-            await wait(120)
-            const bad = await p.eval(audit, safe || [0, 0, 0, 0])
-            ok(!bad.length, `${name} ${step}: ${bad.join(', ')}`)
-            if (photo) await p.photo(`yerlesim-${name}-${step}`)
-          }
-        await wait(1300)
-        await see('açılış')
-        await p.eval(() => document.getElementById('start').click())
-        await p.eval(() => window.ev.walker.spawn(-329, 866, 0, -16, -6))
-        await see('oyun')
-        await p.eval(() => document.getElementById('pause').click())
-        await see('harita')
-        await p.eval(() => document.getElementById('unfold').click())
-        await see('tam harita')
+    note(Object.keys(sizes).length + ' ekran × 2 durum')
+  },
+  async 'yerlesim-menu'({ ok, note }) {
+    await everyScreen(ok, async (p, see) => {
+      await wait(1300)
+      await see('açılış')
+      for (const id of ['tuneOpen', 'aboutOpen', 'creditOpen']) {
+        await p.eval((id) => document.getElementById(id).click(), id)
+        await see(id)
         await p.eval(() => document.getElementById('back').click())
-        await p.eval(() => document.getElementById('keysTab').click())
-        await see('kontroller')
-        await p.eval(() => document.getElementById('tuneTab').click())
-        await see('ayarlar')
-        await p.eval(() => document.getElementById('creditTab').click())
-        await see('kaynaklar')
-        await p.eval(() => document.getElementById('back').click())
-        await p.eval(() => window.ev.walker.spawn(-496, 1150, 0, 0, 0))
-        // The open shutter has the longest label.
-        await p.until(() => document.getElementById('act').checkVisibility())
-        await p.eval(() => document.getElementById('act').click())
-        await see('kapı')
-        // The longest words on the button for E.
-        await p.eval(() => window.ev.walker.spawn(120, 502, 306, -75, -12))
-        await p.until(() => /makinesi/.test(document.getElementById('act').innerText))
-        await see('kapak')
-        // Beside the car both buttons show, behind its wheel the whole dashboard.
-        ok(await p.until(carHere, [], 15000), name + ' araba gelmedi')
-        await p.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
-        await p.until(() => document.getElementById('ride').checkVisibility())
-        await see('araba')
-        await p.eval(() => {
-          const { ride } = window.ev
-          ride.car.place(-496, 1400, Math.PI)
-          ride.seat = 0
-        })
-        await p.until(() => document.getElementById('dash').checkVisibility())
-        await see('direksiyon')
-        await p.eval(() => {
-          const { ride } = window.ev
-          ride.leave('once')
-          ride.fetch()
-          window.ev.walker.spawn(271, 1400, 0, 0, 0)
-        })
-        await p.until(() => document.getElementById('call').checkVisibility())
-        await p.eval(() => document.getElementById('call').click())
-        await p.until(() => document.getElementById('cars').open)
-        await see('arabalar')
-        ok(!p.errors.length, name + ' ' + p.errors.join(' | '))
-        await p.close()
       }
-    }
-    await Promise.all([work(), work(), work()])
-    note(Object.keys(sizes).length + ' ekran × 14 durum')
+      await p.eval(() => document.getElementById('start').click())
+      await p.eval(() => window.ev.walker.spawn(-329, 866, 0, -16, -6))
+      await see('oyun')
+      await p.eval(() => document.getElementById('pause').click())
+      await see('harita')
+      await p.eval(() => document.getElementById('unfold').click())
+      await see('tam harita')
+      await p.eval(() => document.getElementById('back').click())
+      await p.eval(() => document.getElementById('keysTab').click())
+      await see('kontroller')
+      await p.eval(() => document.getElementById('tuneTab').click())
+      await see('ayarlar')
+      await p.eval(() => document.getElementById('creditTab').click())
+      await see('kaynaklar')
+      await p.eval(() => document.getElementById('aboutTab').click())
+      await see('hakkında')
+    })
+    note(Object.keys(sizes).length + ' ekran × 10 durum')
+  },
+  async 'yerlesim-oyun'({ ok, note }) {
+    await everyScreen(ok, async (p, see, name) => {
+      await p.eval(() => document.getElementById('start').click())
+      await p.eval(() => window.ev.walker.spawn(-496, 1150, 0, 0, 0))
+      // The open shutter has the longest label.
+      await p.until(() => document.getElementById('act').checkVisibility())
+      await p.eval(() => document.getElementById('act').click())
+      await see('kapı')
+      // The longest words on the button for E.
+      await p.eval(() => window.ev.walker.spawn(120, 502, 306, -75, -12))
+      await p.until(() => /makinesi/.test(document.getElementById('act').innerText))
+      await see('kapak')
+      // Beside the car both buttons show, behind its wheel the whole dashboard.
+      ok(await p.until(carHere, [], 15000), name + ' araba gelmedi')
+      await p.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
+      await p.until(() => document.getElementById('ride').checkVisibility())
+      await see('araba')
+      await p.eval(() => {
+        const { ride } = window.ev
+        ride.car.place(-496, 1400, Math.PI)
+        ride.seat = 0
+      })
+      await p.until(() => document.getElementById('dash').checkVisibility())
+      await see('direksiyon')
+      await p.eval(() => {
+        const { ride } = window.ev
+        ride.leave('once')
+        ride.fetch()
+        window.ev.walker.spawn(271, 1400, 0, 0, 0)
+      })
+      await p.until(() => document.getElementById('call').checkVisibility())
+      await p.eval(() => document.getElementById('call').click())
+      await p.until(() => document.getElementById('cars').open)
+      await see('arabalar')
+    })
+    note(Object.keys(sizes).length + ' ekran × 5 durum')
   },
   // The map in the lower left corner, and the car that comes when it is called.
   async 'harita-kose'({ ok }) {
@@ -1352,7 +1432,10 @@ const groups = {
     ok(await p.until(carHere, [], 15000), 'araba gelmedi')
     ok((await p.eval(() => window.heard.made)) === 0, 'başlamadan ses açıldı')
     await p.click('#start')
-    ok(await p.until(() => window.heard.engines.length === 3, [], 8000), 'ses kurulamadı')
+    ok(
+      await p.until(() => window.heard.engines.length === window.ev.ride.cars.length, [], 8000),
+      'ses kurulamadı',
+    )
     await p.eval(() => window.ev.walker.spawn(511, -700, -45, 0, 0))
     await wait(2500)
     const garden = await p.eval(level),

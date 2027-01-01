@@ -104,7 +104,14 @@
         <p id="status" role="status"><span>Cami avlusundan yola çıkılıyor</span><b>%0</b></p>
         <button id="retry" hidden>Yeniden dene</button>
       </div>
-      <button id="start" hidden>Oyuna başla</button>
+      <div id="first" hidden>
+        <button id="start">Oyuna başla</button>
+        <nav aria-label="Oyun hakkında ve ayarlar">
+          <button id="tuneOpen">Ayarlar</button>
+          <button id="aboutOpen">Hakkında</button>
+          <button id="creditOpen">Kaynaklar</button>
+        </nav>
+      </div>
       <!-- Each stands on the middle of its lower edge. -->
       <svg hidden>
         <symbol id="mosque" viewBox="0 0 44 48">
@@ -172,10 +179,11 @@
       </button>
       <p id="hint" role="status"></p>
     </div>
-    <!-- Opened by Esc, over the whole screen. The map can take all of it. -->
+    <!-- Opened by Esc, over the whole screen. The map can take all of it. The first screen opens single
+    pages of the settings, see src/menu.ts. -->
     <section id="menu" aria-label="Menü" hidden>
       <div class="top">
-        <h2>Dağ Evi</h2>
+        <h2 id="menuTitle">Dağ Evi</h2>
         <p id="clock"></p>
       </div>
       <div id="tabs" role="tablist" aria-label="Menü">
@@ -233,6 +241,7 @@
           <button role="tab" id="viewTab" aria-controls="viewSet">Kamera</button>
           <button role="tab" id="soundTab" aria-controls="soundSet">Ses</button>
           <button role="tab" id="garageTab" aria-controls="garage" hidden>Arabalar</button>
+          <button role="tab" id="aboutTab" aria-controls="about">Hakkında</button>
           <button role="tab" id="creditTab" aria-controls="credits">Kaynaklar</button>
         </div>
         <div id="viewSet" role="tabpanel" aria-labelledby="viewTab">
@@ -255,6 +264,17 @@
           <button id="fetch" class="setting">
             <span>Yerlerine götür</span><span id="fetchValue" role="status"></span>
           </button>
+        </div>
+        <div id="about" role="tabpanel" aria-labelledby="aboutTab">
+          <p class="credit">
+            Rize'nin Pazar ilçesindeki Aktaş köyünde serbest bir gezinti. Yamaç, yollar ve evlerin yeri
+            harita verisinden, İnce mevkii köyde çekilen fotoğraflardan kuruldu. Dağ evini gez, köy
+            yollarında yürü, arabayla dolaş.
+          </p>
+          <p class="fact"><span>Geliştirici</span><b>Göktürk Doğan</b></p>
+          <p class="fact"><span>Sürüm</span><b>%SURUM%</b></p>
+          <p class="fact"><span>Yer</span><b>Aktaş köyü, Pazar, Rize</b></p>
+          <p class="fact"><span>Arabalar</span><b>BMW 218i, Isuzu, L200, Raptor</b></p>
         </div>
         <div id="credits" role="tabpanel" aria-labelledby="creditTab">
           <p class="credit">

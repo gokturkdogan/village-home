@@ -30,11 +30,11 @@ camera.rotation.set(pitch, -yaw, 0, 'YXZ')
 | Üst kat | 306 cm | Çocuk odası, cam duvarlı ebeveyn odası, giyinme odası ve ebeveyn banyosu, duşakabinli ortak banyo, holün ucunda çamaşır bölümü |
 | Çatı | 612 cm | X < 338 çalışma odası, X > 606 sinema odası. Sahanlık ortada, iki oda da kapılı |
 
-Yürüyüş güzergâhları için `src/world.ts` tek kaynaktır. Her `stops` kaydı ad, menü grubu, x, y, kat yüksekliği, yaw ve pitch içerir. Menüdeki bahçe ayrı bir bina katı değildir. Bir görüş noktasının 45 cm çevresinde en yakın geçerli bakış noktasının adı gösterilir. Daha uzakta bölge adı kullanılır.
+Yürüyüş güzergâhları için `src/world.ts` tek kaynaktır. Her `stops` kaydı ad, kat, x, y, kat yüksekliği, yaw ve pitch içerir. Büyük haritadaki iğneler bu kayıttandır, ziyaretçinin katındakiler çizilir. Listedeki bahçe ayrı bir bina katı değildir. `room` bulunulan katı ve bölgeyi verir: bir görüş noktasının 45 cm çevresinde o noktanın, daha uzakta bölgenin adı.
 
-Ekrandaki ad `Place` üzerinden gelir. Yürürken yeni ad 60 cm boyunca geçerli kalırsa, dururken 0,25 saniye sonra yazılır. Konum seçilince ve menü açılınca hemen kesin ada geçer. Başlangıç bakışı `home` kaydıdır, `Walk` kurucusu ve "Başlangıca dön" düğmesi aynı kaydı kullanır.
+Bulunulan yerin adı ekranda yazmaz, testler ve harita kullanır. Başlangıç bakışı `home` kaydıdır, `Walk` kurucusu onu kullanır.
 
-Altı görüş noktasının adı, bulunduğu bölgeden farklıdır. Noktadan 45 cm uzaklaşınca bölge adı yazılır:
+Altı görüş noktasının adı, bulunduğu bölgeden farklıdır. Noktadan 45 cm uzaklaşınca `room` bölge adını verir:
 
 | Görüş noktası | Bölge |
 | --- | --- |
@@ -45,7 +45,7 @@ Altı görüş noktasının adı, bulunduğu bölgeden farklıdır. Noktadan 45 
 | Merdiven (giriş katı) | Salon |
 | Çamaşır dolabı | Üst kat holü |
 
-Arka bahçe, yan bahçe, odunluk, sebze bahçesi ve ardiye listede yoktur. Buralarda listede vurgu olmaz, pencerenin üstündeki "Buradasın" satırı bölgeyi yazar.
+Arka bahçe, yan bahçe, odunluk, sebze bahçesi ve ardiye `stops` içinde yoktur, `room` onların yalnız bölge adını verir.
 
 ## Büyüyen ev
 
@@ -281,7 +281,8 @@ L200 2019 kasasıdır. Dosya inç ölçüsündedir ve ölçü olduğu gibidir: b
 ### Çağırma ve haritalar
 
 - G araba çağırma menüsünü açar, seçilen arabanın yerini `src/cagir.ts` bulur. Ev ve bahçe için yer garajın önüdür (X −680…−300, Y 1190…1480, burnu yola): arabanın çıkabildiği tek bahçe parçası orasıdır, arka bahçeye araba geçemez. Oraya tek araba sığar. Raptor orada kuyruğu kepengin, burnu içeri açılan araç kapısının dibinde, (−496, 1268)'de durur: birkaç santim öne veya arkaya kayarsa biri ona takılır. Doluysa çağrılan kamyonet yoldaki kendi yerine, o da doluysa araba kapının köy tarafındaki yola (X −1000'den öteye) gelir. Hiçbir araba öbürünün sürücü kapısını kapatmaz. Köyde 30 m içindeki yolun sağ yarısı, yoksa 16 m içindeki açık düzlük, o da yoksa en yakın yol seçilir. Ağaçların arasına konmaz. Eğim 0,38'i aşmaz, çünkü park eden araba 0,45'ten dik çayırda kayar.
-- `src/harita.ts` iki haritayı aynı plandan çizer. Sol alttakinde bakılan yön, büyüğünde plandaki −Y (dağlar) yukarıdadır. K işareti kuzeydir, yaw −100°. Bahçedeki yapıların dikdörtgenleri `OURS` ve `ROUND` kayıtlarındadır. Evin bahçesinde bir yapının yeri değişirse onları da değiştir.
+- `src/harita.ts` iki haritayı aynı plandan çizer. Sol alttakinde bakılan yön, büyüğünde plandaki −Y (dağlar) yukarıdadır. K işareti kuzeydir, yaw −100°. Bahçedeki yapıların dikdörtgenleri `OURS` ve `ROUND` kayıtlarındadır. Evin bahçesinde bir yapının yeri değişirse onları da değiştir. Büyük harita Esc menüsünde önizleme olarak durur, basınca tam ekran açılır.
+- `src/ucus.ts` köye havadan bakışları plan santimetresiyle tutar. İlk ekranın kamerası İnce'nin karşısındaki yamaçta, kullanıcının haritada işaretlediği yerdedir (merkez (5000, −59500), yarıçap yaklaşık 120 m): (−3500, −48700) ile (−7500, −59500) arasında 160 saniyede gidip gelir, Z −800'dedir, oranın zemini yaklaşık Z −11000'dir. Solda İnce evleri, sağda köyün kalanı, cami ve deniz görünür.
 
 ## Hareket ızgarası
 

@@ -7,17 +7,18 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 
 | Grup | Kapsam |
 | --- | --- |
-| `konum` | 28 seçim, vurgu, odak, listede olmayan bölge, başlangıca dönüş |
-| `klavye` | Tab sırası, Enter, Esc, odak dönüşü |
+| `acilis` | Yükleme ekranı, ilk ekranın düğmeleri ve üç sayfası (ayarlar, hakkında, kaynaklar), köyün üstündeki uçuş: yeri, kadrajı, kare süresi, az hareket isteği, oyuna geçiş |
+| `menu` | Esc menüsü: üç sayfa, ayarların bölümleri, haritayı tam ekran açma, çıkış yolları |
+| `klavye` | Tab ve ok sırası, Enter, Esc, Q ve E, odak |
 | `masaustu` | Fare kilidi, altı çıkış yolu, kilit reddi |
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
 | `hibrit` | Fare kilitliyken dokunma |
 | `kapi-*` | Evin on iki kapısı (`kapi-ev-dis`, `kapi-ev-ic`, `kapi-ust-hol`, `kapi-ust-ebeveyn`, `kapi-cati`), bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı, çamaşır bölümünün dört kapağı (`kapi-dolap`): kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |
 | `surus-*` | Arabaya yürüme, kapısı, binme, kepenk ve araç kapısından çıkış, dış kamera, far, durma, inme, yanına gitme ve yerlerine götürme. `surus-klavye` BMW'yi tuşlarla ve kare süresiyle, `surus-telefon` iki parmakla, `surus-kamyonet` Isuzu ve L200'ü yoldaki yerlerinden, `surus-raptor` çağrılan Raptor'u garajın önünden sürer |
 | `cagir` | Araba çağırma menüsü: G, 1-2-3-4, fare, parmak, dört çıkış yolu, dört arabanın köyde yan yana gelişi, yerlerine dönüşü, inmeyen arabanın kartı |
-| `harita-*` | `harita-kose` sol alttaki harita ve çağrılan arabanın haritadaki yeri, `harita-buyuk` M ile açılan harita, yakınlaştırma ve ışınlanma, `harita-telefon` aynıları dokunarak |
+| `harita-*` | `harita-kose` sol alttaki harita ve çağrılan arabanın haritadaki yeri, `harita-buyuk` tam ekran harita: sürükleme, yakınlaştırma ve ışınlanma, `harita-telefon` aynıları dokunarak |
 | `ses` | Hoparlöre giden ses: basmadan önce sessizlik, bahçe ve oda seviyesi, adımlar, motorun devri ve vitesi izlemesi, menüde ve sıfırda susma, kayıtlar gelmeyince gezintinin sürmesi. Kulakla dinleme yerine geçmez |
-| `yerlesim` | 10 ekranda (Dynamic Island dahil) taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
+| `yerlesim-*` | 10 ekranda (Dynamic Island dahil) taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `yukleme` | 9 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme |
 | `cevrimdisi` | Kurulabilirlik, iOS açılış resimleri, internetsiz açılış, güncellemenin sonraki açılışta gelmesi, bozuk kopyadan kurtulma |
 | `tur-*` | Dokuz yürüyüş rotası, yolda kapalı ev kapılarını düğmeyle açma, dururken çizimin bitmesi |
@@ -44,7 +45,7 @@ try {
 }
 ```
 
-`p`: `eval(fn, ...args)`, `until(fn)`, `click(seçici | [x, y])`, `tap(seçici, parmak)`, `touch(parmak, x, y)`, `lift(parmak)`, `cancel()`, `key('down' | 'up', 'KeyW')`, `press('Escape')`, `resize(w, h)`, `state()`, `photo(ad)`, `close()`, `requests`, `errors`, `cdp(yöntem, veri)`. `b.page` seçenekleri: `size`, `phone`, `safe: [üst, sağ, alt, sol]`, `routes: [['/world/ev-', 404 | 'fail' | Buffer]]`, `init`, `slow`, `go: false`, `worker: true` (servis çalışanı yanıt verir, `window.ev` olmaz). Sahne: `window.ev.walker`, `.renderer`, `.camera`.
+`p`: `eval(fn, ...args)`, `until(fn)`, `click(seçici | [x, y])`, `tap(seçici, parmak)`, `walk()` (ilk ekrandan veya menüden oyuna), `touch(parmak, x, y)`, `lift(parmak)`, `cancel()`, `key('down' | 'up', 'KeyW')`, `press('Escape')`, `resize(w, h)`, `state()` (`page`: menünün açık sayfası, `place`: bulunulan yer), `photo(ad)`, `close()`, `requests`, `errors`, `cdp(yöntem, veri)`. `b.page` seçenekleri: `size`, `phone`, `safe: [üst, sağ, alt, sol]`, `routes: [['/world/ev-', 404 | 'fail' | Buffer]]`, `init`, `slow`, `go: false`, `worker: true` (servis çalışanı yanıt verir, `window.ev` olmaz). Sahne: `window.ev.walker`, `.renderer`, `.camera`.
 
 ## Tuzaklar
 

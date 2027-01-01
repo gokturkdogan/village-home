@@ -15,7 +15,7 @@ Aşağıdaki bağlantılar uygulamanın çalışması için gerekmeyen resmî ba
 
 | Ne | Kaynak | Not |
 | --- | --- | --- |
-| Yolların çoğu, köy sınırı, mevki adları, bazı yapılar | [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap katkıcıları | ODbL 1.0. Ayarlar penceresinde adı yazar, kaldırma |
+| Yolların çoğu, köy sınırı, mevki adları, bazı yapılar | [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap katkıcıları | ODbL 1.0. Menüde Ayarlar, Kaynaklar sayfasında adı yazar, kaldırma |
 | Çatıların yeri, ölçüsü ve rengi, orman, çay ve toprak alanları, tek ağaçlar, haritada olmayan yollar | Esri World Imagery uydu görüntüsü | Görüntünün kendisi projede yoktur, üstünden elle ve betikle çizildi |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), bu bölgede SRTM | Yaklaşık 30 m çözünürlük. Yamaçtaki küçük basamaklar görünmez |
 

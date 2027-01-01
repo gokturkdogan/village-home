@@ -1,5 +1,5 @@
 // The menu behind Esc, over the whole screen: the map, the keys and the settings as pages below a row
-// of tabs. The map can take all of the screen.
+// of tabs. The map can take all of the screen. The first screen opens single pages of the settings.
 import type { createAtlas } from './harita.ts'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -32,8 +32,11 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
     top = tabs('tabs', (tab) => {
       if (tab === map) atlas.show()
     })
-  tabs('sorts')
+  const sorts = tabs('sorts'),
+    leave = $('back')
   let full = false,
+    // Whether one page of the settings lies over the first screen.
+    alone = false,
     // Whether the whole map was opened on the way, or by which button of the menu.
     onWay = false,
     opener: HTMLElement | undefined
@@ -46,7 +49,7 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
     full = whole
     box.hidden = false
     box.toggleAttribute('data-full', whole)
-    $('backText').textContent = whole ? 'Geri' : 'Devam et'
+    $('backText').textContent = whole || alone ? 'Geri' : 'Devam et'
     tell()
     top.turn(tab)
   }
@@ -65,8 +68,34 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
     full = false
     box.hidden = true
   }
+  // The pages of these tabs alone, in the middle of the first screen. They are those of the menu, so
+  // what is set here holds there as well.
+  function lay(by: HTMLElement, ...chosen: string[]) {
+    opener = by
+    alone = true
+    box.dataset.alone = ''
+    $('first').hidden = true
+    $('menuTitle').textContent = by.textContent
+    show($('tuneTab'))
+    for (const t of sorts.all) $(t.getAttribute('aria-controls')!).hidden = !chosen.includes(t.id)
+    $('tunePage').scrollTop = 0
+    leave.focus({ preventScroll: true })
+  }
+  function lift() {
+    alone = false
+    delete box.dataset.alone
+    box.hidden = true
+    $('first').hidden = false
+    $('menuTitle').textContent = 'Dağ Evi'
+    sorts.turn(sorts.now)
+    opener?.focus({ preventScroll: true })
+  }
+  $('tuneOpen').onclick = () => lay($('tuneOpen'), 'viewTab', 'soundTab')
+  $('aboutOpen').onclick = () => lay($('aboutOpen'), 'aboutTab')
+  $('creditOpen').onclick = () => lay($('creditOpen'), 'creditTab')
   // One step back: from the whole map to the menu, from there to the walk.
   function back(event: Event) {
+    if (alone) return lift()
     if (!full) return walk(event)
     show(map)
     ;(opener ?? map).focus({ preventScroll: true })
@@ -78,16 +107,15 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
   }
   $('unfold').onclick = () => unfold($('unfold'))
   $('open').onclick = () => unfold($('open'))
-  $('back').onclick = back
+  leave.onclick = back
   $('closer').onclick = () => atlas.zoom(1.6)
   $('wider').onclick = () => atlas.zoom(1 / 1.6)
   $('centre').onclick = atlas.show
-  // Up and down through the tab and all that its page offers.
+  // Up and down through the tab and all that its page offers. A page alone has the way back instead.
   function step(way: number) {
     const page = $(top.now.getAttribute('aria-controls')!),
-      all = [top.now, ...page.querySelectorAll<HTMLElement>('button, input, a')].filter(
-        (e) => e.getClientRects().length,
-      )
+      offers = page.querySelectorAll<HTMLElement>('button, input, a'),
+      all = (alone ? [...offers, leave] : [top.now, ...offers]).filter((e) => e.getClientRects().length)
     all[all.indexOf(document.activeElement as HTMLElement) + way]?.focus()
   }
   window.addEventListener('keydown', (e) => {
@@ -100,6 +128,7 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
     }
     if (e.repeat) return
     if (e.code === 'Escape') return back(e)
+    if (alone) return
     // The key that opened the map closes it again and the walk goes on.
     if (e.code === 'KeyM') {
       if (!full) unfold()
