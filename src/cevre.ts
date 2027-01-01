@@ -26,7 +26,10 @@ import {
   type Piece,
   type Point,
 } from './koy.ts'
-import { BANKS, OPEN, RISES } from './yamac.ts'
+import * as vadi from './vadi.ts'
+import * as yamac from './yamac.ts'
+const BANKS = [...yamac.BANKS, ...vadi.BANKS],
+  RISES = [...yamac.RISES, ...vadi.RISES]
 const NONE = -1e6,
   FLAT = -49
 // The middle line of the garden walls, and the level ground around them on top of the hill.
@@ -38,6 +41,10 @@ export const ease = (v: number) => {
   const t = Math.max(0, Math.min(1, v))
   return t * t * (3 - 2 * t)
 }
+const frameOf = (line: Point[]): Frame => ({
+  x: [Math.min(...line.map((p) => p[0])), Math.max(...line.map((p) => p[0]))],
+  y: [Math.min(...line.map((p) => p[1])), Math.max(...line.map((p) => p[1]))],
+})
 // Distance to a frame from outside, 0 within.
 const away = (frame: Frame, x: number, y: number) => Math.hypot(past(frame.x, x), past(frame.y, y))
 export const fromWalls = (x: number, y: number) => away(WALLS, x, y)
@@ -58,8 +65,9 @@ const inVillage = (x: number, y: number) => {
 }
 
 // Photos tell how some roads climb. By how much the slope has to be higher there than the map says, as
-// [x, y, more]. Around the road the land rises or sinks with it, 60 m away all is as before.
-const lifts: [number, number, number][] = [],
+// [x, y, more, reach]. Around the road the land rises or sinks with it, 60 m away all is as before.
+// Where the road around the valley begins a smaller change ends sooner, İnce keeps its ground.
+const lifts: [x: number, y: number, more: number, reach: number][] = [],
   LIFT = 6000,
   climbs = RISES.map((line) => ({
     line,
@@ -71,18 +79,19 @@ function lift(x: number, y: number) {
   let near = Infinity,
     sum = 0,
     all = 0
-  for (const [px, py, more] of lifts) {
+  for (const [px, py, more, reach] of lifts) {
     const d = (px - x) ** 2 + (py - y) ** 2,
       w = 1 / (d + 250000) ** 2
-    near = Math.min(near, d)
+    near = Math.min(near, d / reach ** 2)
     sum += more * w
     all += w
   }
-  return (sum / all) * (1 - ease(Math.sqrt(near) / LIFT))
+  return (sum / all) * (1 - ease(Math.sqrt(near)))
 }
 // Takes over the heights of the photos for the stretch of a road, evened out over 24 m.
 function climb(line: Point[], run: number[], out: Float64Array, n: number) {
-  for (const { line: marks, road, first, last } of climbs) {
+  for (const one of climbs) {
+    const { line: marks, road, first, last } = one
     if (road !== n) continue
     const plan = marks.map(([x, y]) => [x, y] as Point),
       // The marks by their way along the road.
@@ -112,7 +121,11 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
       const want = sum / all
       if (run[k] - past > 350) {
         past = run[k]
-        lifts.push([line[k][0], line[k][1], want - out[k]])
+        const more = want - out[k],
+          // Where the road around the valley leaves İnce.
+          begins = one === climbs[yamac.RISES.length] && run[k] - way[0][0] < 10000,
+          reach = begins ? clamp(Math.abs(more) * 15, 2500, LIFT) : LIFT
+        lifts.push([line[k][0], line[k][1], more, reach])
       }
       out[k] = want
     }
@@ -127,7 +140,7 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
 // The height of each road along its line, in the points of the line: the slope below it, evened out
 // over 50 m and never too steep. Where a road meets an earlier one it takes the height of that.
 const levels: Float64Array[] = [],
-  YARDS = OPEN.length
+  YARDS = yamac.OPEN.length + vadi.OPEN.length
 {
   const onEarlier = (n: number, [x, y]: Point, far = 200) => {
     let best = [Infinity, 0]
@@ -234,22 +247,63 @@ for (const { from, to, high } of BANKS) {
 // Above it lies a terrace, 12 m behind it all is as before.
 const bank = (e: number, high: number) =>
   high * ease((e - 95) / (40 + high * 0.5)) * (1 - ease((e - 950) / 650))
+// Between these a wall stands, so each keeps its height up to its edge.
+const held = new Set(vadi.HELD.map(([from, to]) => stretch(from, to).road))
+// The valley below the road: the land there is never higher than its sides.
+const DALE = vadi.DALE.line.map(([x, y]): Point => [x, y]),
+  VALE = frameOf(DALE),
+  LEGS = vadi.DALE.legs.map(({ from, to }) => {
+    const { road, first, last } = stretch(from, to),
+      [a, b] = [Math.ceil(first), Math.floor(last) + 1]
+    return { line: roads[road].line.slice(a, b), level: levels[road].slice(a, b) }
+  }),
+  round = (d: number, by: number) => Math.hypot(d, by) - by
+function dale(x: number, y: number) {
+  if (away(VALE, x, y) > 4500) return Infinity
+  const [d, , , t] = nearestOn(DALE, x, y),
+    k = Math.min(DALE.length - 2, Math.floor(t)),
+    [, , low, flat] = vadi.DALE.line[k],
+    [, , next, steep] = vadi.DALE.line[k + 1]
+  let h = low + (next - low) * (t - k) + (flat + (steep - flat) * (t - k)) * round(d, 420)
+  for (const { line, level } of LEGS) {
+    const [d, , , t] = nearestOn(line, x, y),
+      k = Math.min(line.length - 2, Math.floor(t))
+    h = Math.max(
+      h,
+      level[k] +
+        (level[k + 1] - level[k]) * (t - k) -
+        vadi.DALE.fall * round(Math.max(0, d - 350), 160),
+    )
+  }
+  return h
+}
+// The bed of the brook: how deep the ground lies where it runs, and how far its middle is.
+const BROOK = vadi.BROOK.line.map(([x, y]): Point => [x, y]),
+  GULLY = frameOf(BROOK)
+export function brook(x: number, y: number): [far: number, bed: number] | undefined {
+  if (away(GULLY, x, y) > 900) return
+  const [d, , , t] = nearestOn(BROOK, x, y),
+    k = Math.min(BROOK.length - 2, Math.floor(t)),
+    [a, b] = [vadi.BROOK.line[k][2], vadi.BROOK.line[k + 1][2]]
+  return [d, a + (b - a) * (t - k)]
+}
 // Roads are cut into the slope and stand on banks above it, with a level verge 2 m wide on both
 // sides: the squares of the net that cross the edge of a road lie level then. The net below follows this within half a
 // metre, good enough for whatever is seen from far away.
 export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
-  const own = lawned(x, y)
+  const own = Math.min(lawned(x, y), dale(x, y))
   if (away(LAWN, x, y) === 0) return FLAT
   let low = -Infinity,
     high = Infinity,
     sum = 0,
-    all = 0
+    all = 0,
+    walled = false
   const cut = (level: number, d: number) => {
     const reach = Math.max(0, d - 200)
     if (reach > 1450) return
     low = Math.max(low, level - reach * 0.78)
     high = Math.min(high, level + reach * 0.95)
-    const w = 1 / (Math.max(0, d) + 120) ** 2
+    const w = walled ? 1 / (Math.max(0, d) + 25) ** 3 : 1 / (Math.max(0, d) + 120) ** 2
     sum += level * w
     all += w
   }
@@ -265,6 +319,7 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
     const level = levels[p.road][p.k - 1] * (1 - t) + levels[p.road][p.k] * t,
       steep = banks.get(p.road)
     best.set(p.road, [e, level])
+    if (held.has(p.road)) walled = true
     if (!steep) continue
     const high = steep[p.k - 1] * (1 - t) + steep[p.k] * t,
       right = (p.b[0] - p.a[0]) * (y - p.a[1]) - (p.b[1] - p.a[1]) * (x - p.a[0])
@@ -272,8 +327,9 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
   }
   for (const [e, level] of best.values()) {
     cut(level, e)
-    most = Math.min(most, level + Math.max(0, e - 40) * 2.6)
-    least = Math.max(least, level - Math.max(0, e - 40) * 2.6)
+    const rise = Math.max(0, e - 40) * (walled ? 5 : 2.6)
+    most = Math.min(most, level + rise)
+    least = Math.max(least, level - rise)
   }
   const yard = outsideBox(YARD.at, YARD.a, YARD.half, x, y)
   if (yard < 1650) cut(yardLevel, yard)
@@ -288,6 +344,13 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
     if (!pad.cut) h = Math.max(h, pad.level - d * pad.bank)
     h = Math.min(h, pad.level + d * pad.bank)
     if (pad.wall) h = Math.max(least, Math.min(most, h))
+  }
+  const water = brook(x, y)
+  if (water) {
+    // The road lies on a channel there, its two ends stand upright.
+    let road = -Infinity
+    for (const [e, level] of best.values()) road = Math.max(road, level - Math.max(0, e - 40) * 5)
+    h = Math.min(h, Math.max(water[1] + Math.max(0, water[0] - vadi.BROOK.half) * 0.85, road))
   }
   return h
 }
@@ -304,8 +367,9 @@ export const NET = {
 export const place = (i: number, j: number): Point => [AREA.x[0] + i * MESH, AREA.y[0] + j * MESH]
 export type Leaf = { i: number; j: number; n: number }
 type Cell = Leaf & { near: Piece[]; kids?: Cell[] | null }
-const [firstRise, lastRise] = [RISES[0][0], RISES[0].at(-1)!],
-  seen = stretch([firstRise[0], firstRise[1]], [lastRise[0], lastRise[1]])
+const seen = [[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN].map(([a, b]) =>
+  stretch([a[0], a[1]], [b[0], b[1]]),
+)
 const wanted = (x: number, y: number, size: number, near: Piece[]) => {
   // How fine the ground must be here, for a square of this size around its middle.
   const r = size * 0.7072
@@ -318,11 +382,14 @@ const wanted = (x: number, y: number, size: number, near: Piece[]) => {
       d = onPiece(p, x, y)[0] - half
     ask(d - 120, kind === 'toprak' && fromWalls(x, y) > 16000 ? 340 : 170)
     // Along the photos the concrete itself shows wet spots and joints.
-    if (p.road === seen.road && p.k > seen.first && p.k <= seen.last) ask(d - 60, 85)
+    if (seen.some(({ road, first, last }) => p.road === road && p.k > first && p.k <= last))
+      ask(d - 60, 85)
     const steep = banks.get(p.road)
     if (steep && (steep[p.k] || steep[p.k - 1])) ask(d - 480, 85)
   }
   ask(outsideBox(YARD.at, YARD.a, YARD.half, x, y) - 120, 170)
+  const water = brook(x, y)
+  if (water) ask(water[0] - vadi.BROOK.half - 60, 85)
   for (const { at, a, half, wall } of PADS) ask(outsideBox(at, a, half, x, y) - 250, wall ? 85 : 170)
   const lawn = away(LAWN, x, y)
   ask(lawn - 300, lawn === 0 && r < 340 ? 680 : 340)

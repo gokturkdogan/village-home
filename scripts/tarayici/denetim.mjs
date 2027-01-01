@@ -790,7 +790,7 @@ const groups = {
       if (!moved) await wait(50)
     }
     ok(moved, 'araba haritada yerini değiştirmedi')
-    await visit(p, [-23050, -30312, -4775, 320, 0])
+    await visit(p, [-23050, -30312, -4778, 320, 0])
     await wait(200)
     await p.press('KeyG')
     await p.press('Digit1')
@@ -939,7 +939,7 @@ const groups = {
     ok(!s.dialog && s.state === 'playing' && s.lock, 'M kapatmadı ' + JSON.stringify(s))
     ok((await at()).join() === before.join(), 'M yer değiştirdi')
     // The whole village, then a pin of it.
-    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4775, 320, 0))
+    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4778, 320, 0))
     await p.press('KeyM')
     await wait(150)
     for (let k = 0; k < 9; k++) await p.click('#wider')
@@ -1262,7 +1262,7 @@ const groups = {
     }
     ok((await p.eval(places)).join() === before.join(), 'seçmeden araba oynadı')
     // On the lane of the village each comes near, and they do not stand in each other.
-    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4775, 320, 0))
+    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4778, 320, 0))
     await wait(150)
     for (const [k, choose, text] of [
       [1, () => p.press('Digit2'), /^Isuzu (yanında\.|en yakın yolda|geldi)/],

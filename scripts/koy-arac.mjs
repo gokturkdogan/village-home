@@ -19,7 +19,7 @@ const RUBBER = paint(34, 34, 36),
   COAT = [255, 255, 255]
 
 // A height or a width along a line of known points, rounded at none of them.
-const along = (points) => (x) => {
+export const along = (points) => (x) => {
   if (x <= points[0][0]) return points[0][1]
   for (let k = 1; k < points.length; k++) {
     const [[a, p], [b, q]] = [points[k - 1], points[k]]

@@ -15,7 +15,7 @@ const BARK = paint(138, 118, 98),
   DRY = [164, 134, 92],
   LEAF = [128, 148, 88]
 // A hanging or lying card of leaves against a wall: `out` is where the wall looks.
-const curtain = (k, [u, v, w], [x, y], wide, high, cell, tint) => {
+export const curtain = (k, [u, v, w], [x, y], wide, high, cell, tint) => {
   const part = k.shape.part('Yaprak'),
     [a, b] = [cell[0] + 0.003, cell[1] + 0.003],
     turn = k.rand() < 0.5 ? 1 : -1,
@@ -335,7 +335,7 @@ const blok = (k, { half: [U, V], high = 62 }) => {
   )
 }
 // A heap with a wavy skin: sand, or a tarpaulin over something. `tint(a, r)` colours it.
-function heap(
+export function heap(
   k,
   [U, V],
   high,

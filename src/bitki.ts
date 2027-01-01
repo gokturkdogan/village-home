@@ -35,6 +35,7 @@ import {
   onRoad,
   ours,
   planted,
+  pruned,
   stands,
   tea,
   wood as woods,
@@ -426,6 +427,8 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
     high: number,
     light: number,
     warm: number,
+    // Cut back to brown wood.
+    bare?: boolean,
   ]
   type Grown = Record<string, { seats: Float32Array; tints: Float32Array; n: number }>
   const patchwork = (
@@ -444,9 +447,14 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           const list = lists[name],
             seats = new Float32Array(list.length * 16),
             tints = new Float32Array(list.length * 3)
-          list.forEach(([x, y, z, turn, wide, high, light, warm], n) => {
+          list.forEach(([x, y, z, turn, wide, high, light, warm, bare], n) => {
             seat(seats, n, x, y, z, turn, wide, high)
-            tints.set([light * (0.88 + 0.3 * warm), light, light * (1.04 - 0.3 * warm)], n * 3)
+            tints.set(
+              bare
+                ? [light * 1.5, light * 0.78, light * 1.7]
+                : [light * (0.88 + 0.3 * warm), light, light * (1.04 - 0.3 * warm)],
+              n * 3,
+            )
           })
           return [name, { seats, tints, n: list.length }]
         }),
@@ -488,17 +496,19 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           const [steep, sun] = fall(x, y, z)
           // No bush holds on to a bank beside the road. The photos show tea on steeper slopes.
           if (steep > (hedge ? 1.7 : mine ? 1.25 : 0.8)) continue
-          const row: Row = [
-            x,
-            y,
-            z - 6 - 34 * steep,
-            t * 6.3,
-            1.04 + 0.16 * s,
-            (hedge ? 1.16 : 0.92) + 0.2 * p + 0.22 * steep,
-            // The leaves of the photos are dark and a little brown.
-            sun * (1.05 + 0.26 * q) * (mine ? 0.6 : 1),
-            0.3 + 0.5 * s + (mine ? 0.3 : 0),
-          ]
+          const short = pruned(x, y),
+            row: Row = [
+              x,
+              y,
+              z - 6 - 34 * steep,
+              t * 6.3,
+              (short ? 0.86 : 1.04) + 0.16 * s,
+              (short ? 0.5 : hedge ? 1.16 : 0.92) + 0.2 * p + 0.22 * steep,
+              // The leaves of the photos are dark and a little brown.
+              sun * (1.05 + 0.26 * q) * (mine && !short ? 0.6 : 1),
+              0.3 + 0.5 * s + (mine ? 0.3 : 0),
+              short,
+            ]
           put(p < 0.5 ? 'çay 1' : 'çay 2', row)
           put('uzak çay', row)
           continue

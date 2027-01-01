@@ -43,7 +43,7 @@ export function stand({ name, at, a, half }: Thing) {
     ahead = new Vector3(-Math.sin(q), (lf + rf - lb - rb) / (4 * v), Math.cos(q)),
     place = new Vector3((at[0] - 470) / 100, (lb + rb + lf + rf) / 400, (at[1] - 425) / 100),
     up = new Vector3(0, 1, 0)
-  if (/otomobil|kamyonet|traktör/.test(name)) {
+  if (/otomobil|kamyonet|panelvan|traktör/.test(name)) {
     up.crossVectors(ahead, side).normalize()
     // The middle of the body stays above its place, not the ground below it.
     const [x, z] = [up.x * -0.55, up.z * -0.55]

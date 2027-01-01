@@ -4,6 +4,7 @@
 import { AREA, share } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
 import { garden, houses, loose, minaret, mosque, poles, tea, things, turned, wood } from '../src/koy.ts'
+import { PIECES } from '../src/vadi.ts'
 import { Shape, random } from './avlu-sekil.mjs'
 import { masts } from './ince-esya.mjs'
 import { HOMES } from './ince-evler.mjs'
@@ -13,10 +14,13 @@ import { above, foliage, map, photo, portraits } from './koy-doku.mjs'
 import { cars } from './koy-arac.mjs'
 import { lines, place, stores } from './koy-esya.mjs'
 import { Yapi } from './koy-sekil.mjs'
+import { vans } from './vadi-arac.mjs'
+import { stream } from './vadi-dere.mjs'
+import { HOMES as VALLEY } from './vadi-evler.mjs'
 import { HOMES as SLOPE } from './yamac-evler.mjs'
 import { cover } from './yamac-ortu.mjs'
 
-const DRAW = { ev: bina, ek, indra, cami, ...HOMES, ...SLOPE }
+const DRAW = { ev: bina, ek, indra, cami, ...HOMES, ...SLOPE, ...VALLEY }
 // The far trees: three upright pictures through one axis, 1 m high.
 function screens({ wide, high }, n, count) {
   const s = new Bitki(),
@@ -165,20 +169,27 @@ export function village(glb, nodes) {
     ),
   )
   const yards = new Shape(),
+    valley = new Shape(),
+    ours = new Set(PIECES.map(({ at }) => at)),
     wires = new Shape(),
     leaves = new Shape()
-  things.forEach((thing, k) => loose(thing.name) || place(yards, thing, k + 71))
+  // What stands around the valley is a part of its own, so nobody draws it who does not see it.
+  things.forEach(
+    (thing, k) => loose(thing.name) || place(ours.has(thing.at) ? valley : yards, thing, k + 71),
+  )
+  stream(valley)
   lines(wires, poles)
   masts(wires)
   cover(leaves)
   nodes.push(
     { name: 'Aktaş | Eşyalar', parts: yards.parts },
+    { name: 'Aktaş | Eşyalar vadi', parts: valley.parts },
     { name: 'Aktaş | Direkler ve teller', parts: wires.parts },
     { name: 'Aktaş | Yamaç örtüsü', parts: leaves.parts },
   )
 
   // Cars, firewood and beehives stand once in the model as well.
-  for (const [name, { parts }] of Object.entries({ ...cars(), ...stores() }))
+  for (const [name, { parts }] of Object.entries({ ...cars(), ...vans(), ...stores() }))
     nodes.push({ name: 'Eşya | ' + name, parts })
   // One sample of each plant and of each picture of the ground. The app takes them out of the scene.
   trees.forEach(([name, shape], n) =>

@@ -93,6 +93,8 @@ export const spots: Spot[] = [
   { sound: 'ates', x: -512, y: -1518, z: 0, reach: 700, gain: 0.35 },
   { sound: 'havuz', x: -670, y: -1518, z: 45, reach: 1100, gain: 0.5 },
   ...thing('çeşme', 'cesme', 70, 3200, 0.6),
+  // The brook at both ends of the channel below the road.
+  ...thing('menfez', 'cesme', 20, 2600, 0.5),
   ...thing('kovanlar', 'ari', 50, 1500, 0.5),
 ]
 // How loud one of them is from here, 0 beyond its reach.

@@ -12,9 +12,11 @@ import {
   piecesNear,
   planted,
   poles,
+  pruned,
   roads,
   things,
 } from '../src/koy.ts'
+import { LEAVES, MUD, WET as VALLEY } from '../src/vadi.ts'
 import { WET } from '../src/yamac.ts'
 import { far } from './aktas-uzak.mjs'
 import { every, split } from './ev-parca.mjs'
@@ -201,12 +203,15 @@ const slice = (poly, far) => {
   })
   return sides.map((side) => (side.length > 2 ? side : undefined))
 }
-const wet = (x, y) =>
-  WET.reduce((most, [half, line]) => {
-    if (Math.abs(x - line[0][0]) > 4000 || Math.abs(y - line[0][1]) > 4000) return most
-    const [d] = nearestOn(line, x, y)
-    return Math.max(most, clamp(1.25 - d / half, 0, 1))
-  }, 0)
+const closest = (lines, far) => (x, y) =>
+    lines.reduce((most, [half, line]) => {
+      if (Math.abs(x - line[0][0]) > far || Math.abs(y - line[0][1]) > far) return most
+      const [d] = nearestOn(line, x, y)
+      return Math.max(most, clamp(1.25 - d / half, 0, 1))
+    }, 0),
+  wet = closest([...WET, ...VALLEY], 4000),
+  fallen = closest(LEAVES, 9000),
+  mud = closest(MUD, 9000)
 // How bright a slope lies in the evening light, 1 on level ground.
 const sunny = (dx, dy) => clamp(1 + 0.42 * dx - 0.3 * dy, 0.62, 1.34)
 // Pieces of ground 435 m wide, so only those in view are drawn.
@@ -233,6 +238,8 @@ function ground(edge) {
       c = mix(mine ? paint(224, 212, 192) : paint(196, 190, 180), paint(150, 142, 112), 0.35 * edge)
       last = 255 * (1 - edge * (mine ? 1 : 0.7))
       c = c.map((v) => v * (1 + 0.05 * noise + 0.07 * patch(x * 3, y * 3)))
+      c = mix(c, paint(122, 110, 98), 0.72 * mud(x, y))
+      last = Math.min(last, 255 * (1 - clamp(1.15 * fallen(x, y), 0, 1)))
       // Blue means water there.
       c = mix(c, [c[1] * 0.62, c[1], c[1] * 1.24], wet(x, y))
     } else if (name === 'taş') c = [175, 170, 170].map((v) => v * (1 + 0.03 * noise))
@@ -249,6 +256,8 @@ function ground(edge) {
         worn = clamp(1 - Math.min(f[1], f[2]) / 90, 0, 1)
       c = from.map((v, n) => v * (1 + 0.1 * dry * wild) * [1 + 0.11 * dry * wild, 1, 1 - 0.1 * wild][n])
       c = c.map((v, n) => v * (1 + worn * [0.16, -0.02, -0.1][n]))
+      c = mix(c, paint(158, 116, 82), 0.75 * fallen(x, y))
+      if (pruned(x, y)) c = mix(c, paint(206, 150, 122), 0.8)
     }
     // Where something grows the last number tells src/bitki.ts how steep the ground is, 255 on the
     // level and 0 at 1.4.

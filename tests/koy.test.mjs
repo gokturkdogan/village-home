@@ -16,6 +16,7 @@ import {
   mosque,
   onPiece,
   onRoad,
+  outsideBox,
   piecesNear,
   planted,
   poles,
@@ -26,7 +27,8 @@ import {
   things,
   turned,
 } from '../src/koy.ts'
-import { OPEN } from '../src/yamac.ts'
+import { OPEN as VALLEY } from '../src/vadi.ts'
+import { OPEN as SLOPE } from '../src/yamac.ts'
 import { ShaderLib, Mesh, MeshBasicMaterial, Object3D, Texture, Vector3 } from 'three'
 import { looks, stand } from '../src/koy-esya.ts'
 import { gleam } from '../src/koy-isik.ts'
@@ -34,7 +36,8 @@ import { patch } from '../src/nav-patches.ts'
 import { Walk, room, stops, storey } from '../src/world.ts'
 import { open } from '../scripts/ev-glb.mjs'
 
-const NONE = -1e6
+const NONE = -1e6,
+  OPEN = [...SLOPE, ...VALLEY]
 const buf = readFileSync('assets/walk.bin'),
   grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)),
   { nodes } = open(readFileSync('assets/Dag-Evi-2.glb')),
@@ -203,6 +206,9 @@ test('Yolların ortasında yürüyen hiçbir yerde takılmaz', () => {
         const h = meadow(x, y)
         // Cars are parked and sand is heaped up in the yards.
         if (h === NONE && yard(road) && fromThings(x, y) < 30) continue
+        // The white van stands on the drive to the brick house, tests/vadi.test.mjs walks past it.
+        const van = things.find(({ name }) => name === 'panelvan uzun')
+        if (h === NONE && outsideBox(van.at, van.a, van.half, x, y) < 30) continue
         assert(h !== NONE, kind + ' yolda engel ' + [x, y].map(Math.round))
         if (last && kind === 'beton' && Math.hypot(x - last[0], y - last[1]) > 20)
           steep = Math.max(steep, Math.abs(h - last[2]) / Math.hypot(x - last[0], y - last[1]))
@@ -321,7 +327,7 @@ test('Evler ve eşyalar modelde göründüğü yerde durdurur', () => {
   assert(seen.size > 5000, 'bakılan nokta ' + seen.size)
 })
 test('Arabalar yolun kenarında dört tekerleğiyle durur, her parçası ışığa döner', () => {
-  const cars = things.filter(({ name }) => /otomobil|kamyonet|traktör/.test(name))
+  const cars = things.filter(({ name }) => /otomobil|kamyonet|panelvan|traktör/.test(name))
   assert(cars.length > 20, 'araç sayısı ' + cars.length)
   for (const thing of cars) {
     const up = new Vector3().setFromMatrixColumn(stand(thing), 1)
@@ -341,7 +347,7 @@ test('Arabalar yolun kenarında dört tekerleğiyle durur, her parçası ışı�
       assert(Math.abs(gap) < 24, [name, 'tekerleği', gap.toFixed(1), thing.at].join(' '))
     }
   }
-  for (const name of ['şahin', 'toros', 'kamyonet', 'traktör']) {
+  for (const name of ['şahin', 'toros', 'kamyonet', 'panelvan uzun', 'panelvan kısa', 'traktör']) {
     const parts = sample(name),
       paint = parts.get('Köy parçası')
     assert(parts.has('Köy boyası') || name === 'traktör', name + ' boyasız')
@@ -361,7 +367,7 @@ test('Arabalar yolun kenarında dört tekerleğiyle durur, her parçası ışı�
   }
 })
 test('Plakalar soldan sağa okunur, mavi şerit okuyanın solundadır', () => {
-  for (const name of ['şahin', 'toros', 'kamyonet', 'traktör']) {
+  for (const name of ['şahin', 'toros', 'kamyonet', 'panelvan uzun', 'panelvan kısa', 'traktör']) {
     const { p, c } = sample(name).get('Köy parçası'),
       ends = new Set()
     for (let k = 0; k < p.length / 3; k++) {
@@ -393,6 +399,8 @@ test('Çeşme, banklar, arabalar ve odunlar ne duvara ne birbirine girer', () =>
         )
           continue
         if ([name, other.name].every((n) => /^alım (köşesi|kanadı)/.test(n))) continue
+        // The pavilion stands on the corner of its terrace.
+        if ([name, other.name].every((n) => /^(çardak|teras duvarı)$/.test(n))) continue
         assert(
           Math.abs(u) > other.half[0] || Math.abs(v) > other.half[1],
           [name, 'ile', other.name, 'iç içe', place.map(Math.round)].join(' '),

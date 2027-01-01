@@ -482,7 +482,6 @@ export const PIECES: Piece[] = [
   { name: 'taflan', at: [-19980, -42950], a: 30, half: [30, 30] },
   { name: 'taflan', at: [-21650, -41330], a: 250, half: [34, 34] },
   // The crossing and the way to our house.
-  { name: 'minibüs', at: [-29330, -28665], a: 86, half: [102, 275] },
   { name: 'minibüs', at: [-32284, -35785], a: 114, half: [102, 275] },
   { name: 'palmiye', at: [-25362, -32430], a: 0, half: [34, 34] },
   wall([-26020, -32575], [-26098, -32418], { look: 'briket', top: -4985 }),

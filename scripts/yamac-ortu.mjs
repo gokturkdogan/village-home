@@ -1,8 +1,9 @@
-// What covers the steep banks beside the road from Soğuksu to İnce: ivy, ferns and the stiff leaves of
+// What covers the steep banks beside the road from Soğuksu to İnce and around the valley: ivy, ferns and the stiff leaves of
 // laurel, as the photos show them. Cards of leaves lie on the slope like shingles, a few stand off.
-// Where they grow is written in src/yamac.ts.
-import { land } from '../src/cevre.ts'
+// Where they grow is written in src/yamac.ts and src/vadi.ts.
+import { brook, land } from '../src/cevre.ts'
 import { onRoad } from '../src/koy.ts'
+import { COVER as VALLEY } from '../src/vadi.ts'
 import { COVER } from '../src/yamac.ts'
 import { cross, random, unit } from './avlu-sekil.mjs'
 import { CELLS, FIELD } from './koy-doku.mjs'
@@ -34,6 +35,20 @@ const KINDS = {
       [150, 122, 74],
     ],
   },
+  // Bracken and vines that died in autumn.
+  kuru: {
+    size: 128,
+    every: 80,
+    off: 18,
+    tilt: 0.7,
+    cells: ['sarmaşık', 'sarmaşık', 'yaban'],
+    tints: [
+      [232, 150, 98],
+      [204, 130, 88],
+      [250, 178, 122],
+      [176, 124, 88],
+    ],
+  },
   defne: {
     size: 132,
     every: 68,
@@ -52,7 +67,7 @@ export function cover(shape) {
     rand = random(71),
     // Squares of 30 cm that already carry a card, so two strips do not cover each other twice.
     taken = new Set()
-  for (const { line, up, what } of COVER) {
+  for (const { line, up, what } of [...COVER, ...VALLEY]) {
     const { size, every, off, tilt, cells, tints } = KINDS[what]
     for (let n = 1; n < line.length; n++) {
       const [p, q] = [line[n - 1], line[n]],
@@ -72,6 +87,7 @@ export function cover(shape) {
             x = base[0] + (gx / steep) * far,
             y = base[1] + (gy / steep) * far
           if (onRoad(x, y, 400) < 46 || (h > up - every * 1.5 && rand() < 0.4)) continue
+          if ((brook(x, y)?.[0] ?? 1e3) < 95) continue
           const key = Math.round(x / 46) + ' ' + Math.round(y / 46)
           if (taken.has(key)) continue
           taken.add(key)
