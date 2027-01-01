@@ -87,7 +87,7 @@ function spread(d, w, h, rounds = 24) {
     if (!known[k]) for (let q = 0; q < 3; q++) d[k * 4 + q] = mean[q] / count
   return d
 }
-function png(d, w, h) {
+export function png(d, w, h) {
   const row = w * 4,
     raw = Buffer.alloc((row + 1) * h),
     px = Uint8Array.from(d, (v, k) => clamp(Math.round(k % 4 === 3 ? v * 255 : v), 0, 255))
@@ -134,12 +134,13 @@ export const CELLS = Object.fromEntries(
 )
 export const photo = (name) => readFileSync('assets/doku/' + name + '.webp')
 // The leaf picture as numbers, half as large as the one in the model.
-export function foliage() {
-  const file = readFileSync('assets/doku/yaprak.png'),
-    w = file.readUInt32BE(16),
+export const foliage = () => pixels(readFileSync('assets/doku/yaprak.png'))
+// Any picture with red, green, blue and holes, eight bits each.
+export function pixels(file) {
+  const w = file.readUInt32BE(16),
     h = file.readUInt32BE(20),
     body = []
-  if (file[24] !== 8 || file[25] !== 6 || file[28]) throw new Error('yaprak.png RGBA değil')
+  if (file[24] !== 8 || file[25] !== 6 || file[28]) throw new Error('Resim RGBA değil')
   for (let at = 8; at < file.length; at += 12 + file.readUInt32BE(at))
     if (file.toString('latin1', at + 4, at + 8) === 'IDAT')
       body.push(file.subarray(at + 8, at + 8 + file.readUInt32BE(at)))

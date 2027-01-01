@@ -1240,7 +1240,7 @@ const groups = {
     const list = await p.eval(cards)
     ok(
       list.length === 3 &&
-        /^1 BMW M235i .*Garajda · \d+ m$/.test(list[0].text) &&
+        /^1 BMW 218i .*Garajda · \d+ m$/.test(list[0].text) &&
         /^2 Isuzu kamyonet .*Evin önünde · \d+ m$/.test(list[1].text) &&
         /^3 Mitsubishi L200 .*Evin önünde · \d+ m$/.test(list[2].text) &&
         list.every((c) => !c.off && c.picture === 640),

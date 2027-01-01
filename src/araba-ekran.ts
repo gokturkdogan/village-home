@@ -1,98 +1,119 @@
-// The two screens of the car, drawn over the picture that came with the model: both needles, the big
-// numbers and, on the map, the roads and houses of Aktaş köyü around the car.
+// The instruments of the BMW, drawn over the picture that came with the model: both round dials with
+// their needles, speed and gear between them, and on the screen in the middle of the dash the roads
+// and houses of Aktaş köyü around the car.
 import { houses, piecesNear, turned } from './koy.ts'
 import type { Car } from './araba.ts'
 
-const SCALE = 0.75, // of the picture, 2048 × 1024
-  // Middle of the left dial. The right one is its mirror image.
-  DIAL = [417, 246] as const,
-  // Where the marks of 0, 30 … 240 km/h stand: degrees and distance from the middle.
-  MARKS = [
-    [97.4, 188],
-    [126, 213],
-    [145.8, 268],
-    [163, 300],
-    [177.8, 312],
-    [191.9, 306],
-    [207.3, 275],
-    [226.6, 231],
-    [251.5, 186],
-  ] as const,
-  MAP = { top: 572, x: 1024, y: 800, scale: 0.07 } // dots for a plan centimetre
-const mark = (v: number) => {
-  const q = Math.max(0, Math.min(MARKS.length - 1.001, v)),
-    k = Math.floor(q),
-    [[a, r], [b, s]] = [MARKS[k], MARKS[k + 1]]
-  return [((a + (b - a) * (q - k)) * Math.PI) / 180, r + (s - r) * (q - k)]
-}
+// Of the picture, as scripts/araba.mjs lays it out: the dials fill the upper part.
+const SIZE = [1200, 940] as const,
+  SCREEN = 533,
+  // Middle of a dial, its dark inside, and where its numbers stand. Degrees run clockwise from the right.
+  SPEED = { x: 274, y: 279, zero: 139, step: 262 / 260 },
+  REVS = { x: 923, y: 282, zero: 155, step: 32.9 },
+  INSIDE = 134,
+  NUMBERS = 176,
+  MAP = { wide: 2048, x: 1024, y: 380, scale: 0.07 } // dots for a plan centimetre
 const font = (size: number, weight = 700) => `${weight} ${size}px Arial, 'Helvetica Neue', sans-serif`
 
 export function screens(picture: CanvasImageSource) {
   const canvas = document.createElement('canvas'),
     base = document.createElement('canvas')
-  canvas.width = base.width = 2048 * SCALE
-  canvas.height = base.height = 1024 * SCALE
+  canvas.width = base.width = SIZE[0]
+  canvas.height = base.height = SIZE[1]
   const g = canvas.getContext('2d')!,
-    b = base.getContext('2d', { willReadFrequently: true })!
-  // The picture without its needles: each red dot takes the colour left and right of the needle.
-  b.drawImage(picture, 0, 0, base.width, base.height)
-  for (const left of [250, 1702]) {
-    const [x, y, w, h] = [left, 340, 100, 106].map((v) => Math.round(v * SCALE)),
-      part = b.getImageData(x, y, w, h),
-      d = part.data,
-      red = (i: number) => d[i] > 110 && d[i + 1] < 0.45 * d[i]
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) {
-        const k = (i + j * w) * 4
-        if (!red(k)) continue
-        let [p, q] = [i - 1, i + 1]
-        while (p > 0 && red((p + j * w) * 4)) p--
-        while (q < w - 1 && red((q + j * w) * 4)) q++
-        // The soft rim of the needle goes with it.
-        const from = (Math.max(0, p - 3) + j * w) * 4,
-          to = (Math.min(w - 1, q + 3) + j * w) * 4
-        for (let e = Math.max(0, p - 2); e <= Math.min(w - 1, q + 2); e++)
-          for (let c = 0; c < 3; c++)
-            part.data[(e + j * w) * 4 + c] = Math.min(60, (d[from + c] + d[to + c]) / 2)
-        i = q + 2
-      }
-    b.putImageData(part, x, y)
+    b = base.getContext('2d')!,
+    way = ({ x, y }: { x: number; y: number }, degrees: number, r: number) => {
+      const a = (degrees * Math.PI) / 180
+      return [x + Math.cos(a) * r, y + Math.sin(a) * r] as const
+    }
+  // The dials of the picture are only 80 dots high. They get the same numbers in the same places again,
+  // sharp, and lose their painted needles.
+  b.imageSmoothingQuality = 'high'
+  b.drawImage(picture, 0, 0, ...SIZE)
+  b.textAlign = g.textAlign = 'center'
+  b.textBaseline = g.textBaseline = 'middle'
+  const dial = (
+    at: typeof SPEED,
+    marks: readonly number[],
+    name: (v: number) => string,
+    between: number,
+  ) => {
+    b.beginPath()
+    b.arc(at.x, at.y, NUMBERS + 24, 0, 7)
+    b.fillStyle = '#202122'
+    b.fill()
+    const dark = b.createRadialGradient(at.x, at.y, 20, at.x, at.y, INSIDE)
+    dark.addColorStop(0, '#1b1c1d')
+    dark.addColorStop(1, '#0c0c0d')
+    b.beginPath()
+    b.arc(at.x, at.y, INSIDE, 0, 7)
+    b.fillStyle = dark
+    b.fill()
+    b.strokeStyle = b.fillStyle = '#f1f3f4'
+    const [first, second] = marks,
+      last = marks[marks.length - 1]
+    for (let v = first; v <= last + 1e-6; v += (second - first) / between) {
+      const long = marks.some((m) => Math.abs(m - v) < 1e-6)
+      b.beginPath()
+      b.moveTo(...way(at, at.zero + v * at.step, INSIDE + 3))
+      b.lineTo(...way(at, at.zero + v * at.step, INSIDE + (long ? 17 : 10)))
+      b.lineWidth = long ? 4 : 2.5
+      b.stroke()
+    }
+    for (const v of marks) {
+      b.font = font(between === 2 ? 25 : 34, 600)
+      b.fillText(name(v), ...way(at, at.zero + v * at.step, NUMBERS + (between === 2 ? 5 : 0)))
+    }
   }
-  b.scale(SCALE, SCALE)
-  b.fillStyle = '#f4f1e6'
-  b.textAlign = 'center'
-  b.textBaseline = 'middle'
-  b.font = font(29)
-  b.fillText('30', 295, 390)
-  b.fillText('1', 1753, 390)
-  // The dark middle of both dials, free for the numbers.
-  b.fillStyle = '#05080d'
-  b.fillRect(330, 180, 176, 116)
-  b.fillRect(1560, 186, 140, 90)
-  g.scale(SCALE, SCALE)
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
+  dial(
+    SPEED,
+    Array.from({ length: 14 }, (_, k) => k * 20),
+    String,
+    2,
+  )
+  dial(REVS, [0, 1, 2, 3, 4, 5, 6, 7], String, 4)
+  b.beginPath()
+  b.arc(
+    REVS.x,
+    REVS.y,
+    INSIDE + 9,
+    ...([6.5, 7].map((v) => ((REVS.zero + v * REVS.step) * Math.PI) / 180) as [number, number]),
+  )
+  b.strokeStyle = '#d3201f'
+  b.lineWidth = 12
+  b.stroke()
+  b.fillStyle = '#aeb4b8'
+  b.font = font(21, 400)
+  b.fillText('km/h', SPEED.x, SPEED.y + 92)
+  b.fillText('1/min × 1000', REVS.x, REVS.y + 92)
 
-  const needle = (v: number, right: boolean) => {
-    const [a, r] = mark(v),
-      way = right ? -1 : 1,
-      x = right ? 2047 - DIAL[0] : DIAL[0]
+  const needle = (at: typeof SPEED, v: number) => {
+    const a = at.zero + v * at.step
     g.beginPath()
-    g.moveTo(x + way * Math.cos(a) * (r - 104), DIAL[1] + Math.sin(a) * (r - 104))
-    g.lineTo(x + way * Math.cos(a) * (r + 8), DIAL[1] + Math.sin(a) * (r + 8))
-    g.lineWidth = 11
-    g.strokeStyle = '#ff3c1e'
+    g.moveTo(...way(at, a, -18))
+    g.lineTo(...way(at, a, INSIDE - 6))
+    g.lineWidth = 8
+    g.lineCap = 'round'
+    g.strokeStyle = '#f6f7f8'
     g.stroke()
+    g.beginPath()
+    g.arc(at.x, at.y, 24, 0, 7)
+    g.fillStyle = '#17181a'
+    g.fill()
   }
   function map(car: Car) {
-    const { top, x, y, scale } = MAP,
+    const { wide, x, y, scale } = MAP,
+      high = ((SIZE[1] - SCREEN) * wide) / SIZE[0],
       reach = 17000
     g.save()
+    g.translate(0, SCREEN)
+    g.scale(SIZE[0] / wide, SIZE[0] / wide)
     g.beginPath()
-    g.rect(0, top, 2048, 1024 - top)
+    g.rect(0, 0, wide, high)
     g.clip()
     g.fillStyle = '#1d2a2b'
-    g.fillRect(0, top, 2048, 1024 - top)
+    g.fillRect(0, 0, wide, high)
+    g.save()
     const place = (px: number, py: number) =>
       [x + (px - car.x) * scale, y + (py - car.y) * scale] as const
     g.fillStyle = '#35444c'
@@ -122,7 +143,7 @@ export function screens(picture: CanvasImageSource) {
         g.strokeStyle = grow ? tint : kind === 'toprak' ? '#77694f' : tint
         g.stroke()
       }
-    // The car itself, as on the picture before.
+    // The car itself.
     g.translate(x, y)
     g.beginPath()
     g.arc(0, 0, 42, 0, 7)
@@ -145,22 +166,26 @@ export function screens(picture: CanvasImageSource) {
     g.restore()
     g.fillStyle = '#0b1820'
     g.beginPath()
-    g.roundRect(30, 922, 375, 78, 12)
+    g.roundRect(30, high - 108, 375, 78, 12)
     g.fill()
     g.fillStyle = '#e9eef2'
     g.font = font(33, 400)
-    g.fillText('Aktaş köyü', 217, 962)
+    g.fillText('Aktaş köyü', 217, high - 68)
+    g.restore()
   }
   function draw(car: Car) {
-    g.drawImage(base, 0, 0, 2048, 1024)
-    const kmh = Math.round(car.speed * 3.6)
-    needle((car.speed * 3.6) / 30, false)
-    needle(car.parked ? 0 : car.rpm / 1000, true)
-    g.fillStyle = '#eef6ff'
-    g.font = font(118)
-    g.fillText(String(kmh), DIAL[0], 244)
-    g.font = font(92)
-    g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, 1630, 236)
+    g.drawImage(base, 0, 0)
+    const kmh = Math.round(car.speed * 3.6),
+      middle = (SPEED.x + REVS.x) / 2
+    needle(SPEED, Math.min(262, car.speed * 3.6))
+    // At rest it lies a little below its first mark, as in the picture.
+    needle(REVS, car.parked ? -0.45 : Math.min(7.2, car.rpm / 1000))
+    g.fillStyle = '#f2f5f7'
+    g.font = font(104)
+    g.fillText(String(kmh), middle, 190)
+    g.fillStyle = '#9fb6c6'
+    g.font = font(66)
+    g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, middle, 310)
     map(car)
   }
   return { canvas, draw }

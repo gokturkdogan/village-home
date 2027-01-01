@@ -129,7 +129,7 @@ function laid({ json: { nodes }, meshes }, root) {
 // directions: soft over a curve, hard over an edge. Only colours keep their place in a picture, the
 // grain of leather is too fine to see from there.
 const EDGE = Math.cos((38 * Math.PI) / 180)
-function lighter(part, error, coloured) {
+export function lighter(part, error, coloured) {
   const ids = new Map(),
     p = [],
     t = coloured && part.t ? [] : undefined,

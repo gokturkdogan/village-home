@@ -4,7 +4,7 @@
 // `ahead` toward the nose, both from the middle between the axles. Places and heights are plan
 // centimetres, see docs/HARITA.md.
 
-// A door: the name in “… aç” and “… kapat”, its hinge as in scripts/araba-kapi.mjs and
+// A door: the name in “… aç” and “… kapat”, its hinge as in scripts/araba.mjs and
 // scripts/kamyonet.mjs, how long it is, and the eye of whoever sits behind it.
 export type Door = {
   node: string
@@ -83,19 +83,20 @@ const around = (half: Half) => {
   return line
 }
 
-// Two litres with a turbo: 450 Nm from 1750 to 4500 rpm, 225 kW from 5000 to 6250.
+// The body is that of a 218i. It drives and sounds like its strong sister, the M235i: two litres with a
+// turbo, 450 Nm from 1750 to 4500 rpm, 225 kW from 5000 to 6250.
 export const F44 = {
   id: 'f44',
-  name: 'BMW M235i',
-  about: 'xDrive · 306 beygir',
+  name: 'BMW 218i',
+  about: 'Gran Coupé · otomatik',
   // The words of the news when it comes.
   it: 'BMW',
   // Where it stands at the beginning, nose to the road.
   home: { x: -482, y: 589, yaw: Math.PI, z: -44 } as Spot,
   place: 'Garajda',
   wheelbase: 2.67,
-  track: 1.56,
-  radius: 0.318,
+  track: 1.544,
+  radius: 0.32,
   height: 142,
   mass: 1645, // with its driver
   inertia: 2750,
@@ -142,23 +143,25 @@ export const F44 = {
   firm: 1, // its springs
   // The body as a box with round corners, for whoever walks around it, and how far it reaches.
   box: { side: 0.9, half: 2.24, middle: -0.06 },
-  ends: [2.2, -2.3] as readonly [nose: number, tail: number],
+  ends: [2.23, -2.31] as readonly [nose: number, tail: number],
   outline: around([
-    [0, 2.19],
-    [0.42, 2.15],
-    [0.72, 1.98],
-    [0.86, 1.66],
-    [0.9, 1.2],
-    [0.9, -1.6],
-    [0.84, -2.02],
-    [0.6, -2.25],
+    [0, 2.23],
+    [0.35, 2.19],
+    [0.6, 2.1],
+    [0.78, 1.97],
+    [0.88, 1.74],
+    [0.9, 1.4],
+    [0.9, -1.55],
+    [0.85, -1.85],
+    [0.72, -2.18],
+    [0.5, -2.28],
     [0, -2.31],
   ]),
   doors: [
-    door('Door_FL', 'Sürücü kapısını', 1, [0.845, 0.775], 1, [0.385, 1.13, -0.25]),
-    door('Door_FR', 'Ön yolcu kapısını', -1, [0.845, 0.775], 1, [0.385, 1.13, -0.27]),
-    door('Door_RL', 'Sol arka kapıyı', 1, [0.845, -0.222], 1.13, [0.4, 1.1, -0.96]),
-    door('Door_RR', 'Sağ arka kapıyı', -1, [0.845, -0.222], 1.13, [0.4, 1.1, -0.96]),
+    door('Door_FL', 'Sürücü kapısını', 1, [0.845, 0.755], 1.08, [0.355, 1.13, -0.2]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [0.845, 0.755], 1.08, [0.355, 1.13, -0.22]),
+    door('Door_RL', 'Sol arka kapıyı', 1, [0.845, -0.305], 0.9, [0.34, 1.11, -0.98]),
+    door('Door_RR', 'Sağ arka kapıyı', -1, [0.845, -0.305], 0.9, [0.34, 1.11, -0.98]),
   ],
   // The camera behind it: how far away, and what it looks at above the ground.
   chase: [7, 1] as readonly [away: number, up: number],

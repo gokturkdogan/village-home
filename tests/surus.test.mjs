@@ -274,7 +274,10 @@ test('F ile binilir, sürülür ve dururken inilir, inen arabanın yanında ayak
   assert.equal(car.doors[0].goal, 0, 'kapı arkasından kapanır')
   const eye = ride.view().position,
     [side, ahead] = car.into(eye.x * 100 + 470, eye.z * 100 + 425)
-  assert(Math.abs(side - 0.385) < 0.03 && Math.abs(ahead + 0.25) < 0.03, 'göz sürücü koltuğunda değil')
+  assert(
+    Math.abs(side - DOORS[0].eye[0]) < 0.03 && Math.abs(ahead - DOORS[0].eye[2]) < 0.03,
+    'göz sürücü koltuğunda değil',
+  )
   shutter.lift = shutter.goal = shutter.top
   run(1.6, pedals(0, 0.6))
   assert(car.speed > 2)

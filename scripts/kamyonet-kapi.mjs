@@ -1,4 +1,4 @@
-// The doors of the two pickups. Like the F44 they come as one closed skin with a thin dark strip where
+// The doors of the two pickups. They come as one closed skin with a thin dark strip where
 // each gap is. Their doors have a frame around the glass, so the cut runs all the way around: every
 // door takes its glass, mirror, handles and lining along, and both sides of the cut get the folded
 // edge, the inner sheet, the pillar and the seals of a real door. Closed, nothing of it shows.

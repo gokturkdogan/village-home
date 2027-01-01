@@ -1,5 +1,5 @@
 // Sheet metal for the doors of the cars: sheets through rows of points, seals, boxes, and the ends of
-// what was cut in two. Used by araba-kapi.mjs and kamyonet-kapi.mjs.
+// what was cut in two. Used by araba.mjs and kamyonet-kapi.mjs.
 import { ShapeUtils, Vector2 } from 'three'
 import { Part, cross, loops, sub, unit } from './araba-kes.mjs'
 

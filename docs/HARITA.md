@@ -225,7 +225,7 @@ Kamelya `scripts/avlu-cardak.mjs`, mutfak ve mangal `scripts/avlu-cardak-mutfak.
 | --- | --- |
 | İç yüzler | X −697…−108, Y 175…938, zemin Z −44, tavan Z 284, kirişler Z 262–278 |
 | Kepenk | X −660…−302, Y 931, açıklığın üstü Z 203. Kutusu Z 203–250, düğmesi (−276, 944) |
-| Araba | BMW M235i (F44), 452,6 × 180 × 142, dingillerinin ortası (−482, 589), burnu yola bakar. Evin modelinde değildir, [Araba](#araba) bölümüne bak |
+| Araba | BMW 218i (F44), 454,1 × 180 × 142, dingillerinin ortası (−482, 589), burnu yola bakar. Evin modelinde değildir, [Araba](#araba) bölümüne bak |
 | Floresanlar | X −612, −352, −212 boyunca, Y 216–884, kirişlerin arasına gömülü |
 | Atölye | Sağ tezgâh X −181…−108, Y 261–649. Arka tezgâh X −693…−183, Y 176–248. Tabure (−210, 454) |
 | Yıkama köşesi | Sol duvar: süpürgeler Y 306–382, ray Y 400–740, kovalar Y 530–566, hortum Y 806, elektrik süpürgesi (−672, 844), yıkama makinesi (−672, 900) |
@@ -241,7 +241,7 @@ Kepenk ve araç kapısı, altında veya önünde araba varken de bekler. Araban�
 
 | Araba | Dosya | Varsayılan yeri |
 | --- | --- | --- |
-| BMW M235i | `assets/F44.glb`, 23.831.476 bayt | Garaj, (−482, 589), burnu yola |
+| BMW 218i | `assets/F44.glb`, 6.880.140 bayt | Garaj, (−482, 589), burnu yola |
 | Isuzu kamyonet | `assets/Isuzu.glb`, 10.779.600 bayt | Bahçenin dışındaki yol, (−70, 2190), burnu köye |
 | Mitsubishi L200 | `assets/L200.glb`, 13.929.836 bayt | Aynı yolda onun arkasında, (610, 2190), burnu köye |
 
@@ -249,7 +249,7 @@ Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X �
 
 ### BMW
 
-BMW kullanıcının verdiği F44 modelidir ve evden ayrı bir dosyadır: `assets/F44.glb`, 23.831.476 bayt. `npm run araba` onu `assets/f44/` içindeki iki dosyadan (`F44-M235i.glb` ve uzak görünüm için `F44-M235i-LOD2.glb`) üretir. Bu iki dosya değişmez, betik SHA-256 değerlerini denetler. Noktalar, yönler, malzemeler ve ekran resmi olduğu gibi kalır. Verilen modelde kapılar gövdeyle tek parçaydı: betik onları çizgilerinden keser, kenarlarını, iç yüzlerini ve menteşelerini ekler. Kapılar kapalıyken araba verilen modelle aynı görünür, `tests/araba.test.mjs` noktaları karşılaştırır.
+BMW kullanıcının verdiği 2021 BMW 218i Gran Coupé modelidir ve evden ayrı bir dosyadır: `assets/F44.glb`, 6.880.140 bayt. `npm run araba` onu `assets/218i/BMW-218i.skp` dosyasından (SketchUp) üretir, dosyayı `scripts/araba-skp.mjs` okur. Bu dosya değişmez, betik SHA-256 değerini denetler. Yüzeyler, yönler, renkler ve resimler olduğu gibi kalır, iki fark vardır: beyaz boya mavidir ve dingil aralığı gerçeğindeki 267 cm olsun diye araba yüzde 1,6 küçülür. Kapılar, tekerlekler, frenler ve direksiyon verilen modelde ayrı parçadır. Betik onları kendi düğümlerine ayırır, kapıların mavi kenarlarını ekler, açık kapının önünde kalan siyah arka sacı kapılara böler ve uzak görünümü sadeleştirir. Kapılar kapalıyken araba verilen modelle aynı görünür, `tests/araba.test.mjs` noktaları, alanları, renkleri ve resimleri karşılaştırır. Göstergeler ve orta ekran `Cockpit` malzemesidir, oyunda `src/araba-ekran.ts` çizer. Sürüş ve ses M235i'nin değerlerinde kaldı.
 
 - Modelde birim metredir: +Y yukarı, +Z burun, +X sürücünün solu. Kök `F44` dingillerin ortasında, yerdedir. Düğümler: `Coachwork`, `Steer_FL/FR`, `Wheel_*`, `Caliper_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR` ve uzaktaki sade araba `Far`.
 - `src/araba.ts` çizimsizdir: yer `x`, `y`, `z` plan santimetresi, `yaw` `Walk` ile aynı yönde radyan, hızlar m/s. `at(side, ahead)` arabadan plana, `into(x, y)` plandan arabaya çevirir. Çarpışma `outline` noktalarıyla `Walk` ağına, köyün engellerine ve kapılara bakar. Zemin `GRIP` kaydındadır: fayans, beton, taş, toprak, çayır, çay.

@@ -19,9 +19,9 @@
   },
   "f44": {
     "source": "F44.glb",
-    "sha256": "1201db2b21d65664e5fe9dc1fb85f4c959be68afb5fbd78c6e4b74e2905fa867",
-    "bytes": 23831476,
-    "packed": "araba-1201db2b21d65664.bin"
+    "sha256": "6aab9e2b524f5ae4118d23b91c769a03c103607c1e65a1bd7139125337a57dff",
+    "bytes": 6880140,
+    "packed": "araba-6aab9e2b524f5ae4.bin"
   },
   "isuzu": {
     "source": "Isuzu.glb",

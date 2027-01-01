@@ -4,12 +4,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { open as openHouse } from '../scripts/ev-glb.mjs'
-import { SOURCE, build } from '../scripts/araba.mjs'
+import { BLUE, SOURCE, SURFACES, build } from '../scripts/araba.mjs'
+import { openSkp } from '../scripts/araba-skp.mjs'
 import { WIDE } from '../src/araba.ts'
 import { F44 } from '../src/araclar.ts'
 import { BEAM, LINES, ROOM, RUN } from '../src/araba-model.ts'
 
-const given = Object.keys(SOURCE).map((file) => readFileSync(file)),
+const given = readFileSync(SOURCE.file),
   ours = readFileSync('assets/F44.glb'),
   { doors, height, outline, radius, track, wheelbase } = F44
 
@@ -95,58 +96,103 @@ const size = (parts, k) =>
     [Infinity, -Infinity],
   )
 
-test('Araba verilen modelden üretilir, verilen dosya değişmeden durur', () => {
-  Object.values(SOURCE).forEach((sha, k) =>
-    assert.equal(createHash('sha256').update(given[k]).digest('hex'), sha),
-  )
-  assert(build(given).equals(ours), 'npm run araba başka bayt üretiyor')
+test('Araba verilen modelden üretilir, verilen dosya değişmeden durur', async () => {
+  assert.equal(createHash('sha256').update(given).digest('hex'), SOURCE.sha256)
+  assert((await build(given)).equals(ours), 'npm run araba başka bayt üretiyor')
 })
 
-const whole = read(given[0]),
-  car = read(ours),
-  before = laid(whole, 'F44'),
-  after = laid(car, 'F44')
+const car = read(ours),
+  after = laid(car, 'F44'),
+  whole = openSkp(given),
+  // The given car in our axes: as long between its axles as the real one, over the middle of them.
+  before = (() => {
+    const tyres = whole.faces.filter((f) => f.paint.endsWith('lambert2SG')).flatMap((f) => f.points),
+      ends = (list, a) => [Math.min(...list.map((p) => p[a])), Math.max(...list.map((p) => p[a]))],
+      mid = (list, a) => ends(list, a).reduce((s, v) => s + v / 2, 0),
+      half = mid(tyres, 1),
+      axles = [1, -1].map((way) =>
+        mid(
+          tyres.filter((p) => (half - p[1]) * way > 0),
+          1,
+        ),
+      ),
+      size = wheelbase / (axles[1] - axles[0]),
+      at = [mid(tyres, 0), (axles[0] + axles[1]) / 2]
+    return whole.faces.map(({ paint, points, turns }) => ({
+      material: SURFACES[paint.replace('2021 BMW 218i Gran Coupe_', '')][0],
+      points: points.map(([x, y, z]) => [(x - at[0]) * size, z * size, (at[1] - y) * size]),
+      turns: turns.map(([x, y, z]) => [x, z, -y]),
+    }))
+  })()
 
 test('Kapılar kapalıyken araba verilen modelin aynısıdır', () => {
+  assert.equal(before.length, 112299)
   for (const k of [0, 1, 2]) {
     const [was, is] = [size(before, k), size(after, k)]
     was.forEach((v, j) => assert(Math.abs(v - is[j]) < 1e-3, ['xyz'[k], was, is].join(' ')))
   }
   const [low, high] = size(after, 2)
   assert(high - low > 4.5 && high - low < 4.56, 'boyu ' + (high - low))
-  // Every material of the given car is there with the same numbers and pictures.
-  assert.deepEqual(
-    car.json.materials.map((m) => m.name),
-    whole.json.materials.map((m) => m.name),
-  )
-  whole.images.forEach((bytes, k) => assert(bytes.equals(car.images[k]), 'resim ' + k))
-  // Its points too. Only the strips where the doors are cut out may have new ones.
+  // Every point of it is there, in the same material. Only the dials and the screen have a live one.
   const grid = new Set(),
-    cell = (m, v, dx = 0, dy = 0, dz = 0) =>
-      m +
-      Math.floor(v[0] * 1000 + dx) +
-      ',' +
-      Math.floor(v[1] * 1000 + dy) +
-      ',' +
-      Math.floor(v[2] * 1000 + dz)
-  for (const { material, points } of after) for (const v of points) grid.add(cell(material, v))
-  let all = 0,
-    lost = 0
+    cell = (m, v, by = [0, 0, 0]) => m + v.map((c, a) => Math.floor(c * 1000 + by[a])).join(),
+    live = (m) => (m === 'Cockpit' ? 'Dash' : m)
+  for (const { material, points } of after) for (const v of points) grid.add(cell(live(material), v))
   for (const { material, points } of before)
-    for (let k = 0; k < points.length; k += 3) {
-      all++
-      const v = points[k]
-      let found = false
-      for (let n = 0; n < 8 && !found; n++)
-        found = grid.has(cell(material, v, n & 1 ? 0.5 : -0.5, n & 2 ? 0.5 : -0.5, n & 4 ? 0.5 : -0.5))
-      if (found) continue
-      lost++
+    for (const v of points)
       assert(
-        Math.abs(v[0]) > 0.55 && v[1] > 0.1 && v[1] < 1.42 && v[2] > -1.5 && v[2] < 1.2,
-        material + ' kapılardan uzakta değişmiş ' + v,
+        [0, 1, 2, 3, 4, 5, 6, 7].some((n) =>
+          grid.has(cell(material, v, [n & 1 ? 0.5 : -0.5, n & 2 ? 0.5 : -0.5, n & 4 ? 0.5 : -0.5])),
+        ),
+        material + ' noktası yok ' + v,
       )
+  // And so is every face: each material covers as much as before. The blue edges of the doors are new.
+  const area = (list) => {
+      const all = {}
+      for (const { material, points, i } of list)
+        for (let f = 0; f < i.length; f += 3) {
+          const [a, b, c] = [i[f], i[f + 1], i[f + 2]].map((v) => new Vector3(...points[v]))
+          all[live(material)] = (all[live(material)] ?? 0) + b.sub(a).cross(c.sub(a)).length() / 2
+        }
+      return all
+    },
+    was = area(
+      before.map((f) => ({ ...f, i: f.points.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2] })),
+    ),
+    is = area(after)
+  assert.deepEqual(Object.keys(is).sort(), Object.keys(was).sort())
+  for (const [name, all] of Object.entries(was))
+    assert(
+      name === 'Paint'
+        ? is[name] > all && is[name] < all + 1.3
+        : Math.abs(is[name] - all) < all * 2e-3 + 1e-5,
+      `${name} ${all.toFixed(4)} iken ${is[name].toFixed(4)} m²`,
+    )
+})
+
+test('Renkler ve resimler verilen modelinki, yalnız boya mavi', () => {
+  const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+    { materials, textures } = car.json
+  for (const [paint, { colour, clear, picture }] of whole.colours) {
+    const surface = SURFACES[paint.replace('2021 BMW 218i Gran Coupe_', '')],
+      found = surface && materials.find((m) => m.name === surface[0])
+    // A few paints of the file are on no face.
+    if (!found) {
+      assert(!whole.faces.some((f) => f.paint === paint), paint + ' yok')
+      continue
     }
-  assert(lost < all * 0.02, `${lost} / ${all} nokta yok`)
+    const { baseColorFactor, baseColorTexture } = found.pbrMetallicRoughness
+    if (picture)
+      assert(
+        whole.pictures.get(picture).equals(car.images[textures[baseColorTexture.index].source]),
+        picture,
+      )
+    else
+      [...(surface[0] === 'Paint' ? BLUE : colour.map(linear)), clear].forEach((v, k) =>
+        assert(Math.abs(v - baseColorFactor[k]) < 1e-6, found.name + ' rengi'),
+      )
+  }
+  assert(BLUE[2] > 3 * BLUE[1] && BLUE[1] > 10 * BLUE[0], 'boya mavi değil')
 })
 
 test('Sürüşün ölçüleri modelin tekerlekleri, kapıları ve çatısıyla aynı', () => {
@@ -174,7 +220,7 @@ test('Sürüşün ölçüleri modelin tekerlekleri, kapıları ve çatısıyla a
     )
     assert(front - hinge[1] < 0.2, node + ' menteşenin önü ' + front)
     assert(
-      size(own, 0).every((v) => v * side > 0.6),
+      size(own, 0).every((v) => v * side > 0.58),
       node + ' öbür yana taşıyor',
     )
   }
@@ -202,22 +248,23 @@ test('Açık kapı dışarı döner, gövdeye girmez ve içeri yol açar', () =>
   }
 })
 
-test('Kesilen kapılar görünür ters yüzey bırakmaz', () => {
+test('Kapıların kesilen yerleri görünür ters yüzey bırakmaz', () => {
   // Square centimetres whose front looks against their own directions. The given model has a few too.
-  const wrong = ({ json, meshes }) => {
-      let area = 0
-      for (const { name, mesh, scale = [1] } of json.nodes)
-        for (const { p, n, i } of (!name.startsWith('Far') && meshes[mesh]) || [])
-          for (let f = 0; f < i.length; f += 3) {
-            const [a, b, c] = [i[f], i[f + 1], i[f + 2]].map((v) => new Vector3().fromArray(p, v * 3)),
-              way = new Vector3()
-            for (const v of [i[f], i[f + 1], i[f + 2]]) way.add(new Vector3().fromArray(n, v * 3))
-            const cross = b.sub(a).cross(c.sub(a))
-            if (cross.dot(way) < 0) area += (cross.length() / 2) * scale[0] ** 2 * 1e4
-          }
-      return area
-    },
-    [was, is] = [wrong(whole), wrong(car)]
+  const wrong = (corners, turns) => {
+    const [a, b, c] = corners.map((v) => new Vector3(...v)),
+      cross = b.sub(a).cross(c.sub(a)),
+      way = turns.reduce((s, n) => s.add(new Vector3(...n)), new Vector3())
+    return cross.dot(way) < 0 ? (cross.length() / 2) * 1e4 : 0
+  }
+  let [was, is] = [0, 0]
+  for (const { points, turns } of before) if (points.length === 3) was += wrong(points, turns)
+  for (const { name, mesh, scale = [1] } of car.json.nodes)
+    for (const { p, n, i } of (!name.startsWith('Far') && car.meshes[mesh]) || [])
+      for (let f = 0; f < i.length; f += 3) {
+        const ids = [i[f], i[f + 1], i[f + 2]],
+          of = (list, by) => ids.map((v) => [0, 1, 2].map((a) => list[v * 3 + a] * by))
+        is += wrong(of(p, scale[0]), of(n, 1))
+      }
   assert(is < was + 8, `${was.toFixed(1)} iken ${is.toFixed(1)} cm²`)
 })
 

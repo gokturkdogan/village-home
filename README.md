@@ -28,7 +28,7 @@ npm run dev
 | Shift, C | Koş, basılı tutarak eğil |
 | M | Büyük harita: yerini ve arabaları gösterir, sürüklenir ve yakınlaştırılır. Altında ışınlanma konumları vardır. M yeniden basınca gezinti sürer |
 | Esc | Duraklat |
-| G veya ekrandaki düğme | Araba çağırma menüsü: BMW M235i, Isuzu kamyonet veya Mitsubishi L200. Dokun, tıkla ya da 1, 2, 3'e bas, seçtiğin araba gelir |
+| G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet veya Mitsubishi L200. Dokun, tıkla ya da 1, 2, 3'e bas, seçtiğin araba gelir |
 | E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
 | F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |
 | Arabada W S A D veya oklar | Gaz, fren ve geri, direksiyon |
@@ -37,7 +37,7 @@ npm run dev
 | Sol alttaki harita | Baktığın yön yukarıdadır. Köyün yollarını ve evlerini, arabaları ve uzaktayken evin yönünü gösterir |
 | Telefon | Solda hareket çubuğu, üstünde harita ve araba çağırma düğmesi, sağda sürükleme, koşma düğmesi. Arabada solda direksiyon, sağda gaz ve fren |
 
-`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli, `npm run araba` verilen F44 modelinden, `npm run kamyonet` verilen Isuzu ve L200 modellerinden sürülebilir arabaları üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
+`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli, `npm run araba` verilen BMW 218i modelinden (SketchUp), `npm run kamyonet` verilen Isuzu ve L200 modellerinden sürülebilir arabaları üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
 
 ## Sıra
 
