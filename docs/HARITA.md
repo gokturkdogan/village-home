@@ -252,7 +252,7 @@ Dört araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
 | --- | --- | --- |
 | BMW 218i | `assets/F44.glb`, 6.880.140 bayt | Garaj, (−482, 589), burnu yola |
 | Isuzu kamyonet | `assets/Isuzu.glb`, 10.779.600 bayt | Bahçenin dışındaki yol, (−70, 2190), burnu köye |
-| Mitsubishi L200 | `assets/L200.glb`, 13.929.836 bayt | Aynı yolda onun arkasında, (610, 2190), burnu köye |
+| Mitsubishi L200 | `assets/L200.glb`, 5.771.616 bayt | Aynı yolda onun arkasında, (600, 2220), burnu köye |
 | Ford F-150 Raptor | `assets/Raptor.glb`, 9.286.048 bayt | Yok. Çağrılana kadar hiçbir yerde durmaz, çizilmez, çarpmaz, haritada görünmez |
 
 Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X −300'e kadar) ve bahçe kapısının yolu (X 204–338) boş kalır. Ayarlardaki `Yerlerine götür` üçünü de buraya döndürür, Raptor'u ortadan kaldırır. `src/araba.ts` içinde `here` modelin geldiğini, `stands` arabanın bir yerde durduğunu söyler.
@@ -270,7 +270,9 @@ Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçin
 
 ### Kamyonetler
 
-`npm run kamyonet` kullanıcının verdiği `assets/isuzu/Isuzu.glb` ve `assets/l200/L200.glb` dosyalarından üretir, ikisi değişmez, betik SHA-256 değerlerini denetler. Düğüm adları ve birimler BMW ile aynıdır. Yakın, orta ve uzak görünüm `Full`, `Mid`, `Far` düğümleridir. Dosyalar `EXT_meshopt_compression` ile sıkıştırılmıştır, çözücü Three.js paketindedir. Isuzu iki kapılı, arkadan çekişli ve düz viteslidir, L200 dört kapılı, dört çekişli ve otomatiktir. `tests/kamyonet.test.mjs` modelleri, `tests/arabalar.test.mjs` yerlerini, sürüşlerini ve seslerini denetler.
+`npm run kamyonet` Isuzu'yu kullanıcının verdiği `assets/isuzu/Isuzu.glb` dosyasından, `npm run l200` L200'ü `assets/l200-2019/L200.glb` dosyasından üretir. İkisi değişmez, betikler SHA-256 değerlerini denetler. Düğüm adları ve birimler BMW ile aynıdır. Yakın, orta ve uzak görünüm `Full`, `Mid`, `Far` düğümleridir. Dosyalar `EXT_meshopt_compression` ile sıkıştırılmıştır, çözücü Three.js paketindedir. Isuzu iki kapılı, arkadan çekişli ve düz viteslidir, L200 dört kapılı, dört çekişli ve otomatiktir. `tests/kamyonet.test.mjs` ve `tests/l200.test.mjs` modelleri, `tests/arabalar.test.mjs` yerlerini, sürüşlerini ve seslerini denetler.
+
+L200 2019 kasasıdır. Dosya inç ölçüsündedir ve ölçü olduğu gibidir: boy 5,35 m, aynalarla en 2,19 m, dingil aralığı 3,01 m. Parçalar dosyada yalnız malzemesine göre adlandırılmıştır, betik kapıları, tekerlekleri, frenleri ve direksiyonu yerlerinden tanır. Dosyadaki üçgenlerin dörtte biri kendi yüzey yönüne ters sarılıydı ve benek gibi görünüyordu, betik onları çevirir. Boya dosyadaki gibi siyahtır, rengi olmayan iç döşeme ve plastiklerin renkleri `SURFACES` kaydındadır. Betiğin eklediği tek yüzey ön konsolun altındaki ayak duvarıdır. Göstergelerin resmi dosyada yoktu, hepsini `src/kamyonet-ekran.ts` çizer. Yolda Isuzu'nun arkasından tek manevrada çıkabilsin diye onun hizasından 30 cm çayıra yakın durur.
 
 ### Raptor
 

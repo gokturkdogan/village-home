@@ -35,7 +35,7 @@ import { ShaderLib, Mesh, MeshBasicMaterial, Object3D, Texture, Vector3 } from '
 import { looks, stand } from '../src/koy-esya.ts'
 import { gleam } from '../src/koy-isik.ts'
 import { patch } from '../src/nav-patches.ts'
-import { Walk, room, stops, storey } from '../src/world.ts'
+import { Walk, room, stops, floors } from '../src/world.ts'
 import { open } from '../scripts/ev-glb.mjs'
 
 const NONE = -1e6,
@@ -506,8 +506,8 @@ test('Köyün yapıları, durakları ve yer adları yerindedir', () => {
     ['SOĞUKSU MEVKİİ', 'ÇİÇEKÖREN MEVKİİ', 'İNCE MEVKİİ'],
   )
   assert.equal(room(271, 2300, -49)[1], 'İnce mevkii')
-  assert.equal(storey(room(271, 2300, -49)), 'Aktaş köyü · ')
-  assert.equal(storey(room(271, 1400, 0)), 'Bahçe · ')
+  assert.equal(floors[room(271, 2300, -49)[0]], 'Aktaş köyü')
+  assert.equal(floors[room(271, 1400, 0)[0]], 'Bahçe')
   assert.equal(quarter(...mosque.at.map((v, k) => v + [-530, -1410][k])), 'Cami avlusu')
   for (const [name, floor, x, y, z] of stops) {
     if (floor !== 4) continue

@@ -1,6 +1,6 @@
-// Makes assets/Isuzu.glb and assets/L200.glb, the two pickups one drives, from the models the user gave.
-// npm run kamyonet [-- isuzu | l200]
-// The given files stay as they are. Their points, directions and materials are kept, the doors are cut
+// Makes assets/Isuzu.glb, the pickup one drives, from the model the user gave.
+// npm run kamyonet
+// The given file stays as it is. Their points, directions and materials are kept, the doors are cut
 // out of the closed bodies and hang on hinges. Two lighter versions of the same car join, made by
 // leaving out points nobody sees from there: `Mid` for a few steps away, `Far` for the other end of the
 // garden. src/araba-model.ts draws them, src/araclar.ts says how they drive.
@@ -48,46 +48,6 @@ export const CARS = {
       hung: { front: [0.45, 0.8] },
       lock: { front: 0.72 },
       tones: { rubber: field(2, 0), lining: field(3, 1), black: field(3, 0), steel: field(1, 2) },
-    },
-  },
-  l200: {
-    source: 'assets/l200/L200.glb',
-    sha256: 'b2d257f8dc2da35f201d4a52f7fc24f561d3649ebaeeea657b8b0a763c9db492',
-    target: 'assets/L200.glb',
-    root: 'L200',
-    hinge: { front: [0.81, 1.045], rear: [0.81, 0.062] },
-    plan: {
-      paint: 1,
-      trim: 0,
-      ring: [0, 0.662, 0.407, -0.734],
-      middle: [0, 0.667, 0.411, 0.069],
-      seal: [4, 0.686, 1.124, -0.707],
-      around: true,
-      post: [0.03, 0.127],
-      centre: [0.17, 0.95],
-      front: 2,
-      sill: 0,
-      belt: 1.1,
-      inside: 0.7,
-      near: 0.612,
-      stay: [
-        [0, 0.662, 0.407, -0.734], // the gap
-        [0, 0.634, 1.194, 0.528], // linings of the pillars
-        [0, 0.619, 1.211, -0.931],
-        [0, 0.648, 1.081, 0.875], // the end of the dash
-        [9, 0.638, 0.731, 0.087], // a belt
-        [9, 0.669, 1.651, -0.606], // the gutter of the roof
-      ],
-      extra: [
-        [0, 0.667, 0.411, 0.069], // the gap in the middle goes with the rear door
-        [4, 0.831, 1.153, 0.892], // the mirror reaches past the line
-        [5, 0.839, 1.161, 0.899],
-        [6, 0.834, 1.153, 0.922],
-        [9, 0.831, 1.151, 0.92],
-      ],
-      hung: { front: [0.6, 0.95], rear: [0.6, 0.95] },
-      lock: { front: 0.88, rear: 0.95 },
-      tones: { rubber: field(6, 0), lining: field(5, 1), black: field(6, 1), steel: field(1, 0) },
     },
   },
 }

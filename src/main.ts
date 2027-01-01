@@ -4,40 +4,62 @@ import { controls, tap } from './input.ts'
 import { install, renew } from './cevrimdisi.ts'
 import { createSound } from './ses.ts'
 import { createAtlas, createMap } from './harita.ts'
+import { createMenu } from './menu.ts'
 import { news, where } from './cagir.ts'
+import { flight } from './ucus.ts'
 import f44 from './cagir-f44.jpg'
 import isuzu from './cagir-isuzu.jpg'
 import l200 from './cagir-l200.jpg'
 import raptor from './cagir-raptor.jpg'
-import { floors, stops, home, storey, Place } from './world.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('world'),
-  dialog = $<HTMLDialogElement>('locations'),
   fleet = $<HTMLDialogElement>('cars'),
   // The cars in the menu that calls them. Drawn by npm run simge.
   pictures = { f44, isuzu, l200, raptor }
-const spot = $<HTMLButtonElement>('spot')
 const expand = $('expand')
 let failed = false,
   release = () => {}
+// The loading page drives a car up the road of the village, from the mosque to the tea above İnce
+// mevkii. Each part of the way has its picture, in the order of the page.
+const road = [...document.querySelector<SVGPolylineElement>('#road')!.points],
+  slides = [...document.querySelectorAll<HTMLImageElement>('#splash img')],
+  parts: [from: number, text: string][] = [
+    [0, 'Cami avlusundan yola çıkılıyor'],
+    [12, 'Soğuksu mevkiinden geçiliyor'],
+    [42, 'İnce mevkiine çıkılıyor'],
+    [86, 'Çay bahçelerine varılıyor'],
+  ]
+let slide = 0,
+  turned = performance.now()
 function loading(value: number) {
   if (failed) return
-  $('bar').style.width = value + '%'
-  $('status').textContent = value < 86 ? 'Ev yükleniyor · %' + value : 'Sahne hazırlanıyor…'
+  const k = (value / 100) * (road.length - 1),
+    a = road[Math.floor(k)],
+    b = road[Math.ceil(k)],
+    { style } = $('way'),
+    part = parts.filter(([from]) => value >= from).length - 1
+  style.setProperty('--at', String(value))
+  style.setProperty('--high', String(a.y + (b.y - a.y) * (k % 1)))
+  $('status').firstElementChild!.textContent = parts[part][1]
+  $('status').lastElementChild!.textContent = '%' + value
+  // Long enough to be looked at, and only once it has come.
+  if (part > slide && slides[part].complete && performance.now() - turned > 2200) {
+    slides[slide].classList.remove('on')
+    slides[(slide = part)].classList.add('on')
+    turned = performance.now()
+  }
 }
 function fail(e: unknown) {
   console.error(e)
   if (failed) return
   failed = true
   release()
-  spot.disabled = true
   document.body.dataset.state = 'loading'
   for (const open of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) open.close()
-  $('play').hidden = true
+  $('play').hidden = $('pause').hidden = $('menu').hidden = true
   $('welcome').hidden = false
-  $('actions').hidden = true
-  $('loader').hidden = false
+  $('start').hidden = true
   $('status').textContent = e instanceof Error ? e.message : 'Model açılamadı.'
   $('retry').hidden = false
   $('retry').onclick = () => location.reload()
@@ -71,51 +93,25 @@ async function init() {
   if (failed) return
   let dirty = true,
     last = performance.now(),
-    playing = false
+    playing = false,
+    // The first screen looks at the village from the air.
+    aloft = true,
+    flown = 0
+  const calm = matchMedia('(prefers-reduced-motion:reduce)')
   const redraw = () => {
     dirty = true
   }
-  const here = new Place(walker)
-  let shown: typeof here.at | null = null
-  function label() {
-    if (shown === here.at) return
-    shown = here.at
-    const level = storey(shown)
-    $('floor').textContent = level
-    $('room').textContent = shown[1]
-    spot.setAttribute('aria-label', 'Harita ve konumlar. Buradasın: ' + level + shown[1])
-  }
-  function menu() {
+  // Ends the walk. What covers the scene from then on is up to the caller.
+  function rest() {
     input.stop()
     sound.rest()
-    const paused = playing
     playing = false
-    here.settle()
-    label()
     document.body.dataset.state = 'menu'
-    $('play').hidden = true
-    $('pause').hidden = true
-    $('welcome').hidden = false
-    $('controls').hidden = false
-    if (paused) $('start').focus({ preventScroll: true })
+    $('play').hidden = $('pause').hidden = true
   }
-  let resume = false
-  function positions() {
-    resume = playing
-    menu()
-    const [level, name] = here.at
-    const list = [...dialog.querySelectorAll<HTMLButtonElement>('#groups button')]
-    const current = list.find((b) => b.textContent === name && b.dataset.level === String(level))
-    for (const b of list) b.removeAttribute('aria-current')
-    current?.setAttribute('aria-current', 'location')
-    $('here').textContent = 'Buradasın: ' + storey(here.at) + name
-    meet()
-    if (!dialog.open)
-      dialog.showModal()
-      // The map above the list stays in view.
-    ;(current ?? list[0]).focus({ preventScroll: true })
-    dialog.scrollTop = 0
-    atlas.show()
+  function pause() {
+    rest()
+    menu.open()
   }
   // The gate within reach. Its button is also the touch control, E does the same.
   const action = $<HTMLButtonElement>('act'),
@@ -210,7 +206,7 @@ async function init() {
   }
   function choose() {
     if (!ride.here || ride.inside) return
-    menu()
+    rest()
     park()
     fleet.showModal()
     const { card } = cards.find(({ car }) => car === ride.car && car.here) ?? cards[0]
@@ -247,7 +243,11 @@ async function init() {
     if (car) call(car, e)
     else back(e)
   }
-  const input = controls(canvas, walker, menu, positions, redraw, act, ride, choose)
+  const unfold = () => {
+    rest()
+    menu.unfold()
+  }
+  const input = controls(canvas, walker, pause, unfold, redraw, act, ride, choose)
   release = () => {
     input.stop()
     sound.rest()
@@ -265,103 +265,73 @@ async function init() {
     sound.start()
     playing = true
     document.body.dataset.state = 'playing'
-    $('play').hidden = false
-    $('pause').hidden = false
-    $('welcome').hidden = true
-    $('controls').hidden = true
-    $('startText').textContent = 'Devam et'
+    $('play').hidden = $('pause').hidden = false
+    menu.close()
+    if (aloft) {
+      aloft = false
+      $('welcome').hidden = true
+      canvas.classList.add('landed')
+    }
     // The device that pressed the button decides. Some clicks do not name one.
     const kind = (event as PointerEvent).pointerType
     input.start(kind ? kind === 'mouse' : !matchMedia('(pointer:coarse)').matches)
     redraw()
   }
-  function jump(event: MouseEvent, place: () => void) {
-    dialog.close()
-    ride.leave('once')
-    place()
-    here.settle()
-    label()
-    start(event)
-  }
-  const atlas = createAtlas(
-    $<HTMLCanvasElement>('atlas'),
-    walker,
-    ride,
-    () => here.at[0],
-    (e, i) => jump(e, () => walker.goto(i)),
-  )
-  $('closer').onclick = () => atlas.zoom(1.6)
-  $('wider').onclick = () => atlas.zoom(1 / 1.6)
-  $('centre').onclick = atlas.show
-  // The key that opened the map closes it again and the walk goes on.
-  dialog.onkeydown = (e) => {
-    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-    // Else the walk, going on already, would open it once more.
-    e.stopPropagation()
-    dialog.close()
-    if (resume) start(e)
-  }
-  floors.forEach((level, k) => {
-    const group = document.createElement('section'),
-      title = document.createElement('h3')
-    title.textContent = level
-    group.append(title)
-    stops.forEach(([label, f], i) => {
-      if (k !== f) return
-      const button = document.createElement('button')
-      button.textContent = label
-      button.dataset.level = String(k)
-      button.onclick = (e) => jump(e, () => walker.goto(i))
-      group.append(button)
-    })
-    $('groups').append(group)
-  })
-  $('loader').hidden = true
-  $('actions').hidden = false
-  spot.disabled = false
+  const atlas = createAtlas($<HTMLCanvasElement>('atlas'), walker, ride, (e, i) => {
+      ride.leave('once')
+      walker.goto(i)
+      start(e)
+    }),
+    menu = createMenu(atlas, start)
   $('start').onclick = start
-  tap($<HTMLButtonElement>('pause'), menu)
-  tap(spot, positions)
+  tap($<HTMLButtonElement>('pause'), pause)
   tap(action, act)
   tap(mount, () => press('KeyF'))
   tap(summon, choose)
   tap($<HTMLButtonElement>('camera'), () => press('KeyV'))
   tap($<HTMLButtonElement>('lamps'), () => press('KeyL'))
-  $('choose').onclick = positions
-  $('close').onclick = () => dialog.close()
-  $('home').onclick = (e) => jump(e, () => walker.spawn(...home))
-  const settings = $<HTMLDialogElement>('settings'),
-    sense = $<HTMLInputElement>('sense'),
+  const sense = $<HTMLInputElement>('sense'),
     sway = $<HTMLInputElement>('sway'),
-    volume = $<HTMLInputElement>('volume')
-  $('tune').onclick = () => settings.showModal()
-  $('settingsClose').onclick = () => settings.close()
+    volume = $<HTMLInputElement>('volume'),
+    // How much of a slider is filled.
+    fill = (o: HTMLInputElement) =>
+      o.style.setProperty('--at', (100 * (o.valueAsNumber - +o.min)) / (+o.max - +o.min) + '%')
   $('fetch').onclick = () => {
     ride.fetch()
     world.pose(0)
     redraw()
-    settings.close()
+    $('fetchValue').textContent = 'Yerlerindeler'
   }
+  $('garageTab').addEventListener('click', () => ($('fetchValue').textContent = ''))
   sense.oninput = () => {
     input.options.sense = sense.valueAsNumber
     const text = sense.valueAsNumber.toFixed(1).replace('.', ',') + '×'
     $('senseValue').textContent = text
     sense.setAttribute('aria-valuetext', text)
+    fill(sense)
   }
   volume.oninput = () => {
     sound.volume = volume.valueAsNumber / 100
     const text = volume.valueAsNumber ? '%' + volume.value : 'Kapalı'
     $('volumeValue').textContent = text
     volume.setAttribute('aria-valuetext', text)
+    fill(volume)
   }
-  sway.onchange = () => (input.options.sway = sway.checked)
+  sway.onchange = () => {
+    input.options.sway = sway.checked
+    $('swayValue').textContent = sway.checked ? 'Açık' : 'Kapalı'
+  }
   // Some browsers restore form values on reload, but settings start fresh.
   sense.value = '1'
   sense.dispatchEvent(new Event('input'))
   volume.value = '80'
   volume.dispatchEvent(new Event('input'))
   sway.checked = input.options.sway
-  menu()
+  sway.dispatchEvent(new Event('change'))
+  world.hover(flight(0))
+  loading(100)
+  $('start').hidden = false
+  rest()
   window.addEventListener('resize', () => {
     world.resize()
     redraw()
@@ -381,12 +351,16 @@ async function init() {
         moved = true
       }
       moved = gates.update(dt, walker, ride.rims()) || moved
-      here.update(dt)
       reach()
     }
-    label()
+    if (menu.full) atlas.move(dt)
+    if (aloft && !calm.matches) {
+      flown += dt
+      moved = true
+    }
     if (moved || dirty || (!stats.hidden && playing)) {
-      world.draw()
+      if (aloft) world.hover(flight(flown))
+      else world.draw()
       dirty = false
       if (!stats.hidden) {
         count++
@@ -407,19 +381,8 @@ async function init() {
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
-  const visits = ride.cars.map((car) => {
-    const button = document.createElement('button')
-    button.className = 'glass'
-    button.textContent = car.kind.name
-    button.onclick = (e) => jump(e, () => ride.visit(car))
-    $('visits').append(button)
-    return button
-  })
-  // One that nobody has called yet has no place to go to.
-  const meet = () => visits.forEach((button, k) => (button.hidden = !ride.cars[k].stands))
   const arrived = () => {
-    $('visits').hidden = $('garage').hidden = !ride.here
-    meet()
+    $('garageTab').hidden = !ride.here
     park()
     redraw()
     atlas.draw()

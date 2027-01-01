@@ -17,7 +17,7 @@ export function controls(
   canvas: HTMLCanvasElement,
   walker: Walk,
   menu: () => void,
-  positions: () => void,
+  map: () => void,
   redraw: () => void,
   act: () => void,
   ride: Ride,
@@ -206,12 +206,15 @@ export function controls(
     // macOS sends no keyup for keys released while Command is down.
     if (e.metaKey) keys.clear()
     if (!active || e.metaKey || e.ctrlKey || e.altKey) return
+    // The menu hears the keys too. What opened it must not close it at once.
     if (e.code === 'Escape') {
+      e.preventDefault()
       menu()
       return
     }
     if (e.code === 'KeyM' && !e.repeat) {
-      positions()
+      e.preventDefault()
+      map()
       return
     }
     if (e.code === 'KeyE' && !e.repeat) {

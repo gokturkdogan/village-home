@@ -1,12 +1,13 @@
-// The dials of the three pickups, drawn over the pictures that came with their models: the needles, the
-// letter of the gear and the lamp of the parking brake. Places are points of those pictures.
+// The dials of the three pickups. Those of the Isuzu and the Raptor are drawn over the pictures that
+// came with their models: the needles, the letter of the gear and the lamp of the parking brake. Places
+// are points of those pictures. The L200 came without one, so its dials are drawn whole.
 import type { Car } from './araba.ts'
 
 type Dial = { x: number; y: number; from: number; turn: number; reach: number; back: number }
 const RAD = Math.PI / 180,
   font = (size: number) => `700 ${size}px Arial, 'Helvetica Neue', sans-serif`
 function panel(
-  picture: CanvasImageSource,
+  picture: CanvasImageSource | undefined,
   [wide, high]: readonly [number, number],
   scale: number,
   clean: (b: CanvasRenderingContext2D) => void,
@@ -24,7 +25,7 @@ function panel(
     pen.textBaseline = 'middle'
     return pen
   })
-  b.drawImage(picture, 0, 0, wide, high)
+  if (picture) b.drawImage(picture, 0, 0, wide, high)
   clean(b)
   return {
     canvas,
@@ -82,12 +83,48 @@ function hub(g: CanvasRenderingContext2D, { x, y }: Dial, r: number, face: strin
   g.strokeStyle = rim
   g.stroke()
 }
+// A dial with its rim, its marks and the numbers beside them. From `red` on the marks are red.
+function face(
+  g: CanvasRenderingContext2D,
+  { x, y, from, turn }: Dial,
+  marks: string[],
+  red = Infinity,
+) {
+  const R = 292,
+    spot = (k: number, r: number) => {
+      const a = (from + (turn * k) / (marks.length - 1)) * RAD
+      return [x + Math.cos(a) * r, y + Math.sin(a) * r] as const
+    }
+  const rim = g.createRadialGradient(x, y, R * 0.55, x, y, R)
+  rim.addColorStop(0, '#0a0d12')
+  rim.addColorStop(1, '#161b23')
+  g.beginPath()
+  g.arc(x, y, R, 0, 7)
+  g.fillStyle = rim
+  g.fill()
+  g.lineWidth = 9
+  g.strokeStyle = '#8b939c'
+  g.stroke()
+  for (let k = 0; k <= marks.length - 1; k += 0.25) {
+    const whole = Number.isInteger(k)
+    g.beginPath()
+    g.moveTo(...spot(k, R - 14))
+    g.lineTo(...spot(k, R - (whole ? 52 : 34)))
+    g.lineWidth = whole ? 9 : 4
+    g.strokeStyle = k >= red ? '#ff4a35' : '#eef3f8'
+    g.stroke()
+  }
+  g.fillStyle = '#eef3f8'
+  g.font = font(marks.length > 8 ? 45 : 60)
+  marks.forEach((mark, k) => g.fillText(mark, ...spot(k, R - (marks.length > 8 ? 92 : 98))))
+}
 
 // 0 to 160 km/h over the top.
 const ROUND: Dial = { x: 535, y: 385, from: 160.2, turn: 219.6, reach: 314, back: 74 },
-  // Revs on the left, speed on the right.
-  REVS: Dial = { x: 416, y: 408, from: 131.5, turn: 277, reach: 303, back: 0 },
-  SPEED: Dial = { ...REVS, x: 1632 },
+  // Revs on the left, speed on the right, 0 to 6000 and 0 to 200 km/h. The face is cut off at its upper
+  // corners, and the steering wheel covers its lower edge.
+  REVS: Dial = { x: 566, y: 402, from: 135, turn: 270, reach: 236, back: 44 },
+  SPEED: Dial = { ...REVS, x: 1482 },
   // 0 to 8000 revs and 0 to 160 miles per hour, each over three quarters of a turn.
   TACHO: Dial = { x: 394, y: 563, from: 135, turn: 270, reach: 148, back: 24 },
   MILES: Dial = { ...TACHO, x: 1628 }
@@ -123,28 +160,47 @@ export const dials = {
         hub(g, ROUND, 22, '#121315', '#44403d')
       },
     ),
-  l200: (picture: CanvasImageSource) =>
+  l200: () =>
     panel(
-      picture,
-      [2048, 2048],
+      undefined,
+      [2048, 802],
       0.6,
       (b) => {
-        for (const x of [REVS.x, SPEED.x])
-          wipe(b, picture, [2048, 2048], [x - 34, 432], [x - 256, 588], 8)
-        b.fillStyle = '#0d1422'
-        b.fillRect(970, 470, 110, 105)
+        b.fillStyle = '#050608'
+        b.fillRect(0, 0, 2048, 802)
+        face(b, REVS, ['0', '1', '2', '3', '4', '5', '6'], 4.5)
+        face(
+          b,
+          SPEED,
+          Array.from({ length: 11 }, (_, k) => '' + k * 20),
+        )
+        b.fillStyle = '#9aa6b2'
+        b.font = font(30)
+        b.fillText('x1000 d/dk', REVS.x, REVS.y + 128)
+        b.fillText('km/h', SPEED.x, SPEED.y + 128)
+        // The screen between them.
+        b.fillStyle = '#0c1a2b'
+        b.beginPath()
+        b.roundRect(886, 176, 276, 430, 18)
+        b.fill()
+        b.fillStyle = '#7fa6c9'
+        b.font = font(30)
+        b.fillText('km/h', 1024, 556)
       },
       (g, car) => {
-        if (!car.parked) {
-          g.fillStyle = '#0f1215'
-          g.fillRect(1682, 534, 74, 52)
-        }
         g.fillStyle = '#f2f6ff'
+        g.font = font(132)
+        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, 1024, 290)
         g.font = font(104)
-        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, 1024, 527)
-        needle(g, REVS, car.parked ? 0 : Math.min(1, car.rpm / 6000), 10, '#f6fbfd')
-        needle(g, SPEED, Math.min(1, (car.speed * 3.6) / 200), 10, '#f6fbfd')
-        for (const dial of [REVS, SPEED]) hub(g, dial, 39, '#0d1014', '#565f69')
+        g.fillText('' + Math.round(car.speed * 3.6), 1024, 468)
+        if (car.parked) {
+          g.fillStyle = '#ff4a35'
+          g.font = font(36)
+          g.fillText('EL FRENİ', 1024, 660)
+        }
+        needle(g, REVS, car.parked ? 0 : Math.min(1, car.rpm / 6000), 11, '#ff6a3c')
+        needle(g, SPEED, Math.min(1, (car.speed * 3.6) / 200), 11, '#ff6a3c')
+        for (const dial of [REVS, SPEED]) hub(g, dial, 36, '#12161b', '#59636e')
       },
     ),
   raptor: (picture: CanvasImageSource) =>

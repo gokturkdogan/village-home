@@ -1,11 +1,12 @@
 // Both maps: the round one in the lower left corner, where whatever lies ahead is up, and the big one
-// behind M, that one can drag and that takes its visitor to a place. They show the village roads and
-// houses, our garden, the visitor and the cars. Places are plan centimetres, see docs/HARITA.md.
+// of the menu, that fills the screen on demand, can be dragged and takes its visitor to a place. They
+// show the village roads and houses, our garden, the visitor and the cars. Places are plan
+// centimetres, see docs/HARITA.md.
 import { AREA, COVER, cover } from './aktas.ts'
 import { WALLS, fromWalls } from './cevre.ts'
 import { houses, piecesNear, turned } from './koy.ts'
 import type { Ride } from './surus.ts'
-import { clamp, exp, stops, type Walk } from './world.ts'
+import { clamp, exp, room, stops, type Walk } from './world.ts'
 
 // Open green and tea, forest, dry grass, bare earth.
 const GROUND = [
@@ -235,16 +236,18 @@ const alone = (g: Pen, draw: () => void) => {
   draw()
   g.restore()
 }
-// Keeps the dots of a canvas as fine as the screen.
+// Keeps the dots of a canvas as fine as the screen. Returns what does it at once.
 function fit(canvas: HTMLCanvasElement, changed: (wide: number, high: number, dots: number) => void) {
-  new ResizeObserver(() => {
+  const measure = () => {
     const { clientWidth: wide, clientHeight: high } = canvas,
-      dots = Math.min(3, devicePixelRatio)
-    if (!wide) return
-    canvas.width = Math.round(wide * dots)
-    canvas.height = Math.round(high * dots)
+      dots = Math.min(3, devicePixelRatio),
+      size = [Math.round(wide * dots), Math.round(high * dots)]
+    if (!wide || (canvas.width === size[0] && canvas.height === size[1])) return
+    ;[canvas.width, canvas.height] = size
     changed(wide, high, dots)
-  }).observe(canvas)
+  }
+  new ResizeObserver(measure).observe(canvas)
+  return measure
 }
 
 export function createMap(canvas: HTMLCanvasElement, walker: Walk, ride: Ride) {
@@ -303,20 +306,35 @@ export function createMap(canvas: HTMLCanvasElement, walker: Walk, ride: Ride) {
   }
 }
 
-// The big map keeps the plan upright: the mountains above our house, the lane below it. `floor` is
-// the storey whose rooms have a pin, `go` takes the visitor to one of the stops.
+// The keys that move the big map: right and down.
+const MOVES: Record<string, [number, number]> = {
+  KeyW: [0, -1],
+  ArrowUp: [0, -1],
+  KeyS: [0, 1],
+  ArrowDown: [0, 1],
+  KeyA: [-1, 0],
+  ArrowLeft: [-1, 0],
+  KeyD: [1, 0],
+  ArrowRight: [1, 0],
+}
+// The big map keeps the plan upright: the mountains above our house, the lane below it. The rooms of
+// the storey the visitor is on have a pin, `go` takes the visitor to one of the stops.
 export function createAtlas(
   canvas: HTMLCanvasElement,
   walker: Walk,
   ride: Ride,
-  floor: () => number,
   go: (event: MouseEvent, stop: number) => void,
 ) {
   const g = canvas.getContext('2d')!,
-    fingers = new Map<number, [number, number]>()
+    fingers = new Map<number, [number, number]>(),
+    held = new Set<string>(),
+    still = matchMedia('(prefers-reduced-motion:reduce)')
   let [wide, high, dots] = [0, 0, 1],
     // The place in the middle and the points of the screen for a centimetre.
     [x, y, scale] = [0, 0, 0],
+    // The scale it is on its way to, and the point of the screen that stays where it is meanwhile.
+    goal = 0,
+    hold: readonly [number, number] = [0, 0],
     pins: [stop: number, x: number, y: number][] = [],
     dragged = 0
   const on = (px: number, py: number) =>
@@ -342,7 +360,7 @@ export function createAtlas(
     })
     // A pin needs room for a finger, its name also room for the letters.
     pins = []
-    const level = floor(),
+    const [level] = room(walker.x, walker.y, walker.z),
       inner = level > 0 && level < 4 ? level : 1,
       names: number[][] = []
     for (const some of [[0, 4], [inner]])
@@ -376,22 +394,6 @@ export function createAtlas(
       names.push([left, left + long, b])
       word(g, name, left + 2, b + 1)
     }
-    alone(g, () => {
-      g.translate(24, 24)
-      north(g, 0, 0)
-      shape(
-        g,
-        [
-          [0, -17],
-          [5, -9],
-          [-5, -9],
-        ].map(([u, v]) => [
-          u * Math.cos(NORTH) - v * Math.sin(NORTH),
-          u * Math.sin(NORTH) + v * Math.cos(NORTH),
-        ]),
-        '#fff8eb',
-      )
-    })
     const { car, cars, inside } = ride,
       place = (at: { x: number; y: number }, sign: () => void) =>
         alone(g, () => {
@@ -406,21 +408,53 @@ export function createAtlas(
       self(g, inside ? car.yaw : walker.yaw)
     })
   }
-  function zoom(k: number, a = wide / 2, b = high / 2) {
+  // What lies below the finger stays there.
+  function stretch(to: number, [a, b]: readonly [number, number]) {
     const [px, py] = [x + (a - wide / 2) / scale, y + (b - high / 2) / scale]
-    scale = within(scale * k)
-    // What lies below the finger stays there.
+    scale = within(to)
     x = px - (a - wide / 2) / scale
     y = py - (b - high / 2) / scale
     draw()
   }
+  // Comes nearer or goes farther, step by step in `move`.
+  function zoom(k: number, a = wide / 2, b = high / 2) {
+    goal = within(goal * k)
+    hold = [a, b]
+    if (still.matches) stretch(goal, hold)
+  }
+  // One moment while it fills the screen.
+  function move(dt: number) {
+    if (held.size) {
+      for (const code of held) {
+        x += (MOVES[code][0] * 1000 * dt) / scale
+        y += (MOVES[code][1] * 1000 * dt) / scale
+      }
+      draw()
+    }
+    if (scale === goal) return
+    const left = Math.log(goal / scale)
+    stretch(Math.abs(left) < 0.004 ? goal : scale * Math.exp(left * exp(15, dt)), hold)
+  }
+  // Keys held down move it, + and − change its scale. Returns whether the key was one of them.
+  function press({ code, key }: KeyboardEvent) {
+    if (code in MOVES) held.add(code)
+    else if (key === '+' || key === '=' || code === 'PageUp') zoom(1.6)
+    else if (key === '-' || code === 'PageDown') zoom(1 / 1.6)
+    else return false
+    return true
+  }
+  const release = () => held.clear()
+  window.addEventListener('keyup', (e) => held.delete(e.code))
+  window.addEventListener('blur', release)
   // Shows the surroundings of the visitor: the whole garden, or the near part of the village.
   function show() {
+    measure()
+    release()
     x = walker.x
     y = walker.y
     const home = fromWalls(x, y) < 1500
     if (home) [x, y] = [190, 0]
-    scale = (high || 1) / (home ? 4700 : 26000)
+    goal = scale = within(home ? Math.min(high / 4700, wide / 3700) : high / 26000)
     draw()
   }
   const at = (e: MouseEvent): [number, number] => {
@@ -456,7 +490,8 @@ export function createAtlas(
     if (!other) return draw()
     const long = (p: [number, number]) => Math.max(20, Math.hypot(p[0] - other[0], p[1] - other[1]))
     dragged = Infinity
-    zoom(long(now) / long(was), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2)
+    stretch((scale * long(now)) / long(was), [(now[0] + other[0]) / 2, (now[1] + other[1]) / 2])
+    goal = scale
   }
   canvas.onpointerup =
     canvas.onpointercancel =
@@ -474,11 +509,10 @@ export function createAtlas(
     },
     { passive: false },
   )
-  fit(canvas, (...now) => {
-    const first = !wide
+  const measure = fit(canvas, (...now) => {
     ;[wide, high, dots] = now
-    if (first) show()
-    else draw()
+    draw()
+    goal = scale
   })
-  return { show, zoom, draw }
+  return { show, zoom, draw, move, press }
 }

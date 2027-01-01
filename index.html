@@ -22,27 +22,28 @@
   </head>
   <body data-state="loading">
     <canvas id="world" aria-label="Dağ Evi üç boyutlu gezinti alanı" tabindex="-1"></canvas>
-    <!-- The house, seen from its own model. Drawn by npm run simge. -->
-    <picture id="splash">
-      <source media="(orientation: portrait)" srcset="/src/acilis-dikey.jpg" />
-      <img src="/src/acilis-yatay.jpg" alt="" decoding="sync" fetchpriority="high" />
-    </picture>
+    <!-- The village from the air, one picture after the other while it loads. The flight of src/ucus.ts
+    begins where the last one was taken. Drawn by npm run simge. -->
+    <div id="splash">
+      <picture>
+        <source media="(orientation: portrait)" srcset="/src/acilis-cami-dikey.jpg" />
+        <img class="on" src="/src/acilis-cami-yatay.jpg" alt="" decoding="sync" fetchpriority="high" />
+      </picture>
+      <picture>
+        <source media="(orientation: portrait)" srcset="/src/acilis-soguksu-dikey.jpg" />
+        <img src="/src/acilis-soguksu-yatay.jpg" alt="" decoding="async" fetchpriority="low" />
+      </picture>
+      <picture>
+        <source media="(orientation: portrait)" srcset="/src/acilis-ince-dikey.jpg" />
+        <img src="/src/acilis-ince-yatay.jpg" alt="" decoding="async" fetchpriority="low" />
+      </picture>
+      <picture>
+        <source media="(orientation: portrait)" srcset="/src/acilis-dag-dikey.jpg" />
+        <img src="/src/acilis-dag-yatay.jpg" alt="" decoding="async" fetchpriority="low" />
+      </picture>
+    </div>
     <div class="shade"></div>
     <header>
-      <button
-        id="spot"
-        class="glass"
-        aria-label="Harita ve konumlar"
-        title="Harita ve konumlar (M)"
-        disabled
-      >
-        <svg viewBox="0 0 24 24">
-          <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-          <circle cx="12" cy="10" r="2.8" />
-        </svg>
-        <span id="where"><span id="floor"></span><span id="room">Salon</span></span>
-        <svg class="chevron" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" /></svg>
-      </button>
       <div class="right">
         <output id="stats" hidden></output>
         <button
@@ -60,48 +61,79 @@
       </div>
     </header>
     <section id="welcome">
-      <svg viewBox="0 0 102 40" class="mountain">
-        <circle cx="72" cy="12" r="7" />
-        <path
-          d="M1 35 27 13l9 9L52 3l27 32M22 35l14-13m28-4 5 5 3-2 16 14M13 35h54m-26-19 6 2 6-5 7 5M1 28l15-12M80 24l5-4 16 15"
-        />
-      </svg>
-      <h1>Dağ Evi</h1>
-      <div id="loader" role="status">
-        <div class="track"><div id="bar"></div></div>
-        <p id="status">Ev hazırlanıyor…</p>
+      <div id="loader">
+        <div class="mist"></div>
+        <p>Pazar · Rize</p>
+        <h1>Aktaş Köyü</h1>
+        <!-- The road from the mosque up to the tea above İnce mevkii as it rises in the plan, 1.5 km. The
+        car shows how far the page is, see src/main.ts. -->
+        <div id="way">
+          <svg viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M0 220V124L30 129 60 123 80 124 100 124 120 120 140 120 160 123 180 123 200 124 220 132 240 142 260 149 280 150 300 145 320 144 340 134 360 122 380 112 400 99 420 90 440 91 460 91 480 93 500 95 520 95 540 98 560 98 580 95 600 92 620 90 640 88 660 85 680 81 700 80 720 73 740 66 760 61 780 55 800 51 820 46 840 41 860 36 880 34 900 31 920 28 940 24 965 19 1000 8V220Z"
+            />
+            <polyline
+              id="road"
+              points="60,123 80,124 100,124 120,120 140,120 160,123 180,123 200,124 220,132 240,142 260,149 280,150 300,145 320,144 340,134 360,122 380,112 400,99 420,90 440,91 460,91 480,93 500,95 520,95 540,98 560,98 580,95 600,92 620,90 640,88 660,85 680,81 700,80 720,73 740,66 760,61 780,55 800,51 820,46 840,41 860,36 880,34 900,31 920,28 940,24"
+            />
+            <use class="done" href="#road" />
+          </svg>
+          <svg class="mosque" style="left: 6%; bottom: 44.1%"><use href="#mosque" /></svg>
+          <svg class="hut" style="left: 10%; bottom: 43.6%"><use href="#hut" /></svg>
+          <svg class="hut" style="left: 13%; bottom: 45.5%"><use href="#hut" /></svg>
+          <svg class="fir" style="left: 17%; bottom: 44.1%"><use href="#fir" /></svg>
+          <svg class="fir" style="left: 18.8%; bottom: 43.9%"><use href="#fir" /></svg>
+          <svg class="hut" style="left: 23.6%; bottom: 36.4%"><use href="#hut" /></svg>
+          <svg class="fir" style="left: 29.8%; bottom: 33.8%"><use href="#fir" /></svg>
+          <svg class="fir" style="left: 31.5%; bottom: 34.4%"><use href="#fir" /></svg>
+          <svg class="fir" style="left: 33.7%; bottom: 38.5%"><use href="#fir" /></svg>
+          <svg class="hut" style="left: 44.7%; bottom: 58.6%"><use href="#hut" /></svg>
+          <svg class="fir" style="left: 50%; bottom: 56.8%"><use href="#fir" /></svg>
+          <svg class="hut" style="left: 56.2%; bottom: 55.6%"><use href="#hut" /></svg>
+          <svg class="hut" style="left: 58.8%; bottom: 57.4%"><use href="#hut" /></svg>
+          <svg class="fir" style="left: 64.1%; bottom: 60.1%"><use href="#fir" /></svg>
+          <svg class="fir" style="left: 69.4%; bottom: 63.5%"><use href="#fir" /></svg>
+          <svg class="tall" style="left: 79%; bottom: 75.9%"><use href="#tall" /></svg>
+          <svg class="hut" style="left: 81.7%; bottom: 78.7%"><use href="#hut" /></svg>
+          <svg class="tall" style="left: 84.8%; bottom: 82.2%"><use href="#tall" /></svg>
+          <svg class="hut" style="left: 87.4%; bottom: 84.3%"><use href="#hut" /></svg>
+          <svg class="tea" style="left: 90.9%; bottom: 86.5%"><use href="#tea" /></svg>
+          <svg class="tea" style="left: 94%; bottom: 89.1%"><use href="#tea" /></svg>
+          <svg id="rider"><use href="#car" /></svg>
+        </div>
+        <p id="status" role="status"><span>Cami avlusundan yola çıkılıyor</span><b>%0</b></p>
         <button id="retry" hidden>Yeniden dene</button>
       </div>
-      <div id="actions" hidden>
-        <button id="start">
-          <svg viewBox="0 0 24 24"><path d="m6 4 14 8-14 8Z" fill="currentColor" /></svg
-          ><span id="startText">Gezintiye başla</span>
-        </button>
-        <button id="choose" class="glass">
-          <svg viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3V5Zm7-3v17m6-14v17" /></svg
-          >Harita
-        </button>
-        <button id="tune" class="glass">
-          <svg viewBox="0 0 24 24">
-            <path d="M4 7h9m5 0h2M4 17h2m5 0h9" />
-            <circle cx="15.5" cy="7" r="2.5" />
-            <circle cx="8.5" cy="17" r="2.5" /></svg
-          >Ayarlar
-        </button>
-      </div>
+      <button id="start" hidden>Oyuna başla</button>
+      <!-- Each stands on the middle of its lower edge. -->
+      <svg hidden>
+        <symbol id="mosque" viewBox="0 0 44 48">
+          <path
+            d="M2 48V34h4c0-8 5-13 11-15v-3h2v3c6 2 11 7 11 15h4v14ZM36 48V12l2-10 2 10v36Zm-1-30h6v2h-6Z"
+          />
+        </symbol>
+        <symbol id="tall" viewBox="0 0 26 32">
+          <path d="M3 32V9H0L13 0l13 9h-3v23Z" />
+          <path class="light" d="M7 12h4v4H7Zm8 0h4v4h-4ZM7 20h4v4H7Zm8 0h4v4h-4Z" />
+        </symbol>
+        <symbol id="hut" viewBox="0 0 24 22">
+          <path d="M3 22V9H0L12 0l12 9h-3v13Z" />
+          <path class="light" d="M7 11h4v4H7Z" />
+        </symbol>
+        <symbol id="fir" viewBox="0 0 16 30">
+          <path d="m8 0 5 10h-2l4 8h-3l4 8H9v4H7v-4H0l4-8H1l4-8H3Z" />
+        </symbol>
+        <symbol id="tea" viewBox="0 0 34 9">
+          <path d="M0 9c0-6 3-8 5.5-8s5.5 2 5.5 6c0-4 3-6 5.5-6s5.5 2 5.5 6c0-4 3-6 5.5-6s6 2 6 8Z" />
+        </symbol>
+        <symbol id="car" viewBox="0 0 38 17">
+          <path d="M1 12V7l6-1 5-5h11l6 5 7 1.5V12l-2 1a4 4 0 0 0-8 0H13a4 4 0 0 0-8 0Z" />
+          <circle cx="9" cy="13.5" r="3.2" />
+          <circle cx="30" cy="13.5" r="3.2" />
+        </symbol>
+      </svg>
     </section>
     <p id="version">Sürüm %SURUM%</p>
-    <footer id="controls">
-      <div class="kbd">
-        <span><kbd>W A S D</kbd> Yürü</span><span><kbd>Fare</kbd> Etrafa bak</span
-        ><span><kbd>Shift</kbd> Koş</span><span><kbd>C</kbd> Eğil</span><span><kbd>E</kbd> Kapı</span
-        ><span><kbd>F</kbd> Araba</span><span><kbd>G</kbd> Araba çağır</span
-        ><span><kbd>M</kbd> Harita</span><span><kbd>Esc</kbd> Menü</span>
-      </div>
-      <span class="touch-note"
-        >Sol başparmağınla yürü, sağda sürükleyerek bak, sağ üstten duraklat.</span
-      >
-    </footer>
     <div id="play" hidden>
       <div id="reticle"></div>
       <button id="act" class="glass" hidden><kbd>E</kbd><span id="actText"></span></button>
@@ -140,31 +172,143 @@
       </button>
       <p id="hint" role="status"></p>
     </div>
-    <dialog id="locations" aria-labelledby="locationsTitle">
-      <div class="title">
-        <h2 id="locationsTitle">Harita</h2>
-        <button id="close" aria-label="Kapat" class="round">
-          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
-        </button>
+    <!-- Opened by Esc, over the whole screen. The map can take all of it. -->
+    <section id="menu" aria-label="Menü" hidden>
+      <div class="top">
+        <h2>Dağ Evi</h2>
+        <p id="clock"></p>
       </div>
-      <div class="here">
-        <p id="here"></p>
-        <button id="home" class="glass">Başlangıca dön</button>
+      <div id="tabs" role="tablist" aria-label="Menü">
+        <button role="tab" id="mapTab" aria-controls="mapPage">Harita</button>
+        <button role="tab" id="keysTab" aria-controls="keysPage">Kontroller</button>
+        <button role="tab" id="tuneTab" aria-controls="tunePage">Ayarlar</button>
       </div>
-      <div class="atlas">
+      <div id="mapPage" role="tabpanel" aria-labelledby="mapTab">
         <canvas
           id="atlas"
           role="img"
+          tabindex="-1"
           aria-label="Büyük harita. Bulunduğun yeri, arabaları ve konumları gösterir."
         ></canvas>
+        <!-- Yaw 0 looks to 100° on the compass, and the map has it on top. -->
+        <svg id="north" viewBox="-24 -24 48 48" aria-hidden="true">
+          <path d="m0-20 5.5 9h-11Z" transform="rotate(-100)" />
+          <text y="1">K</text>
+        </svg>
+        <button id="unfold" aria-label="Haritayı tam ekran aç"></button>
+      </div>
+      <div id="keysPage" role="tabpanel" aria-labelledby="keysTab">
+        <section>
+          <h3>Yürürken</h3>
+          <p class="keyed"><span>Yürü</span><kbd>W A S D</kbd></p>
+          <p class="keyed"><span>Etrafa bak</span><kbd>Fare</kbd></p>
+          <p class="keyed"><span>Koş</span><kbd>Shift</kbd></p>
+          <p class="keyed"><span>Eğil</span><kbd>C</kbd></p>
+          <p class="keyed"><span>Kapı aç, kapat</span><kbd>E</kbd></p>
+          <p class="keyed"><span>Arabaya bin</span><kbd>F</kbd></p>
+          <p class="keyed"><span>Araba çağır</span><kbd>G</kbd></p>
+          <p class="keyed"><span>Harita</span><kbd>M</kbd></p>
+          <p class="touched"><span>Yürü</span><span>Sol alttaki kol</span></p>
+          <p class="touched"><span>Etrafa bak</span><span>Sağda sürükle</span></p>
+          <p class="touched"><span>Koş</span><span>Sağ alttaki düğme</span></p>
+          <p class="touched"><span>Kapı, araba</span><span>Yanında çıkan düğme</span></p>
+          <p class="touched"><span>Araba çağır</span><span>Haritanın yanındaki düğme</span></p>
+        </section>
+        <section>
+          <h3>Arabada</h3>
+          <p class="keyed"><span>Gaz</span><kbd>W</kbd></p>
+          <p class="keyed"><span>Fren ve geri</span><kbd>S</kbd></p>
+          <p class="keyed"><span>Direksiyon</span><kbd>A D</kbd></p>
+          <p class="keyed"><span>El freni</span><kbd>Boşluk</kbd></p>
+          <p class="keyed"><span>Kamera</span><kbd>V</kbd></p>
+          <p class="keyed"><span>Farlar</span><kbd>L</kbd></p>
+          <p class="keyed"><span>Arabadan in</span><kbd>F</kbd></p>
+          <p class="touched"><span>Direksiyon</span><span>Sol alttaki kol</span></p>
+          <p class="touched"><span>Gaz ve fren</span><span>Sağ alttaki pedallar</span></p>
+          <p class="touched"><span>Kamera, farlar</span><span>Haritanın yanındaki düğmeler</span></p>
+        </section>
+      </div>
+      <div id="tunePage" role="tabpanel" aria-labelledby="tuneTab">
+        <div id="sorts" role="tablist" aria-orientation="vertical" aria-label="Ayarlar">
+          <button role="tab" id="viewTab" aria-controls="viewSet">Kamera</button>
+          <button role="tab" id="soundTab" aria-controls="soundSet">Ses</button>
+          <button role="tab" id="garageTab" aria-controls="garage" hidden>Arabalar</button>
+          <button role="tab" id="creditTab" aria-controls="credits">Kaynaklar</button>
+        </div>
+        <div id="viewSet" role="tabpanel" aria-labelledby="viewTab">
+          <label class="setting">
+            <span>Bakış hassasiyeti</span><span id="senseValue">1,0×</span>
+            <input id="sense" type="range" min="0.3" max="2.5" step="0.1" value="1" />
+          </label>
+          <label class="setting">
+            <span>Yürüyüş sallantısı</span><span id="swayValue">Açık</span>
+            <input id="sway" type="checkbox" />
+          </label>
+        </div>
+        <div id="soundSet" role="tabpanel" aria-labelledby="soundTab">
+          <label class="setting">
+            <span>Ses düzeyi</span><span id="volumeValue">%80</span>
+            <input id="volume" type="range" min="0" max="100" step="5" value="80" />
+          </label>
+        </div>
+        <div id="garage" role="tabpanel" aria-labelledby="garageTab">
+          <button id="fetch" class="setting">
+            <span>Yerlerine götür</span><span id="fetchValue" role="status"></span>
+          </button>
+        </div>
+        <div id="credits" role="tabpanel" aria-labelledby="creditTab">
+          <p class="credit">
+            Aktaş köyünün planı: yollar ve adlar
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+              >© OpenStreetMap katkıcıları</a
+            >, evler ve orman Esri World Imagery, yükseklik SRTM.
+          </p>
+          <p class="credit">
+            Ses kayıtları
+            <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a
+            >'tan kısaltılıp temizlendi: karatavuk Taka (<a
+              href="https://creativecommons.org/licenses/by/2.5/deed.tr"
+              target="_blank"
+              rel="noopener"
+              >CC BY 2.5</a
+            >). Kızılgerdan Amada44, guguk Σ64, ateş ve cırcır böcekleri Glaneur de sons, arılar
+            reinsamba (<a
+              href="https://creativecommons.org/licenses/by/3.0/deed.tr"
+              target="_blank"
+              rel="noopener"
+              >CC BY 3.0</a
+            >). Baykuş W.carter (<a
+              href="https://creativecommons.org/licenses/by/4.0/deed.tr"
+              target="_blank"
+              rel="noopener"
+              >CC BY 4.0</a
+            >). Orman nille, çeşme aldor.
+          </p>
+          <p class="credit">
+            Mitsubishi L200:
+            <a
+              href="https://sketchfab.com/3d-models/mitsubishi-l200-double-cab-91514abc6abe4621abd7928af4e44e9b"
+              target="_blank"
+              rel="noopener"
+              >Mitsubishi L200 Double Cab</a
+            >, Nieve5677 (<a
+              href="https://creativecommons.org/licenses/by/4.0/deed.tr"
+              target="_blank"
+              rel="noopener"
+              >CC BY 4.0</a
+            >), oyun için sadeleştirildi.
+          </p>
+        </div>
+      </div>
+      <div id="prompts">
         <div>
-          <button id="closer" class="glass round" title="Yakınlaştır" aria-label="Yakınlaştır">
+          <button id="closer" class="round" title="Yakınlaştır" aria-label="Yakınlaştır">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
           </button>
-          <button id="wider" class="glass round" title="Uzaklaştır" aria-label="Uzaklaştır">
+          <button id="wider" class="round" title="Uzaklaştır" aria-label="Uzaklaştır">
             <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
           </button>
-          <button id="centre" class="glass round" title="Bana dön" aria-label="Bana dön">
+          <button id="centre" class="round" title="Bana dön" aria-label="Bana dön">
             <svg viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="6.5" />
               <circle cx="12" cy="12" r="1.5" />
@@ -172,11 +316,13 @@
             </svg>
           </button>
         </div>
+        <p class="paged">Sekme <kbd>Q</kbd><kbd>E</kbd></p>
+        <p class="whole">Kaydır <kbd>Sürükle</kbd></p>
+        <p class="whole">Yakınlaştır <kbd>Tekerlek</kbd></p>
+        <button id="open">Harita <kbd>M</kbd></button>
+        <button id="back"><span id="backText">Devam et</span><kbd>Esc</kbd></button>
       </div>
-      <p class="aside">Işınlanmak için haritadaki bir noktaya veya aşağıdan bir konuma bas.</p>
-      <section id="visits" hidden><h3>Arabaların yanı</h3></section>
-      <div id="groups"></div>
-    </dialog>
+    </section>
     <dialog id="cars" aria-labelledby="carsTitle">
       <div class="title">
         <h2 id="carsTitle">Araba çağır</h2>
@@ -185,54 +331,6 @@
         </button>
       </div>
       <div id="fleet"></div>
-    </dialog>
-    <dialog id="settings" aria-labelledby="settingsTitle">
-      <div class="title">
-        <h2 id="settingsTitle">Ayarlar</h2>
-        <button id="settingsClose" aria-label="Kapat" class="round">
-          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
-        </button>
-      </div>
-      <label class="setting">
-        <span>Bakış hassasiyeti</span><span id="senseValue">1,0×</span>
-        <input id="sense" type="range" min="0.3" max="2.5" step="0.1" value="1" />
-      </label>
-      <label class="setting">
-        <span>Ses düzeyi</span><span id="volumeValue">%80</span>
-        <input id="volume" type="range" min="0" max="100" step="5" value="80" />
-      </label>
-      <label class="setting">
-        <span>Yürüyüş sallantısı</span>
-        <input id="sway" type="checkbox" />
-      </label>
-      <div class="setting" id="garage" hidden>
-        <span>Arabalar</span>
-        <button id="fetch" class="glass">Yerlerine götür</button>
-      </div>
-      <p class="credit">
-        Aktaş köyünün planı: yollar ve adlar
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-          >© OpenStreetMap katkıcıları</a
-        >, evler ve orman Esri World Imagery, yükseklik SRTM.
-      </p>
-      <p class="credit">
-        Ses kayıtları
-        <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a
-        >'tan kısaltılıp temizlendi: karatavuk Taka (<a
-          href="https://creativecommons.org/licenses/by/2.5/deed.tr"
-          target="_blank"
-          rel="noopener"
-          >CC BY 2.5</a
-        >). Kızılgerdan Amada44, guguk Σ64, ateş ve cırcır böcekleri Glaneur de sons, arılar reinsamba
-        (<a href="https://creativecommons.org/licenses/by/3.0/deed.tr" target="_blank" rel="noopener"
-          >CC BY 3.0</a
-        >). Baykuş W.carter (<a
-          href="https://creativecommons.org/licenses/by/4.0/deed.tr"
-          target="_blank"
-          rel="noopener"
-          >CC BY 4.0</a
-        >). Orman nille, çeşme aldor.
-      </p>
     </dialog>
     <noscript>3B gezinti için JavaScript gerekiyor.</noscript>
     <script type="module" src="/src/main.ts"></script>

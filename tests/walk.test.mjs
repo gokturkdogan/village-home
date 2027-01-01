@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { COLUMNS, NORTH, WEST, Walk, Place, home, stops, room } from '../src/world.ts'
+import { COLUMNS, NORTH, WEST, Walk, home, stops, room } from '../src/world.ts'
 import { patch, ROWS } from '../src/nav-patches.ts'
 const buf = readFileSync('assets/walk.bin')
 const grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2))
@@ -524,7 +524,7 @@ test('Eğilme ve bakış sınırı', () => {
   assert(Math.abs(p.eye - p.z - 108) < 0.1)
   assert.equal(p.travel, 0)
 })
-test('Konum menüsü ve ekrandaki ad 28 noktada da eşleşiyor', () => {
+test('Haritadaki 28 nokta adını taşıdığı yere götürür', () => {
   const p = new Walk(grid)
   assert.deepEqual(room(p.x, p.y, p.z), [1, 'Salon'])
   for (const [index, [label, floor]] of stops.entries()) {
@@ -532,59 +532,16 @@ test('Konum menüsü ve ekrandaki ad 28 noktada da eşleşiyor', () => {
     assert.deepEqual(room(p.x, p.y, p.z), [floor, label])
   }
 })
-test('Konum adı sınırda titremez, durunca kesin koordinatı gösterir', () => {
-  const p = new Walk(grid),
-    place = new Place(p)
-  const names = []
-  const walk = (x, y, dt = 1 / 60) => {
-    const n = Math.ceil(Math.hypot(x - p.x, y - p.y) / 3),
-      dx = (x - p.x) / n,
-      dy = (y - p.y) / n
-    for (let i = 0; i < n; i++) {
-      p.slide(dx, dy)
-      p.travel += Math.hypot(dx, dy)
-      p.vy = 180
-      place.update(dt)
-      if (names.at(-1) !== place.at[1]) names.push(place.at[1])
-    }
-  }
-  const reset = (x, y, z) => {
-    p.spawn(x, y, z)
-    place.settle()
-    names.length = 0
-  }
-  // Pacing over the living room and hall border.
-  reset(780, 598, 0)
+test('Evin içindeki sınırlar ve açılış yeri', () => {
+  const p = new Walk(grid)
   assert.deepEqual([room(780, 598, 0)[1], room(780, 614, 0)[1]], ['Salon', 'Hol'])
-  for (let i = 0; i < 40; i++) walk(780, i % 2 ? 598 : 614)
-  assert.deepEqual(names, ['Salon'])
-  // Passing a viewpoint on the way outside.
-  reset(556, 540, 0)
-  walk(556, 200)
-  assert.deepEqual(names, ['Salon'])
-  // Really entering the hall renames it within 60 cm.
-  reset(780, 580, 0)
-  walk(780, 680)
-  assert.deepEqual(names, ['Salon', 'Hol'])
-  // Stopping just past the border settles on the exact name.
-  reset(780, 598, 0)
-  walk(780, 614)
-  assert.equal(place.at[1], 'Salon')
-  p.vx = p.vy = 0
-  for (let i = 0; i < 16; i++) place.update(1 / 60)
-  assert.deepEqual(place.at, room(p.x, p.y, p.z))
-  assert.equal(place.at[1], 'Hol')
-  for (const [i, [name, floor]] of stops.entries()) {
-    p.goto(i)
-    assert.deepEqual(place.settle(), [floor, name])
-  }
   // The door sill between the garage and the cloakroom belongs to the house.
   assert.deepEqual(
     [-104, -100, -96].map((x) => room(x, 700, 0)[1]),
     ['Garaj ve atölye', 'Vestiyer', 'Vestiyer'],
   )
   p.spawn(...home)
-  assert.deepEqual(place.settle(), [1, 'Salon'])
+  assert.deepEqual(room(p.x, p.y, p.z), [1, 'Salon'])
   assert.deepEqual([p.x, p.y, p.z], [560, 560, 0])
 })
 test('Kapanan merdiven boşluğunda üst kattan aşağı düşülmez, yeni boşluğa yandan girilmez', () => {

@@ -16,8 +16,6 @@ const phone = { size: [390, 844], phone: true, safe: [47, 0, 34, 0] },
   wide = { size: [844, 390], phone: true, safe: [0, 47, 21, 47] }
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const visible = (id) => document.getElementById(id).checkVisibility({ checkOpacity: true })
-const pick = (name) =>
-  [...document.querySelectorAll('#groups button')].find((b) => b.textContent === name).click()
 let browser
 // The twelve doors of the house come first in the list, then the garden gates and the shutter. The
 // doors of the laundry come after the two of the sauna.
@@ -297,6 +295,13 @@ const carHere = () => !!window.ev?.ride.cars.every((car) => car.here),
     }
   }
 
+// From the open menu: all cars back to their places.
+async function sendHome(p) {
+  for (const id of ['#tuneTab', '#garageTab', '#fetch']) {
+    await p.click(id)
+    await wait(80)
+  }
+}
 // Remembers the picture of the big map under a name and tells how much of it has changed since.
 // Chrome draws a few dots anew when a canvas is read, so it is never quite nothing.
 const ink = (name) => {
@@ -312,70 +317,237 @@ const ink = (name) => {
 
 // ok(condition, what was measured) and note(short fact for the summary line)
 const groups = {
-  async konum({ ok, note }) {
-    const p = await browser.page()
-    const bad = await p.eval(async () => {
-      const el = (i) => document.getElementById(i),
-        out = [],
-        list = [...document.querySelectorAll('#groups button')]
-      if (list.length !== 28 || document.querySelectorAll('#groups section').length !== 5)
-        out.push('düğme/grup ' + list.length)
-      for (const b of list) {
-        el('choose').click()
-        b.click()
-        const want = b.closest('section').querySelector('h3').textContent + ' · ' + b.textContent,
-          got = el('floor').textContent + el('room').textContent
-        if (got !== want) out.push(want + ' yerine ' + got)
-        if (
-          document.body.dataset.state !== 'playing' ||
-          document.activeElement.id !== 'world' ||
-          el('locations').open
-        )
-          out.push(want + ': durum/odak/pencere yanlış')
-        el('spot').click()
-        const now = [...document.querySelectorAll('[aria-current]')]
-        if (now.length !== 1 || now[0] !== b || document.activeElement !== b)
-          out.push(want + ': vurgu yanlış')
-        el('close').click()
-        await new Promise((r) => requestAnimationFrame(r))
-      }
-      return out
+  // The loading page and the first screen: the village from the air and a single button.
+  async acilis({ ok, note }) {
+    const slow = await browser.page({
+      size: [1366, 768],
+      go: false,
+      // The model never comes, so the page stays in its first moment.
+      init: () => void (window.fetch = () => new Promise(() => {})),
     })
-    ok(!bad.length, bad.join('; '))
-    await p.eval(() => window.ev.walker.spawn(500, -400, -30))
-    await p.eval(() => document.getElementById('spot').click())
-    const here = await p.eval(() => [
-      document.getElementById('here').textContent,
-      document.querySelectorAll('[aria-current]').length,
-    ])
-    ok(here[0] === 'Buradasın: Bahçe · Arka bahçe' && !here[1], 'listede olmayan bölge: ' + here)
-    await p.click('#home')
-    const s = await p.state()
-    ok(s.x === 560 && s.y === 560 && s.state === 'playing', 'başlangıca dönüş ' + [s.x, s.y, s.state])
-    note('28 konum')
+    await slow.open()
+    ok(
+      await slow.until(
+        () => document.readyState === 'complete' && document.getElementById('status').offsetWidth > 0,
+      ),
+      'yükleme ekranı yok',
+    )
+    await slow.eval(() => document.fonts.ready.then(() => 0))
+    await wait(300)
+    const page = await slow.eval(() => {
+      const shown = (id) => document.getElementById(id).checkVisibility({ checkOpacity: true }),
+        { left } = document.getElementById('rider').getBoundingClientRect()
+      return {
+        title: document.querySelector('h1').textContent,
+        status: document.getElementById('status').textContent,
+        pictures: [...document.querySelectorAll('#splash img')].map((i) => i.classList.contains('on')),
+        start: shown('start') || shown('expand'),
+        left,
+      }
+    })
+    ok(
+      page.title === 'Aktaş Köyü' &&
+        /^Cami avlusundan.*%0$/.test(page.status) &&
+        page.pictures.join() === 'true,false,false,false' &&
+        !page.start &&
+        page.left < 150,
+      'yükleme ekranı ' + JSON.stringify(page),
+    )
+    if (photo) await slow.photo('acilis-yukleme')
+    await slow.close()
+    const p = await browser.page({ size: [1366, 768] }),
+      look = () =>
+        p.eval(() => {
+          const { camera } = window.ev,
+            { x, y, z } = camera.position
+          return { at: [x, y, z], yaw: camera.rotation.y, fov: camera.fov }
+        })
+    await wait(1400)
+    const seen = await p.eval(() => ({
+      buttons: [...document.querySelectorAll('button, a, input')]
+        .filter((b) => b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        .map((b) => b.id),
+      words: [...document.querySelectorAll('h1, h2, p, kbd, output')].filter((e) =>
+        e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+      ).length,
+      text: document.getElementById('start').textContent,
+      size: document.getElementById('start').getBoundingClientRect().height,
+    }))
+    ok(
+      seen.buttons.join() === 'start' && !seen.words && seen.text === 'Oyuna başla' && seen.size >= 44,
+      'ilk ekranda başka bir şey var ' + JSON.stringify(seen),
+    )
+    if (photo) await p.photo('acilis-ilk')
+    // The flight: high on the slope across from İnce mevkii, slow, and never at rest.
+    const a = await look()
+    await p.eval(() => {
+      const times = (window.times = [])
+      let last = performance.now()
+      const tick = (now) => {
+        times.push(now - last)
+        last = now
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await wait(2000)
+    const b = await look(),
+      moved = Math.hypot(...a.at.map((v, k) => v - b.at[k]))
+    ok(moved > 0.05 && moved < 12, 'uçuş ' + moved)
+    ok(
+      Math.hypot(b.at[0] - 45, b.at[2] + 600) < 150 && b.at[1] > -20,
+      'haritada işaretlenen yamaçta değil ' + b.at,
+    )
+    // What the picture has to hold: İnce mevkii on the left, the mosque on the right.
+    const [ince, cami] = await p.eval(() => {
+      const { camera } = window.ev
+      return [
+        [-290, -76, -349],
+        [-1077, -110, -570],
+      ].map((at) =>
+        camera.position
+          .clone()
+          .set(...at)
+          .project(camera)
+          .toArray(),
+      )
+    })
+    ok(
+      [ince, cami].every((v) => Math.abs(v[0]) < 1 && Math.abs(v[1]) < 1) &&
+        ince[0] < -0.4 &&
+        cami[0] > 0.3,
+      'kadraj ' + JSON.stringify([ince, cami]),
+    )
+    const times = await p.eval(() => window.times.slice(5).sort((a, b) => a - b))
+    note(
+      `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
+    )
+    await p.click('#start')
+    await wait(200)
+    const s = await p.state(),
+      c = await look()
+    ok(
+      s.state === 'playing' && s.lock && s.place === 'Giriş katı · Salon',
+      'başlamadı ' + JSON.stringify(s),
+    )
+    ok(Math.hypot(c.at[0], c.at[2]) < 15 && c.fov > 56, 'salona inmedi ' + JSON.stringify(c))
+    ok(!(await p.eval(visible, 'welcome')), 'ilk ekran kapanmadı')
+    await p.close()
+    // Whoever wants less motion gets a picture that stands still.
+    const q = await browser.page({ size: [960, 540], go: false })
+    await q.cdp('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    })
+    await q.open()
+    ok(await q.menu(), 'az hareketle açılmadı')
+    await wait(300)
+    const count = () => q.eval(() => window.ev.renderer.info.render.frame),
+      before = await count()
+    await wait(300)
+    ok((await count()) === before, 'az hareket istenirken uçuş sürüyor')
+    return q
+  },
+  // The pages of the menu, and what the old one no longer shows.
+  async menu({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      look = () => p.state()
+    ok(await p.until(carHere, [], 15000), 'araba gelmedi')
+    let s
+    await p.walk()
+    await wait(150)
+    await p.press('Escape')
+    await wait(60)
+    s = await look()
+    ok(s.page === 'mapPage' && s.state === 'menu' && !s.lock, 'Esc ' + JSON.stringify(s))
+    const seen = await p.eval(() => {
+      const box = (id) => document.getElementById(id).getBoundingClientRect(),
+        [menu, map] = [box('menu'), box('atlas')]
+      return {
+        menu: [menu.left, menu.top, menu.width, menu.height].join(),
+        share: (map.width * map.height) / (innerWidth * innerHeight),
+        middle: map.left + map.width / 2,
+        words: document.getElementById('menu').innerText,
+      }
+    })
+    ok(seen.menu === '0,0,1366,768', 'menü ekranı kaplamıyor ' + seen.menu)
+    ok(seen.share > 0.6 && Math.abs(seen.middle - 683) < 1, 'harita ' + JSON.stringify(seen))
+    ok(!/Buradasın|Başlangıca|yanı|Işınlan/.test(seen.words), 'eski parça duruyor ' + seen.words)
+    if (photo) await p.photo('menu-harita')
+    // Along the tabs by key and by mouse.
+    await p.press('KeyE')
+    ok((await look()).page === 'keysPage', 'E sekmeyi değiştirmedi')
+    if (photo) await p.photo('menu-kontroller')
+    await p.press('ArrowRight')
+    ok((await look()).page === 'tunePage', 'ok sekmeyi değiştirmedi')
+    await p.press('KeyE')
+    ok((await look()).page === 'tunePage', 'son sekmeden çıktı')
+    await p.click('#soundTab')
+    ok(await p.eval(visible, 'volume'), 'ses ayarı görünmüyor')
+    await p.click('#viewTab')
+    const sense = () => p.eval(() => document.getElementById('sense').value)
+    await p.eval(() => document.getElementById('sense').focus())
+    await p.press('ArrowRight')
+    ok((await sense()) === '1.1' && (await look()).page === 'tunePage', 'kaydırıcı ' + (await sense()))
+    const sway = await p.eval(() => document.getElementById('swayValue').textContent)
+    await p.click('#sway')
+    ok(
+      (await p.eval(() => document.getElementById('swayValue').textContent)) !== sway,
+      'sallantı değişmedi',
+    )
+    if (photo) await p.photo('menu-ayarlar')
+    // Esc goes on with the walk from any page, and the next one begins with the map again.
+    await p.press('Escape')
+    await wait(150)
+    s = await look()
+    ok(s.state === 'playing' && !s.page && s.lock, 'Esc sürdürmedi ' + JSON.stringify(s))
+    await p.press('Escape')
+    ok((await look()).page === 'mapPage', 'ikinci açılış')
+    // Three ways to the whole map, each leads back to its page.
+    for (const [name, go] of [
+      ['harita', () => p.click('#unfold')],
+      ['düğme', () => p.click('#open')],
+      ['sekme', () => p.click('#mapTab')],
+      ['Enter', () => p.press('Enter')],
+    ]) {
+      await go()
+      await wait(80)
+      const full = await p.eval(() => {
+        const r = document.getElementById('atlas').getBoundingClientRect()
+        return [r.left, r.top, r.width, r.height].join()
+      })
+      ok((await look()).page === 'map' && full === '0,0,1366,768', name + ' ile tam ekran ' + full)
+      await p.press('Escape')
+      await wait(60)
+      ok((await look()).page === 'mapPage', name + ' sonrası sayfaya dönmedi')
+    }
+    await p.walk()
+    ok((await look()).state === 'playing', 'Devam et sürdürmedi')
+    ok(!(await p.eval(() => document.getElementById('spot'))), 'yer rozeti duruyor')
+    note('üç sayfa, tam ekran harita, dört yol')
     return p
   },
   async klavye({ ok }) {
-    const p = await browser.page(),
-      order = []
-    for (let i = 0; i < 5; i++) {
-      await p.press('Tab')
-      order.push((await p.state()).focus)
-    }
-    ok(order.join() === 'spot,expand,start,choose,tune', 'Tab sırası ' + order)
-    await p.eval(() => document.getElementById('choose').focus())
-    await p.press('Enter')
+    const p = await browser.page()
+    await p.press('Tab')
     let s = await p.state()
-    ok(s.dialog === 'locations' && s.focus === 'Salon', 'Enter ile konum ' + [s.dialog, s.focus])
-    await p.press('Escape')
-    s = await p.state()
-    ok(!s.dialog && s.focus === 'choose', 'Esc sonrası odak ' + s.focus)
-    await p.eval(() => document.getElementById('start').focus())
+    ok(s.focus === 'start', 'ilk Tab ' + s.focus)
     await p.press('Enter')
     ok((await p.state()).state === 'playing', 'Enter başlatmadı')
     await p.press('Escape')
     s = await p.state()
-    ok(s.state === 'menu' && s.focus === 'start', 'oyunda Esc ' + [s.state, s.focus])
+    ok(s.state === 'menu' && s.focus === 'mapTab', 'oyunda Esc ' + [s.state, s.focus])
+    // Down through the page, up again to the tab.
+    await p.press('KeyQ')
+    await p.press('KeyE')
+    await p.press('KeyE')
+    const down = []
+    for (let i = 0; i < 4; i++) {
+      await p.press('ArrowDown')
+      down.push((await p.state()).focus)
+    }
+    ok(down.slice(0, 2).join() === 'viewTab,soundTab', 'aşağı ok ' + down)
+    for (let i = 0; i < 4; i++) await p.press('ArrowUp')
+    ok((await p.state()).focus === 'tuneTab', 'yukarı ok ' + (await p.state()).focus)
     return p
   },
   async masaustu({ ok }) {
@@ -404,7 +576,7 @@ const groups = {
       Duraklat: () => p.eval(() => document.getElementById('pause').click()),
     }
     for (const [name, leave] of Object.entries(exits)) {
-      await p.click('#start')
+      await p.walk()
       await wait(150)
       ok((await p.state()).lock, name + ' öncesi kilit yok')
       await p.key('down', 'KeyW')
@@ -420,10 +592,11 @@ const groups = {
         name + ' ' + JSON.stringify([a.speed, b.state, b.lock, near(b, c)]),
       )
       await p.key('up', 'KeyW')
-      await p.eval(() => document.querySelector('dialog[open]')?.close())
+      // The whole map leads to the menu first.
+      if (b.page === 'map') await p.press('Escape')
     }
     await p.eval(() => (window.deny = true))
-    await p.click('#start')
+    await p.walk()
     await wait(120)
     const a = await p.state()
     await p.mouse('mouseMoved', 700, 300)
@@ -446,7 +619,7 @@ const groups = {
         return p.center('#stick')
       })
     const walk = async () => {
-      if ((await p.state()).state !== 'playing') await p.tap('#start')
+      if ((await p.state()).state !== 'playing') await p.walk()
       await p.eval(() => window.ev.walker.spawn(271, 1500, 0, 0, 0))
       await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 20))
       await p.touch(1, ...(await p.center('#stick')).map((v, i) => v - i * 45))
@@ -477,13 +650,10 @@ const groups = {
     await walk()
     await p.cancel()
     await rest('pointercancel', false)
-    for (const id of ['#pause', '#spot']) {
-      await walk()
-      await p.tap(id, 3)
-      await rest('joystick basılıyken ' + id, true)
-      await p.cancel()
-      await p.eval(() => document.querySelector('dialog[open]')?.close())
-    }
+    await walk()
+    await p.tap('#pause', 3)
+    await rest('joystick basılıyken Duraklat', true)
+    await p.cancel()
     await walk()
     await p.eval(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
@@ -500,8 +670,8 @@ const groups = {
     await p.tap('#pause')
     ok((await p.state()).state === 'menu', 'döndükten sonra Duraklat çalışmadı')
     await p.resize(390, 844)
-    await p.tap('#start')
-    const [sx, sy] = await p.center('#spot')
+    await p.walk()
+    const [sx, sy] = [90, 70]
     await p.touch(1, sx, sy)
     await p.touch(2, 300, sy)
     for (let i = 1; i < 9; i++) await p.touch(1, sx - i * 6, sy + i * 20)
@@ -630,20 +800,27 @@ const groups = {
       '1180x820': [24, 0, 20, 0],
     }
     const audit = ([top, right, bottom, left]) => {
-      const box = document.querySelector('dialog[open]') ?? document,
+      const open = document.querySelector('dialog[open]'),
+        box = open ?? document,
         out = [],
         seen = []
       for (const e of box.querySelectorAll(
-        'button, input, h1, h2, h3, p, kbd, .touch-note, #where, #stick, #map, .setting span',
+        'button, input, h1, h2, h3, p, kbd, .touch-note, #stick, #map, #keysPage span, .setting span',
       )) {
         if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
         const r = e.getBoundingClientRect(),
-          name = e.id || e.textContent.trim().slice(0, 18),
+          // A page of the menu scrolls on its own. What it hides below its edge cannot be met.
+          page = e.closest('#keysPage, #tunePage')?.getBoundingClientRect()
+        if (page && (r.bottom > page.bottom || r.top < page.top)) {
+          if (r.left < page.left - 1 || r.right > page.right + 1) out.push(e.id + ' sayfadan taşıyor')
+          continue
+        }
+        const name = e.id || e.textContent.trim().slice(0, 18),
           font = parseFloat(getComputedStyle(e).fontSize)
         if (!r.width) continue
         // List buttons have a clear 10 px margin around their text.
-        const slack = box === document ? 1 : 11
-        const scrolls = box !== document && box.scrollHeight > box.clientHeight
+        const slack = open ? 11 : 1
+        const scrolls = open && box.scrollHeight > box.clientHeight
         if (
           r.left < left - slack ||
           r.right > innerWidth - right + slack ||
@@ -653,8 +830,9 @@ const groups = {
         if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden')
           out.push(name + ' kesik')
         if (font < 13.5 && e.textContent.trim()) out.push(name + ' yazısı ' + font)
+        // A row of the settings is pressed as a whole, its slider lies in it.
         if (!e.matches('button, input, #stick, #map, #hint, #dash p')) continue
-        const area = e.type === 'checkbox' ? e.closest('label').getBoundingClientRect() : r
+        const area = r
         if (!e.matches('p') && Math.min(area.width, area.height) < 44) out.push(name + ' küçük')
         if (box === document)
           for (const [other, o] of seen)
@@ -675,6 +853,32 @@ const groups = {
       }
       return out
     }
+    // The loading page, held in its first moment, then with the longest thing that can go wrong.
+    const held = await browser.page({
+      phone: true,
+      go: false,
+      init: () => void (window.fetch = () => new Promise(() => {})),
+    })
+    await held.open()
+    await held.until(() => document.getElementById('status')?.offsetWidth > 0)
+    for (const wrong of [false, true]) {
+      if (wrong)
+        await held.eval(() => {
+          document.getElementById('status').textContent =
+            'Dağ manzarası yüklenemedi. Bağlantını kontrol edip yeniden dene.'
+          document.getElementById('retry').hidden = false
+        })
+      for (const [name, safe] of Object.entries(sizes)) {
+        const [top, right, bottom, left] = safe || [0, 0, 0, 0]
+        await held.cdp('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } })
+        await held.resize(...name.split('x').map(Number))
+        await wait(120)
+        const bad = await held.eval(audit, [top, right, bottom, left])
+        ok(!bad.length, `${name} yükleme${wrong ? ' hatası' : ''}: ${bad.join(', ')}`)
+        if (photo) await held.photo(`yerlesim-${name}-yukleme${wrong ? '-hatasi' : ''}`)
+      }
+    }
+    await held.close()
     const queue = Object.entries(sizes)
     const work = async () => {
       for (let next; (next = queue.shift()); ) {
@@ -690,14 +894,23 @@ const groups = {
             ok(!bad.length, `${name} ${step}: ${bad.join(', ')}`)
             if (photo) await p.photo(`yerlesim-${name}-${step}`)
           }
-        await see('menü')
-        await p.eval(() => document.getElementById('tune').click())
-        await see('ayarlar')
-        await p.eval(() => document.getElementById('settingsClose').click())
-        await p.eval(() => document.getElementById('choose').click())
-        await see('konum')
-        await p.eval(pick, 'Garaj ve atölye')
+        await wait(1300)
+        await see('açılış')
+        await p.eval(() => document.getElementById('start').click())
+        await p.eval(() => window.ev.walker.spawn(-329, 866, 0, -16, -6))
         await see('oyun')
+        await p.eval(() => document.getElementById('pause').click())
+        await see('harita')
+        await p.eval(() => document.getElementById('unfold').click())
+        await see('tam harita')
+        await p.eval(() => document.getElementById('back').click())
+        await p.eval(() => document.getElementById('keysTab').click())
+        await see('kontroller')
+        await p.eval(() => document.getElementById('tuneTab').click())
+        await see('ayarlar')
+        await p.eval(() => document.getElementById('creditTab').click())
+        await see('kaynaklar')
+        await p.eval(() => document.getElementById('back').click())
         await p.eval(() => window.ev.walker.spawn(-496, 1150, 0, 0, 0))
         // The open shutter has the longest label.
         await p.until(() => document.getElementById('act').checkVisibility())
@@ -734,7 +947,7 @@ const groups = {
       }
     }
     await Promise.all([work(), work(), work()])
-    note(Object.keys(sizes).length + ' ekran × 9 durum')
+    note(Object.keys(sizes).length + ' ekran × 14 durum')
   },
   // The map in the lower left corner, and the car that comes when it is called.
   async 'harita-kose'({ ok }) {
@@ -853,15 +1066,20 @@ const groups = {
     await q.lift(1)
     ok((await q.state()).yaw > yaw + 0.05, 'telefon: harita bakışı engelledi')
     if (photo) await q.photo('harita-telefon')
-    // Its big map: one finger moves it, a tap on a pin goes there.
-    await q.tap('#spot')
+    // Its big map: from the pause button over the preview to the whole screen. One finger moves it,
+    // two stretch it, a tap on a pin goes there.
+    await q.tap('#pause')
+    ok((await q.state()).page === 'mapPage', 'telefon: menü açılmadı')
+    await q.tap('#unfold')
     await wait(250)
+    ok((await q.state()).page === 'map', 'telefon: harita büyümedi')
+    if (photo) await q.photo('harita-telefon-tam')
     const spot = (x, y) =>
       q.eval(
         (x, y) => {
-          // The garden fills the height of the map: 47 m around (190, 0).
+          // The garden fills the map: 37 m wide around (190, 0).
           const r = document.getElementById('atlas').getBoundingClientRect(),
-            k = r.height / 4700
+            k = Math.min(r.height / 4700, r.width / 3700)
           return [r.x + r.width / 2 + (x - 190) * k, r.y + r.height / 2 + y * k]
         },
         x,
@@ -875,21 +1093,32 @@ const groups = {
     await q.lift(1)
     await wait(80)
     ok((await q.eval(ink, 'önce')) > 0.02, 'telefon: büyük harita kaymadı')
-    ok((await q.state()).dialog === 'locations', 'telefon: kaydırma ışınladı')
+    ok((await q.state()).page === 'map', 'telefon: kaydırma ışınladı')
     await q.tap('#centre')
     await wait(80)
     ok((await q.eval(ink, 'önce')) < 0.001, 'telefon: harita geri dönmedi')
+    await q.touch(1, 150, 400)
+    await q.touch(2, 240, 400)
+    await q.touch(1, 110, 400)
+    await q.touch(2, 280, 400)
+    await q.lift(1)
+    await q.lift(2)
+    await wait(80)
+    ok((await q.eval(ink, 'önce')) > 0.05, 'telefon: iki parmak yakınlaştırmadı')
+    await q.tap('#back')
+    ok((await q.state()).page === 'mapPage', 'telefon: Geri menüye dönmedi')
+    await q.tap('#open')
     await q.touch(1, ...pin)
     await q.lift(1)
     await wait(200)
     const s = await q.state()
     ok(
-      s.place === 'Kamelya' || s.place === 'Bahçe · Kamelya',
+      s.place === 'Bahçe · Kamelya' && s.state === 'playing',
       'telefon: noktaya gidilmedi ' + JSON.stringify(s),
     )
     return q
   },
-  // M opens the big map with the places to go below it, and closes it again.
+  // M opens the map alone over the whole screen, and closes it again. Dragged, wheeled and by keys.
   async 'harita-buyuk'({ ok, note }) {
     const p = await browser.page({ size: [1366, 768] }),
       at = () => p.eval(() => [window.ev.walker.x, window.ev.walker.y].map(Math.round))
@@ -901,20 +1130,12 @@ const groups = {
     await p.press('KeyM')
     await wait(200)
     let s = await p.state()
-    ok(
-      s.dialog === 'locations' && s.state === 'menu',
-      'M açmadı ' + JSON.stringify([s.dialog, s.state]),
-    )
+    ok(s.page === 'map' && s.state === 'menu', 'M açmadı ' + JSON.stringify([s.page, s.state]))
     const seen = await p.eval(() => {
-      const box = (id) => document.getElementById(id).getBoundingClientRect(),
-        [map, list, all] = [box('atlas'), box('groups'), box('locations')]
-      return {
-        map: map.top > all.top && map.bottom < all.bottom,
-        wide: map.width,
-        below: list.top - map.bottom,
-      }
+      const { left, top, width, height } = document.getElementById('atlas').getBoundingClientRect()
+      return [left, top, width, height].join()
     })
-    ok(seen.map && seen.wide > 800 && seen.below > 0, 'harita üstte değil ' + JSON.stringify(seen))
+    ok(seen === '0,0,1366,768', 'harita ekranı kaplamıyor ' + seen)
     if (photo) await p.photo('harita-buyuk')
     // The blue sign of the visitor stands where the visitor is.
     const blue = await p.eval(() => {
@@ -926,23 +1147,47 @@ const groups = {
     })
     ok(blue[2] > blue[0] + 25, 'işaret yerinde değil ' + blue)
     await p.eval(ink, 'önce')
+    const changed = async (name, least = 0.05) => {
+        // It glides to its new scale.
+        await wait(450)
+        const share = await p.eval(ink, 'önce')
+        ok(share > least, name + ' ' + share)
+        await p.click('#centre')
+        await wait(60)
+        const back = await p.eval(ink, 'önce')
+        ok(back < 0.001, name + ' sonrası bana dönmedi ' + back)
+      },
+      wheel = (deltaY) =>
+        p.cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 900, y: 300, deltaX: 0, deltaY })
     await p.click('#closer')
-    ok((await p.eval(ink, 'önce')) > 0.05, 'yakınlaşmadı')
+    await changed('yakınlaşmadı')
     await p.click('#wider')
     await p.click('#wider')
-    ok((await p.eval(ink, 'önce')) > 0.05, 'uzaklaşmadı')
-    await p.click('#centre')
-    ok((await p.eval(ink, 'önce')) < 0.001, 'bana dönmedi')
+    await changed('uzaklaşmadı')
+    await wheel(-240)
+    await changed('tekerlek yakınlaştırmadı')
+    await p.mouse('mouseMoved', 700, 300)
+    await p.mouse('mousePressed', 700, 300, 1)
+    await p.mouse('mouseMoved', 600, 340, 1)
+    await p.mouse('mouseMoved', 500, 380, 1)
+    await p.mouse('mouseReleased', 500, 380)
+    ok((await p.state()).page === 'map', 'sürükleyince kapandı')
+    await changed('sürüklenmedi')
+    await p.key('down', 'KeyD')
+    await wait(250)
+    await p.key('up', 'KeyD')
+    await changed('tuşla kaymadı')
     await p.press('KeyM')
     await wait(200)
     s = await p.state()
-    ok(!s.dialog && s.state === 'playing' && s.lock, 'M kapatmadı ' + JSON.stringify(s))
+    ok(!s.page && s.state === 'playing' && s.lock, 'M kapatmadı ' + JSON.stringify(s))
     ok((await at()).join() === before.join(), 'M yer değiştirdi')
     // The whole village, then a pin of it.
     await p.eval(() => window.ev.walker.spawn(-23050, -30312, -6128, 320, 0))
     await p.press('KeyM')
     await wait(150)
     for (let k = 0; k < 9; k++) await p.click('#wider')
+    await wait(700)
     if (photo) await p.photo('harita-buyuk-koy')
     // The land fills it, no bare paper at its corners.
     const bare = await p.eval(() => {
@@ -956,11 +1201,18 @@ const groups = {
       ].filter((at) => [...g.getImageData(...at, 1, 1).data].join() === '20,32,29,255').length
     })
     ok(!bare, 'köyün dışı göründü')
-    await p.eval(pick, 'Cami avlusu')
+    // Esc goes one step back, to the menu.
+    await p.press('Escape')
+    ok((await p.state()).page === 'mapPage', 'Esc menüye dönmedi')
+    await p.walk()
+    await p.eval(() => window.ev.walker.spawn(271, 1400, 0, 0, 5))
+    await p.press('KeyM')
+    await wait(100)
+    await p.click([683 + (1112 - 190) * (768 / 4700), 384 - 380 * (768 / 4700)])
     await wait(150)
     s = await p.state()
-    ok(s.place === 'Aktaş köyü · Cami avlusu' && s.state === 'playing', 'listeden ' + s.place)
-    note('aç, yakınlaş, dön, kapat, ışınlan')
+    ok(s.place === 'Bahçe · Kamelya' && s.state === 'playing', 'noktaya gidilmedi ' + s.place)
+    note('aç, yakınlaş, sürükle, dön, kapat, ışınlan')
     return p
   },
   // From the garage to the village road and out of the car, with real keys.
@@ -1040,20 +1292,10 @@ const groups = {
     g = await look()
     ok(g.away > 100 && g.away < 330, 'indiği yer ' + g.away)
     if (photo) await p.photo('araba-inince')
-    // From anywhere one gets to the car, and the car gets home.
-    await p.eval(() => window.ev.walker.goto(0))
-    await p.press('KeyM')
-    await wait(150)
-    await p.click('#visits button')
-    await wait(200)
-    g = await look()
-    ok(g.away < 400 && g.ride, 'arabanın yanına gidilmedi ' + JSON.stringify(g))
+    // From the settings the car gets home.
     await p.press('Escape')
     await wait(150)
-    await p.click('#tune')
-    await wait(150)
-    await p.click('#fetch')
-    await wait(200)
+    await sendHome(p)
     g = await look()
     ok(Math.round(g.x) === -482 && Math.round(g.y) === 589, 'garaja gelmedi ' + [g.x, g.y])
     return p
@@ -1199,7 +1441,7 @@ const groups = {
       knob.value = '0'
       knob.dispatchEvent(new Event('input'))
     })
-    await p.click('#start')
+    await p.walk()
     await wait(1700)
     const off = await p.eval(level)
     ok(off < -75, 'kapalıyken ' + off)
@@ -1233,11 +1475,11 @@ const groups = {
     await p.click('#start')
     await wait(250)
     const before = await p.eval(places)
-    ok(before.join(' ') === '-482,589 -70,2190 610,2190 yok', 'ilk yerleri ' + before)
+    ok(before.join(' ') === '-482,589 -70,2190 600,2220 yok', 'ilk yerleri ' + before)
     await p.press('KeyG')
     let s = await p.state()
     ok(s.dialog === 'cars' && s.state === 'menu' && !s.lock, 'G açmadı ' + JSON.stringify(s))
-    ok(await p.eval(() => getComputedStyle(welcome).visibility === 'hidden'), 'arkada ana menü duruyor')
+    ok(!s.page && !(await p.eval(visible, 'welcome')), 'arkada ana menü duruyor')
     const list = await p.eval(cards)
     ok(
       list.length === 4 &&
@@ -1298,13 +1540,11 @@ const groups = {
     if (photo) await p.photo('cagir-koy')
     // All of them go back from the settings, the Raptor to nowhere.
     await p.press('Escape')
-    await p.click('#tune')
-    await wait(100)
-    await p.click('#fetch')
-    await wait(150)
+    await sendHome(p)
     ok((await p.eval(places)).join() === before.join(), 'yerlerine dönmediler')
     await p.close()
-    const q = await browser.page({ ...phone, routes: [['araba-c886aa', 404]] })
+    const packed = JSON.parse(readFileSync('world.lock.json', 'utf8')),
+      q = await browser.page({ ...phone, routes: [[packed.l200.packed, 404]] })
     ok(
       await q.until(() => /^Bazı arabalar yüklenemedi/.test(hint.textContent), [], 15000),
       'eksik araba söylenmedi',
@@ -1484,10 +1724,7 @@ const groups = {
     await p.press('KeyF')
     ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
     await p.press('Escape')
-    await p.click('#tune')
-    await wait(150)
-    await p.click('#fetch')
-    await wait(200)
+    await sendHome(p)
     ok(!(await car('stands')) && (await drawn()) === before, 'geri götürülünce ortada kaldı')
     return p
   },
@@ -1628,7 +1865,7 @@ const groups = {
         .loseContext(),
     )
     await failed(p, 'bağlam kaybı', /^Grafik bağlantısı kesildi/)
-    ok(!(await p.eval(visible, 'spot')), 'hata ekranında konum düğmesi açık')
+    ok(!(await p.eval(visible, 'pause')), 'hata ekranında duraklatma düğmesi açık')
     note('9 arıza')
   },
   cevrimdisi: (check) => cevrimdisi(check, browser),

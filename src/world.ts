@@ -42,7 +42,7 @@ export const stops: Stop[] = [
   ['Soğuksu mevkii', 4, -107200, -61500, -14030, 180, 4],
   ['Çiçekören mevkii', 4, -145941, 37851, -17967, 200, 0],
 ]
-// The opening view in the living room. Also the safe place to return to.
+// The opening view in the living room.
 export const home = [560, 560, 0, 38, -8] as const
 export const DEG = Math.PI / 180
 // The walk grid in memory: 4 cm cells from X -1600 and Y -1900. walk.bin is smaller,
@@ -103,37 +103,6 @@ export function room(x: number, y: number, z: number): [number, string] {
     return [0, 'Arka bahçe']
   }
   return [0, 'Yan bahçe']
-}
-// What stands before the name.
-export const storey = ([level]: [number, string]) => floors[level] + ' · '
-// The displayed name. A new one must last 60 cm of travel, so borders and viewpoints
-// passed on the way do not flicker. A resting player always gets the exact name.
-export class Place {
-  walker: Walk
-  at: [number, string]
-  from = 0
-  rest = 0
-  constructor(walker: Walk) {
-    this.walker = walker
-    this.at = this.settle()
-  }
-  settle() {
-    const { x, y, z, travel } = this.walker
-    this.from = travel
-    this.rest = 0
-    return (this.at = room(x, y, z))
-  }
-  update(dt: number) {
-    const { x, y, z, vx, vy, travel } = this.walker
-    const [level, label] = room(x, y, z)
-    if (level === this.at[0] && label === this.at[1]) {
-      this.from = travel
-      this.rest = 0
-      return
-    }
-    this.rest = Math.hypot(vx, vy) < 5 ? this.rest + dt : 0
-    if (travel - this.from >= 60 || this.rest >= 0.25) this.settle()
-  }
 }
 export class Walk {
   grid: Int16Array

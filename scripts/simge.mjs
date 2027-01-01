@@ -1,11 +1,13 @@
-// Photographs the house in its own model and draws from that the picture of the loading page, the
-// launch pictures of iOS and the app icons. Run after the look of the house changes, then build.
-// npm run simge -- ikon draws only the icons, from scripts/simge.svg. npm run simge -- araba takes only
-// the pictures of the cars for the menu that calls them (src/cagir-*.jpg), or only those of the cars
-// named after it: npm run simge -- araba raptor.
+// Photographs the village from the air, see src/ucus.ts, and draws from that the pictures of the
+// loading page, the launch pictures of iOS and the app icons. Run after the look of the
+// village or of the loading page changes, then build. npm run simge -- ikon draws only the icons, from
+// scripts/simge.svg, npm run simge -- koy only the village. npm run simge -- araba takes only the
+// pictures of the cars for the menu that calls them (src/cagir-*.jpg), or only those of the cars named
+// after it: npm run simge -- araba raptor.
 import { spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { KINDS } from '../src/araclar.ts'
+import { shapes, views } from '../src/ucus.ts'
 import { launches } from './acilis.mjs'
 import { openBrowser, wait } from './tarayici/surucu.mjs'
 
@@ -22,54 +24,21 @@ const server = spawn(
 )
 const save = (file, data) => writeFileSync(file, Buffer.from(data, 'base64'))
 
-// Runs in the page. The camera stands level, so the walls stay upright, and the picture is cut out
-// beside its axis. lens: focal length in picture widths. middle, horizon: place of the axis, 0 to 1.
-function photograph({ size: [w, h], lens, from: [x, y, z], yaw, middle, horizon }) {
-  const { renderer, scene, camera, walker, draw } = window.ev,
-    dome = scene.children.find((o) => o.renderOrder === -1000),
+// Runs in the page.
+function photograph(view, w, h) {
+  const { renderer, camera } = window.ev,
     fine = 1.5
-  walker.spawn(271, 1360, 0, 0, 0)
-  draw()
   renderer.setPixelRatio(1)
   renderer.setSize(w * fine, h * fine, false)
-  // The game draws the land and the house one after the other. One turn is enough for a picture.
-  camera.near = 0.1
-  camera.far = 90000
-  camera.fov = (2 * Math.atan((2 * h) / (lens * w)) * 180) / Math.PI
   camera.aspect = w / h
-  camera.setViewOffset(4 * w, 4 * h, (2 - middle) * w, (2 - horizon) * h, w, h)
-  camera.position.set((x - 470) / 100, z / 100, (y - 425) / 100)
-  camera.rotation.set(0, (-yaw * Math.PI) / 180, 0, 'YXZ')
-  dome.position.copy(camera.position)
-  dome.visible = true
-  renderer.clear()
-  renderer.render(scene, camera)
+  window.ev.hover(view)
   const small = document.createElement('canvas')
   small.width = w
   small.height = h
   const pen = small.getContext('2d')
   pen.imageSmoothingQuality = 'high'
   pen.drawImage(renderer.domElement, 0, 0, w, h)
-  return small.toDataURL('image/jpeg', 0.8).split(',')[1]
-}
-// From the road: over the garden gate with the porch lit, and past the garage to the mountains.
-const photos = {
-  dikey: {
-    size: [1320, 2442],
-    lens: 1.3,
-    from: [-640, 2850, 340],
-    yaw: 28,
-    middle: 0.53,
-    horizon: 0.45,
-  },
-  yatay: {
-    size: [2048, 1280],
-    lens: 0.78,
-    from: [-820, 2350, 320],
-    yaw: 33,
-    middle: 0.66,
-    horizon: 0.5,
-  },
+  return small.toDataURL('image/jpeg', 0.72).split(',')[1]
 }
 
 // iOS and Android cut their own corners. What matters lies inside the circle some Androids cut.
@@ -139,10 +108,14 @@ async function drawCars() {
       save(`src/cagir-${id}.jpg`, await studio.eval(portrait, k, [640, 400]))
   await studio.close()
 }
-async function drawHouse() {
+async function drawVillage() {
   const studio = await browser.page()
-  for (const [name, view] of Object.entries(photos))
-    save(`src/acilis-${name}.jpg`, await studio.eval(photograph, view))
+  // The first one is there at once, the others come beside the model: fewer dots.
+  for (const [n, [place, view]] of Object.entries(views).entries())
+    for (const [shape, { size }] of Object.entries(shapes)) {
+      const dots = size.map((v) => Math.round(v * (n ? 0.8 : 1)))
+      save(`src/acilis-${place}-${shape}.jpg`, await studio.eval(photograph, view, ...dots))
+    }
   await studio.close()
 
   const p = await browser.page({
@@ -193,9 +166,9 @@ try {
   }
   browser = await openBrowser(url)
   const only = process.argv[2]
-  if (only !== 'araba') await drawIcons()
-  if (only !== 'ikon') await drawCars()
-  if (!only) await drawHouse()
+  if (!only || only === 'ikon') await drawIcons()
+  if (!only || only === 'araba') await drawCars()
+  if (!only || only === 'koy') await drawVillage()
 } finally {
   await browser?.close()
   server.kill()

@@ -31,9 +31,9 @@
   },
   "l200": {
     "source": "L200.glb",
-    "sha256": "c886aa09693f2fd9622652e3d37350a307c33f8848c03256c7d8b256c89dbab8",
-    "bytes": 13929836,
-    "packed": "araba-c886aa09693f2fd9.bin"
+    "sha256": "b54668c61ec978c68104654cbbcd5a34ef9b7e9f15ab07ced57adbb46f7a6a94",
+    "bytes": 5771616,
+    "packed": "araba-b54668c61ec978c6.bin"
   },
   "raptor": {
     "source": "Raptor.glb",

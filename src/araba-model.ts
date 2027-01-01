@@ -1,7 +1,7 @@
 // The looks of the cars. Their models are the ones the user gave, made ready by scripts/araba.mjs,
-// scripts/kamyonet.mjs and scripts/raptor.mjs. Unlike the house nothing is baked into them, for they drive about in the
-// evening sun: they mirror the room of the garage and the sky outside. Their dials show what they
-// really do.
+// scripts/kamyonet.mjs, scripts/l200.mjs and scripts/raptor.mjs. Unlike the house nothing is baked into
+// them, for they drive about in the evening sun: they mirror the room of the garage and the sky outside.
+// Their dials show what they really do.
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -118,19 +118,22 @@ const RED = [1, 0.004, 0.009],
     },
     l200: {
       root: 'Full',
-      dials: '58 •',
-      glass: ['Solar glazing', 'Windscreen'],
-      cabin: [0.8, 0.38, 1.15, -1.05],
-      roof: [1.735, -0.35, 0.35, 0.85],
-      rise: [0.5, 1.3, 1, 0.2],
-      under: [0.3, 0.6, 0.66, 0.9],
-      brake: ['37 •', [1, 0.0021, 0.0048], 7],
-      backing: ['38 •', [0.91, 0.958, 1], 10],
-      low: [['30 •', [1, 0.95, 0.86], 9]],
-      tail: [['11 •', RED, 3.2]],
-      beams: [0xfff1da, 0.5, 2.28, 0.915, 0.6],
-      stops: [0xff1408, 0.6, -2.62, 1.0, 0.79],
-      back: [0xe8f0ff, 0.3, -2.61, 0.87, 0.685],
+      dials: 'Gauges',
+      glass: ['Glass', 'Windscreen'],
+      cabin: [0.8, 0.58, 1.15, -1.17],
+      roof: [1.765, -0.3, 0.5, 0.57],
+      rise: [0.62, 1.3, 1.2, 0.316],
+      under: [0.3, 0.55, 0.68, 0.9],
+      brake: ['Brake lamp', [1, 0.0021, 0.0048], 3.5],
+      backing: ['Reverse lamp', [0.91, 0.958, 1], 5],
+      low: [
+        ['Head lamp', [1, 0.96, 0.9], 9],
+        ['Day lamp', [0.86, 0.93, 1], 4],
+      ],
+      tail: [['Tail lamp', RED, 2.4]],
+      beams: [0xfff1da, 0.46, 2.08, 1.06, 0.72],
+      stops: [0xff1408, 0.6, -2.84, 1.17, 0.77],
+      back: [0xe8f0ff, 0.3, -2.84, 1.005, 0.8],
     },
     raptor: {
       root: 'Full',
@@ -323,10 +326,8 @@ function halo() {
   return map
 }
 
-const at = (x: number, y: number) => [(x - 470) / 100, (y - 425) / 100],
-  // Pictures of a material two cars may share.
-  PICTURES = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'clearcoatNormalMap'] as const
-type Light = { room: Texture; outside: Texture; halo: Texture; pictures: Map<string, Texture> }
+const at = (x: number, y: number) => [(x - 470) / 100, (y - 425) / 100]
+type Light = { room: Texture; outside: Texture; halo: Texture }
 async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
   const { kind } = car,
     look = LOOKS[kind.id],
@@ -369,18 +370,6 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
     m.onBeforeCompile = lit(shared)
     m.customProgramCacheKey = () => 'araba'
     m.forceSinglePass = true
-    // Both pickups wear the same leather and the same flakes in their paint.
-    for (const key of PICTURES) {
-      const own = m[key]
-      if (!own || !/^(Enamel|Grain|Hide|Vent)$/.test(own.name)) continue
-      const name = [own.name, own.repeat.toArray(), own.offset.toArray(), own.channel].join(),
-        known = light.pictures.get(name)
-      if (!known) light.pictures.set(name, own)
-      else if (known !== own) {
-        m[key] = known
-        own.dispose()
-      }
-    }
   })
   const named = (part: string) => {
       const m = [...materials.values()].find((m) => m.name.includes(part))
@@ -404,9 +393,25 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
     both = look.tail.some(([part]) => part === look.brake[0]),
     backing = look.backing && lamp(look.backing)
   const cockpit = named(look.dials),
-    picture = (cockpit.map as Texture).image as CanvasImageSource,
+    // The L200 came without a picture of its dials.
+    picture = cockpit.map?.image as CanvasImageSource,
     show = kind.id === 'f44' ? screens(picture) : dials[kind.id](picture)
   let drawn: CanvasTexture | undefined
+  function refresh() {
+    show.draw(car)
+    if (!drawn) {
+      drawn = new CanvasTexture(show.canvas)
+      drawn.colorSpace = SRGBColorSpace
+      drawn.flipY = false
+      drawn.generateMipmaps = false
+      drawn.minFilter = LinearFilter
+      drawn.anisotropy = 4
+      cockpit.map = cockpit.emissiveMap = drawn
+    }
+    drawn.needsUpdate = true
+  }
+  // Its shader has to know from the start that there will be one.
+  if (!cockpit.map) refresh()
   const shadow = shade(kind.box),
     // That of the BMW lies right in the middle.
     { side: wide, half, middle } = kind.id === 'f44' ? { ...kind.box, middle: 0 } : kind.box
@@ -500,17 +505,7 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
     since += dt
     if (seated && since > 0.08) {
       since = 0
-      show.draw(car)
-      if (!drawn) {
-        drawn = new CanvasTexture(show.canvas)
-        drawn.colorSpace = SRGBColorSpace
-        drawn.flipY = false
-        drawn.generateMipmaps = false
-        drawn.minFilter = LinearFilter
-        drawn.anisotropy = 4
-        cockpit.map = cockpit.emissiveMap = drawn
-      }
-      drawn.needsUpdate = true
+      refresh()
     }
   }
   // What is drawn from where the eye is now. `whole` asks for every screw.
@@ -547,7 +542,7 @@ export function createCars(
   async function add(car: Car, bytes: ArrayBuffer) {
     if (!light) {
       const [room, outside] = surroundings(renderer, scene, sky)
-      light = { room, outside, halo: halo(), pictures: new Map() }
+      light = { room, outside, halo: halo() }
       const sun = new DirectionalLight(0xffc88e, 3.1)
       sun.position.set(-8, 2.4, 5.6)
       scene.add(sun)

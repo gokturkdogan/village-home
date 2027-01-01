@@ -45,7 +45,8 @@ Kullanıcıya Türkçe yanıt ver. Ürün, teslim edilen evin içinde birinci ş
 | `src/motor.ts` | Motorun sesi, krank dönüşünden örnek örnek üretilir. Her arabanın sesi `src/araclar.ts` içindeki `voice` kaydıdır: dizel vuruntusu, turbo, egzoz. `src/ses-islemci.ts` onu tarayıcının ses kolunda koşar. Tarayıcı bilmez, Node'da ölçülür |
 | `src/ses-yer.ts`, `src/ses-alet.ts`, `src/ses-kayit.ts` | Bir yerin zemini, açıklığı, yankısı, ateş ve çeşmeleri ile lastiklerin hesabı · sayıyla üretilen sesler · `assets/ses` kayıtlarının yeri ve boyu. Kayıtları `scripts/ses-kayit.py` bir kez elle üretir (Python, ffmpeg). Sahiplerinin adı ayarlar penceresinde yazar, kaldırma |
 | `scripts/araba*.mjs` | `npm run araba`: verilen `assets/218i/BMW-218i.skp` modelinden (SketchUp) `assets/F44.glb` üretir (evden ayrı dosya), boyayı maviye çevirir. SKP okuma `araba-skp.mjs`, kesme araçları `araba-kes.mjs`, boyalı sac `araba-sac.mjs`, GLB okuma ve yazma `araba-glb.mjs`. `assets/218i` değişmez |
-| `scripts/kamyonet.mjs` | `npm run kamyonet`: verilen `assets/isuzu` ve `assets/l200` modellerinden `assets/Isuzu.glb` ve `assets/L200.glb` üretir. Kapıları `kamyonet-kapi.mjs` keser. İki klasör değişmez |
+| `scripts/kamyonet.mjs` | `npm run kamyonet`: verilen `assets/isuzu` modelinden `assets/Isuzu.glb` üretir. Kapıları `kamyonet-kapi.mjs` keser. Klasör değişmez |
+| `scripts/l200.mjs` | `npm run l200`: verilen `assets/l200-2019` modelinden `assets/L200.glb` üretir, ters sarılmış üçgenleri düzeltir. Renkler `SURFACES` kaydındadır. Klasör değişmez. Yapanın adı oyunda yazar (CC BY), kaldırma |
 | `scripts/raptor.mjs` | `npm run raptor`: verilen `assets/raptor` modelinden `assets/Raptor.glb` üretir, yedek tekerlekleri çıkarır. Renkler `SURFACES` kaydındadır. Klasör değişmez |
 | `src/input.ts` | Klavye, fare kilidi, dokunma, joystick |
 | `src/main.ts` | Menü, oyun, pencereler, hata ekranı, kare döngüsü |

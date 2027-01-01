@@ -26,7 +26,7 @@ export function open(glb) {
         i: Uint32Array.from(read(indices)),
       })),
     ),
-    images = json.images.map(({ bufferView, mimeType, name }) => {
+    images = (json.images ?? []).map(({ bufferView, mimeType, name }) => {
       const { byteOffset = 0, byteLength } = json.bufferViews[bufferView]
       return { name, mimeType, bytes: Buffer.from(glb.buffer, from + byteOffset, byteLength) }
     })

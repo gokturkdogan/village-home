@@ -28,6 +28,7 @@ import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
 import { Ride } from './surus.ts'
 import { createCars } from './araba-model.ts'
+import { frame, type View } from './ucus.ts'
 import { forget, keep, lacks } from './cevrimdisi.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
@@ -171,7 +172,9 @@ export function depths(x: number, y: number) {
   return { ours: off < SPLIT, split: off < SPLIT ? Math.max(SPLIT, Math.hypot(w, h) + 6) : SPLIT }
 }
 // The village seen from here: beyond this many metres a square of houses shows only walls and roofs.
-const CLEAR = 150
+const CLEAR = 150,
+  // From the air one looks at it, and nothing else is drawn whole.
+  ALOFT = 700
 const TRIANGLES = 3803607
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
@@ -295,17 +298,40 @@ float tree(vec2 q){
   horizon.renderOrder = -1000
   scene.add(horizon)
   const cars = createCars(renderer, scene, camera, sky, ride)
+  let fov = 61
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight)
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(1920000 / (w * h))))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
-    camera.fov = Math.min(87, Math.max(56, (2 * Math.atan(1.06 / camera.aspect) * 180) / Math.PI))
+    fov = Math.min(87, Math.max(56, (2 * Math.atan(1.06 / camera.aspect) * 180) / Math.PI))
+  }
+  // The village from the air.
+  function hover(view: View) {
+    const at = ([x, y, z]: View['eye']) => [(x - 470) / 100, z / 100, (y - 425) / 100] as const,
+      { aim, rise } = frame(view, camera.aspect)
+    camera.position.set(...at(view.eye))
+    camera.lookAt(...at(aim))
+    camera.fov = (2 * Math.atan(rise) * 180) / Math.PI
+    camera.near = 4
+    camera.far = 90000
     camera.updateProjectionMatrix()
+    house.scene.visible = horizon.visible = true
+    green.near.visible = false
+    for (const o of [...inner, ...small]) o.visible = false
+    for (const { plain, whole, box } of quarters)
+      whole.visible = !(plain.visible = box.distanceToPoint(camera.position) > ALOFT)
+    yards.follow(camera.position)
+    cars.follow(camera.position)
+    horizon.position.copy(camera.position)
+    renderer.info.reset()
+    renderer.clear()
+    renderer.render(scene, camera)
   }
   function draw() {
     for (const turn of leaves) turn()
+    camera.fov = fov
     if (ride.inside) {
       const { position, turn } = ride.view()
       camera.position.copy(position)
@@ -358,5 +384,17 @@ float tree(vec2 q){
       }
     if (lost.length) throw lost[0]
   }
-  return { walker, gates, ride, resize, draw, pose: cars.pose, arrive, renderer, scene, camera }
+  return {
+    walker,
+    gates,
+    ride,
+    resize,
+    draw,
+    hover,
+    pose: cars.pose,
+    arrive,
+    renderer,
+    scene,
+    camera,
+  }
 }

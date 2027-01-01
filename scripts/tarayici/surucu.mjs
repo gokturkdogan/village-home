@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { floors, room } from '../../src/world.ts'
 
 const paths = [
   process.env.CHROME,
@@ -13,7 +14,16 @@ const paths = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
 ]
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const keyCodes = { Escape: 27, Enter: 13, Tab: 9, Shift: 16 }
+const keyCodes = {
+  Escape: 27,
+  Enter: 13,
+  Tab: 9,
+  Shift: 16,
+  ArrowLeft: 37,
+  ArrowUp: 38,
+  ArrowRight: 39,
+  ArrowDown: 40,
+}
 
 export async function openBrowser(url, flags = []) {
   const file = paths.find((p) => p && existsSync(p))
@@ -204,7 +214,7 @@ export async function openBrowser(url, flags = []) {
       await p.mouse('mouseReleased', x, y)
     }
     p.key = (type, code) => {
-      const key = code.replace(/^Key/, '').replace(/Left$|Right$/, '')
+      const key = code.replace(/^Key/, '').replace(/^Shift(Left|Right)$/, 'Shift')
       return cdp('Input.dispatchKeyEvent', {
         type: type === 'down' ? 'keyDown' : 'keyUp',
         code,
@@ -241,22 +251,35 @@ export async function openBrowser(url, flags = []) {
       await p.lift(n)
       await wait(100)
     }
-    p.state = () =>
-      p.eval(() => {
-        const w = window.ev?.walker,
-          text = (i) => document.getElementById(i).textContent
+    // Starts the walk from the first screen, or goes on with it from the menu.
+    p.walk = async (press = phone ? p.tap : p.click) =>
+      press(
+        await p.eval(() => (document.getElementById('start').checkVisibility() ? '#start' : '#back')),
+      )
+    p.state = async () => {
+      const s = await p.eval(() => {
+        const w = window.ev?.walker
         return {
           ...(w && { x: w.x, y: w.y, z: w.z, yaw: w.yaw, speed: Math.hypot(w.vx, w.vy) }),
           state: document.body.dataset.state,
           lock: !!document.pointerLockElement,
           dialog: document.querySelector('dialog[open]')?.id ?? '',
+          // The page of the menu, or the map alone.
+          page: document.getElementById('menu').checkVisibility()
+            ? document.getElementById('menu').hasAttribute('data-full')
+              ? 'map'
+              : document.querySelector('#menu > [role=tabpanel]:not([hidden])').id
+            : '',
           focus: document.activeElement.id || document.activeElement.textContent.trim().slice(0, 30),
-          place: text('floor') + text('room'),
           run: document.getElementById('sprint').ariaPressed === 'true',
           stick: document.getElementById('thumb').style.transform,
           zoom: window.visualViewport.scale,
         }
       })
+      if (s.z === undefined) return s
+      const [floor, name] = room(s.x, s.y, s.z)
+      return { ...s, place: floors[floor] + ' · ' + name }
+    }
     // Small pictures: reading one costs a few hundred tokens instead of thousands.
     p.photo = async (name) => {
       const [w, h] = await p.eval(() => [innerWidth, innerHeight]),

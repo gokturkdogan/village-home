@@ -1,5 +1,5 @@
-// The two pickups: made again from the given files they are the same bytes, closed they are the same
-// cars, and how they drive fits their wheels and doors.
+// The Isuzu: made again from the given file it is the same bytes, closed it is the same car, and how it
+// drives fits its wheels and doors.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
@@ -7,10 +7,10 @@ import assert from 'node:assert/strict'
 import { open } from '../scripts/araba-glb.mjs'
 import { CARS, build } from '../scripts/kamyonet.mjs'
 import { WIDE } from '../src/araba.ts'
-import { ISUZU, L200 } from '../src/araclar.ts'
+import { ISUZU } from '../src/araclar.ts'
 import { count, laid, read, size } from './arac-oku.mjs'
 
-for (const [id, kind] of Object.entries({ isuzu: ISUZU, l200: L200 })) {
+for (const [id, kind] of Object.entries({ isuzu: ISUZU })) {
   const { source, sha256, target, root } = CARS[id],
     given = readFileSync(source),
     ours = readFileSync(target),
