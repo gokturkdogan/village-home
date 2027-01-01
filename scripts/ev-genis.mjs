@@ -555,7 +555,7 @@ const READY = new Set([
 const MOVES = [
   [/^(Sauna|Odun kırma|Sıcak havuz|kapi-sauna|kapi-sicak-oda)/, [-MORE, -MORE]],
   [/^(Ateş çukuru|Çardak)/, [MORE, -MORE]],
-  [/^(Mısır|Salatalık|Serender|Garaj|BMW|garaj-kepenk)/, garage],
+  [/^(Mısır|Salatalık|Serender|Garaj|garaj-kepenk)/, garage],
 ]
 export function widen(input) {
   const glb = open(input),

@@ -31,6 +31,8 @@ export async function openBrowser(url, flags = []) {
     '--disable-backgrounding-occluded-windows',
     '--hide-scrollbars',
     '--mute-audio',
+    // A clock of its own, so sound is measured even where the speaker sleeps or is missing.
+    '--disable-audio-output',
     ...flags,
     'about:blank',
   ])

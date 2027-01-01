@@ -103,22 +103,63 @@ diffuseColor.rgb=mix(diffuseColor.rgb*light,air*mix(vec3(1.),diffuseColor.rgb,me
     )
 }
 
+// Concrete poured long ago: stains, leaves and earth along its edges, water from the slope on it. The
+// alpha of each point is 1 in the middle of the road and 0 at its dirty edge, blue points lie below
+// water.
+const concrete = (dirt: Texture, litter: Texture, sky: Texture) => (shader: Shader) => {
+  Object.assign(shader.uniforms, {
+    uDirt: { value: dirt },
+    uLitter: { value: litter },
+    uSky: { value: sky },
+  })
+  seen(shader)
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>\nvarying vec3 vRay;uniform sampler2D uDirt,uLitter;\n${SKY}`,
+    )
+    .replace(
+      '#include <map_fragment>',
+      `vec2 p=vMapUv;
+float way=length(vRay);
+// The same picture twice, turned and in another size, so it shows no pattern along the road.
+vec3 c=mix(texture2D(map,p).rgb,texture2D(map,mat2(.31,.17,-.17,.31)*p+.37).rgb,.28+.37*smoothstep(8.,60.,way));
+// Two spots of the picture of rain and moss, both with the mean 1.
+float stain=texture2D(uDirt,p*.13+.29).g*2.18,spot=texture2D(uDirt,p*.57+.53).g*2.18;
+float worn=1.-vColor.a,wet=clamp((vColor.b/vColor.r-1.)*1.02,0.,1.);
+c*=mix(1.,clamp(stain,.6,1.2),.38)*mix(1.,clamp(spot,.75,1.1),.2);
+float soil=smoothstep(.5,.95,worn+.55*(1.-stain)+.4*(1.-spot))*smoothstep(0.,.12,worn);
+c=mix(c,texture2D(uLitter,p*1.7).rgb*vec3(1.25,.98,.8),soil*.82);
+// Blue only marks the water, the ground below it keeps the colour of dry concrete.
+c*=mix(vColor.rgb,vColor.ggg*vec3(1.12,1.,.82),smoothstep(.72,.92,vColor.b/vColor.r));
+float damp=smoothstep(.3,.75,wet+.9*(1.-stain)+.5*(1.-spot))*smoothstep(.05,.4,wet);
+vec3 look=normalize(vRay),r=reflect(look,normalize(vec3(.07*(spot-1.),1.,.07*(stain-1.))));
+float edge=1.-clamp(-look.y,0.,1.);
+vec3 air=pow(sky(vec3(r.x,abs(r.y),r.z)),vec3(2.2));
+c=mix(c,c*.38+mix(air,vec3(dot(air,vec3(.3333))),.6)*(.05+.7*pow(edge,4.)),damp);
+diffuseColor.rgb*=c;`,
+    )
+    .replace('#include <color_fragment>', '')
+}
+
 // Gives the materials of the village their light. `sharp` keeps roads and walls clear at an angle.
 export function gleam(root: Object3D, sky: Texture, sharp: number) {
   const all = new Set<MeshBasicMaterial>()
   root.traverse((o) => {
     if (o instanceof Mesh) all.add(o.material as MeshBasicMaterial)
   })
-  const dirt = [...all].find(({ name }) => name === 'Kir')?.map
-  if (!dirt) throw new Error('Beklenen ev modeli doğrulanamadı.')
+  const picture = (of: string) => [...all].find(({ name }) => name === of)?.map,
+    [dirt, litter] = [picture('Kir'), picture('Orman tabanı')]
+  if (!dirt || !litter) throw new Error('Beklenen ev modeli doğrulanamadı.')
   for (const material of all) {
     const { name, map } = material
     if (map && [...WALLS, ...MOSSY, ...GROUND].includes(name)) map.anisotropy = sharp
     if (WALLS.includes(name)) material.onBeforeCompile = weather(dirt, false)
     if (MOSSY.includes(name)) material.onBeforeCompile = weather(dirt, true)
+    if (name === 'Beton yol') material.onBeforeCompile = concrete(dirt, litter, sky)
     if (name === 'Köy camı') material.onBeforeCompile = pane(sky)
     if (COATED.includes(name)) material.onBeforeCompile = varnish(sky)
     // The programs differ only in what these functions remember, three.js cannot see that.
-    if (/^(Köy|Kuru)/.test(name)) material.customProgramCacheKey = () => 'köy ' + name
+    if (/^(Köy|Kuru|Beton)/.test(name)) material.customProgramCacheKey = () => 'köy ' + name
   }
 }

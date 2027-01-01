@@ -1,11 +1,9 @@
 // The garage: closed walls without windows, fluorescent lines let into the ceiling and the
-// roller shutter. The workshop is in avlu-atolye.mjs, the wash corner in avlu-yikama.mjs, the
-// car in avlu-araba.mjs. src/gates.ts raises and lowers the shutter.
+// roller shutter. The workshop is in avlu-atolye.mjs, the wash corner in avlu-yikama.mjs. The car
+// is a model of its own, see araba.mjs. src/gates.ts raises and lowers the shutter.
 import { OAK, paint } from './avlu-sekil.mjs'
 import { Kit, circle, lerp, rounded } from './avlu-kati.mjs'
 import { Light, bake } from './avlu-isik.mjs'
-import { car, shell } from './avlu-araba.mjs'
-import { COATS } from './avlu-araba-sekil.mjs'
 import { workshop } from './avlu-atolye.mjs'
 import { washing } from './avlu-yikama.mjs'
 
@@ -19,7 +17,6 @@ export const ROOM = [
 export const SHUTTER = { from: -560, to: -202, line: 831, top: 203 }
 // Origin of the curtain node.
 export const HANG = [-381, 831, 0]
-export const CAR = { x: -382, front: 711 }
 const BEAM = 261.4, // just below the beams, so the runs lie in them
   LINES = [-512, -252, -112],
   RUN = [116, 784]
@@ -310,35 +307,23 @@ export function curtain(kit) {
 export function garage(outside) {
   const room = new Kit(),
     goods = new Kit(),
-    auto = new Kit(),
-    hull = new Kit(),
     shut = new Kit()
   walls(room, outside)
   lamps(room)
   shutterFrame(room)
   workshop(goods)
   washing(goods)
-  auto.frame = hull.frame = [
-    [0, -1, 0],
-    [1, 0, 0],
-    [0, 0, 1],
-    [CAR.x, CAR.front, FLOOR],
-  ]
-  shell(hull)
-  car(auto)
   shut.frame = [[1, 0, 0], [0, 1, 0], [0, 0, 1], HANG.map((v) => -v)]
   curtain(shut)
   const light = new Light({
     room: ROOM,
     lines: LINES.map((x) => [x, ...RUN, BEAM]),
-    // Four boxes stand in for the wheels.
-    solids: [...room.solids, ...goods.solids, ...hull.solids],
+    solids: [...room.solids, ...goods.solids],
   })
   return {
     light,
     room: bake(room, light),
     goods: bake(goods, light),
-    car: bake(auto, light, { coats: COATS }),
     shutter: bake(shut, light),
   }
 }

@@ -1,4 +1,6 @@
 import { Walk, clamp } from './world.ts'
+import type { Pedals } from './araba.ts'
+import type { Ride } from './surus.ts'
 
 // Browsers send no click for a second finger. Touch acts when the finger lifts, so a button
 // still works while the other thumb walks. Mouse, keyboard and screen readers use the click.
@@ -18,11 +20,14 @@ export function controls(
   positions: () => void,
   redraw: () => void,
   act: () => void,
+  ride: Ride,
+  call: () => void,
 ) {
   const stick = document.getElementById('stick')!,
     thumb = document.getElementById('thumb')!
   const sprint = document.getElementById('sprint') as HTMLButtonElement,
     hint = document.getElementById('hint')!
+  const pedals = ['gas', 'brake'].map((id) => document.getElementById(id) as HTMLButtonElement)
   const keys = new Set<string>()
   // Kept for this page only. The system motion preference sets the first value.
   const options = { sense: 1, sway: !matchMedia('(prefers-reduced-motion:reduce)').matches }
@@ -33,6 +38,7 @@ export function controls(
     sy = 0,
     moveId = -1,
     viewId = -1,
+    pressed = [-1, -1],
     lastX = 0,
     lastY = 0,
     dragged = 0,
@@ -47,9 +53,15 @@ export function controls(
     moveId = -1
     thumb.style.transform = ''
   }
+  function foot(k: number, id: number) {
+    pressed[k] = id
+    pedals[k].classList.toggle('down', id !== -1)
+  }
   function release() {
     keys.clear()
     releaseMove()
+    foot(0, -1)
+    foot(1, -1)
     viewId = -1
     boost = false
     sprint.setAttribute('aria-pressed', 'false')
@@ -75,10 +87,14 @@ export function controls(
     active = true
     canvas.focus({ preventScroll: true })
     if (lock) capture()
-    toast(lock ? 'W A S D ile yürü  ·  M konumlar  ·  Esc menü' : 'Sağ tarafta sürükleyerek bak.')
+    toast(
+      lock
+        ? 'W A S D ile yürü  ·  G araba çağır  ·  M harita  ·  Esc menü'
+        : 'Sağ tarafta sürükleyerek bak.',
+    )
   }
   function look(x: number, y: number, k: number) {
-    walker.look(x * k * options.sense, y * k * options.sense)
+    ;(ride.inside ? ride : walker).look(x * k * options.sense, y * k * options.sense)
     redraw()
   }
   document.addEventListener('pointerlockchange', () => {
@@ -159,6 +175,20 @@ export function controls(
       (e) => {
         if (e.pointerId === moveId) releaseMove()
       }
+  // The pedals of the car work like its stick: held, not tapped.
+  pedals.forEach((el, k) => {
+    el.onpointerdown = (e) => {
+      if (!active || pressed[k] !== -1) return
+      foot(k, e.pointerId)
+      hold(el, e.pointerId)
+    }
+    el.onpointercancel =
+      el.onlostpointercapture =
+      el.onpointerup =
+        (e) => {
+          if (e.pointerId === pressed[k]) foot(k, -1)
+        }
+  })
   tap(sprint, () => {
     boost = !boost
     sprint.setAttribute('aria-pressed', String(boost))
@@ -188,6 +218,14 @@ export function controls(
       act()
       return
     }
+    if (e.code === 'KeyG' && !e.repeat) {
+      call()
+      return
+    }
+    if (!e.repeat && ride.press(e.code)) {
+      redraw()
+      return
+    }
     if (
       [
         'KeyW',
@@ -197,6 +235,7 @@ export function controls(
         'ShiftLeft',
         'ShiftRight',
         'KeyC',
+        'Space',
         'ArrowUp',
         'ArrowDown',
         'ArrowLeft',
@@ -208,9 +247,20 @@ export function controls(
     }
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
+  const has = (k: string) => +keys.has(k)
+  // What hands and feet do in the car.
+  const feet = (): Pedals => ({
+    steer: clamp(
+      sx * Math.abs(sx) + has('KeyD') + has('ArrowRight') - has('KeyA') - has('ArrowLeft'),
+      -1,
+      1,
+    ),
+    gas: Math.max(+(pressed[0] !== -1), has('KeyW'), has('ArrowUp')),
+    brake: Math.max(+(pressed[1] !== -1), has('KeyS'), has('ArrowDown')),
+    hand: keys.has('Space'),
+  })
   function update(dt: number) {
-    if (!active) return false
-    const has = (k: string) => +keys.has(k)
+    if (!active || ride.inside) return false
     const dx = has('ArrowRight') - has('ArrowLeft'),
       dy = has('ArrowDown') - has('ArrowUp')
     if (dx || dy) look(dx, dy, dt * 1.75)
@@ -223,5 +273,5 @@ export function controls(
       options.sway,
     )
   }
-  return { start, stop, update, options }
+  return { start, stop, update, options, feet, toast, releaseMove }
 }

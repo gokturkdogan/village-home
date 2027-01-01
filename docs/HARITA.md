@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 101.792.132 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına Aktaş köyü kurulur (`widen`). Özgün dokular ve malzemeler aynı baytlardır, köyünkiler arkalarına eklenir. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 96.641.068 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına Aktaş köyü kurulur (`widen`). Özgün dokular ve malzemeler aynı baytlardır, köyünkiler arkalarına eklenir. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-250f21d32683a94a63918ee80cdbf2a1417bf07d37eb73ec270744fdd99310db
+8af236dbe42afc964a12d14047f72c1e6e89c62d51ecc1f6a9ebb46f50a62a0a
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -161,18 +161,25 @@ Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede d
 | --- | --- |
 | `src/aktas-veri.ts` | Ölçülmüş veri: yükseklik (20 m aralıkla), arazi örtüsü (5 m), yollar, çatılar, tek ağaçlar, köy sınırı. Elle değiştirilmez |
 | `src/aktas.ts` | Bu veriyi açar: yamaç (`slope`), örtü (`share`), yollar (`ways`), çatılar (`roofs`), sınır (`border`) |
-| `src/koy.ts` | Yamaçta ne durduğu: yollar (`roads`), evimizin yolu (`DRIVE`), 193 yapı (`houses`), direkler, eşyalar (`things`), cami avlusu (`YARD`), ağaçlar (`stands`, `planted`), çay (`tea`), mevkiler (`quarter`) |
+| `src/koy.ts` | Yamaçta ne durduğu: yollar (`roads`), evimizin yolu (`DRIVE`), 192 yapı (`houses`), direkler, eşyalar (`things`), cami avlusu (`YARD`), ağaçlar (`stands`, `planted`), çay (`tea`), mevkiler (`quarter`) |
+| `src/ince.ts` | İnce mevkii yolunun 30 fotoğraftan alınmış planı: yol genişlikleri, düzlükler (`PADS`), evler (`HOMES`), çay çitleri, ağaçlar, direkler ve eşyalar (`PIECES`) |
+| `src/yamac.ts` | O yola aşağıdan çıkan bölümün 35 fotoğraftan alınmış planı. Aynı kayıtlar, ek olarak yolun yükseklikleri (`RISES`), dik kıyılar (`BANKS`), kıyı bitkileri (`COVER`) ve ıslak beton (`WET`) |
 | `src/cevre.ts` | Zeminin yüksekliği (`land`), üçgen ağ (`leaves`), engeller (`blocks`), yürünen yer (`meadow`), boş alan (`space`) |
 | `src/bitki.ts` | Modeldeki bitki örneklerini oyunda yerlerine çoğaltır |
 | `src/koy-esya.ts` | Araçları, odun yığınlarını ve kovanları modeldeki örneklerinden yamaca oturtur, arabaların rengini seçer |
-| `src/koy-isik.ts` | Camda ve araba boyasında gökyüzü, duvarda yağmur izi, kiremitte ve taşta yosun |
+| `src/koy-isik.ts` | Camda ve araba boyasında gökyüzü, duvarda yağmur izi, kiremitte ve taşta yosun, betonda leke, kenarda toprak ve yaprak, suda yansıma |
 | `scripts/avlu-cevre.mjs` | Zemin ve yol yüzeyleri. Adı `Aktaş \| Zemin ` ile başlayan düğümler |
 | `scripts/koy.mjs` | Yapılar, direkler, eşyalar (`Aktaş \| `), bitki örnekleri (`Örnek \| `), araç, odun ve kovan örnekleri (`Eşya \| `) |
+| `scripts/ince-*.mjs` | O yoldaki evler ve eşyalar: dört yoldaki beyaz ev `ince-beyaz.mjs`, öbür evler `ince-evler.mjs`, eşyalar ve direkler `ince-esya.mjs`, ortak araçlar `ince-ortak.mjs` |
+| `scripts/yamac-*.mjs` | Aşağıdan çıkan yolun evleri `yamac-evler.mjs`, `yamac-evler-2.mjs`, çay alım yerleri `yamac-alim.mjs`, duvarları ve eşyaları `yamac-esya.mjs`, sarmaşığı `yamac-ortu.mjs` |
 | `scripts/aktas-uzak.mjs` | Çevredeki tepeler (15 km'ye kadar) ve deniz. Yükseklikleri `scripts/aktas-uzak-veri.mjs` içindedir |
 
 - Model ve `Walk` aynı kaydı okur. Bir yapıyı, eşyayı veya evimizin yolunu değiştirmek için `src/koy.ts` içindeki kaydı değiştir, `npm run model` çalıştır. `tests/koy.test.mjs` yolda duran evi, içinden geçilen eşyayı, zeminin deliğini, bahçeye taşan yamacı ve ulaşılamayan durağı bulur.
-- Yapıların yeri, yönü, büyüklüğü ve çatı rengi uydu görüntüsünden alındı. Cepheleri, pencereleri ve kat sayıları ölçülmedi, yörenin evlerine göre çizildi (`scripts/koy-bina.mjs`). Caminin yeri büyük olasılıkla doğrudur, İndra Village'ın yeri yaklaşıktır.
-- Zemin ağının en ince gözü 1,7 m'dir ve uzakta büyür. Yol kenarları tam yol çizgisinden kesilir. Yollar yamaca yerleşir, betonun eğimi 0,32'yi, toprağınki 0,36'yı aşmasın diye düzeltilir. Birkaç dar bağlantı daha diktir.
+- Yapıların yeri, yönü, büyüklüğü ve çatı rengi uydu görüntüsünden alındı. Cepheleri, pencereleri ve kat sayıları ölçülmedi, yörenin evlerine göre çizildi (`scripts/koy-bina.mjs`). İnce mevkii yolundaki evler bunun dışındadır, onlar fotoğraflara göre çizildi. Caminin yeri büyük olasılıkla doğrudur, İndra Village'ın yeri yaklaşıktır.
+- İnce mevkii yolu: mezarlıklı çataldan (−30300, −44100) çay tepesini dolanır, dört yola (−28000, −33500) çıkar, oradan evimize doğru (−21400, −27800) yükselir. Uydudan iki çatı gibi görünen dört yoldaki ev tektir (83, eski 84 `GONE` içinde). Fotoğraflar kışın çekildi, oyunda ağaçlar yapraklıdır. Evlerin fotoğrafı olmayan arka yüzleri sade bırakıldı, mezar taşlarında ad yoktur. `tests/ince.test.mjs` bu yolu denetler.
+- İnce çatalına aşağıdan çıkan yol: (−101200, −39600) noktasından çatala (−31200, −44300) kadar 900 m'den uzundur. Yükseklik verisi 20 m aralıklıdır, bu yüzden yolun inişi ve çıkışı fotoğraflardan kestirildi (`RISES`), iki yandaki arazi 60 m içinde ona uyar. Kazılmış dik kıyılar `BANKS` içindedir, yol kenarından 95 cm uzakta yükselir, betona taşmaz. Haritada korkuluğun içinden yola giren patika 10 m aşağıda tutulur (`APART`). Bulanık üç fotoğrafın (39, 42, 43) gösterdiği yerler yaklaşıktır. Plakalarda, mezar taşlarında ve kitabede gerçek yazı yoktur. `tests/yamac.test.mjs` bu yolu denetler.
+- Beton döküm derzleri `scripts/avlu-cevre.mjs` içinde yol ağına kesilir. Betonun köşe renginde alfa kenara yakınlığı (1 orta, 0 kenar), mavi suyu anlatır.
+- Zemin ağının gözü yollarda 1,7 m'dir, fotoğraflı yokuşta ve dik kıyıların yanında 85 cm'dir, uzakta büyür. Yol kenarları tam yol çizgisinden kesilir. Yollar yamaca yerleşir, betonun eğimi 0,32'yi, toprağınki 0,36'yı aşmasın diye düzeltilir. Birkaç dar bağlantı daha diktir.
 - Duvarların çevresinde X −2100…2500, Y −2500…3000 düzdür (Z −49). Arka bahçeden dağ manzarası açık kalır, test bunu denetler.
 - Yürüyüş ızgarasında olmayan yerde `Walk` yüksekliği `meadow(x, y)` ile bu ağdan alır. Yamaç −2000'in çok altına indiği için `meadow` girilemeyen yerde −1.000.000 verir. Izgarada ve `Walk.ground` içinde girilemeyen yer −2000 kalır.
 - 95.000 orman ağacı ve çay ocakları dosyada tek tek yazılı değildir, `src/koy.ts` yerlerini hesaplar. 46 m'den yakın ağaç bütün yapraklarıyla, uzağı üç dik resimle çizilir. Çay 26 m içinde yapraklı, 80 m'ye kadar sade ocaklardır, ot ve çiçek 23 m içinde belirir, ötesinde zeminin resmi görünür.
@@ -218,17 +225,47 @@ Kamelya `scripts/avlu-cardak.mjs`, mutfak ve mangal `scripts/avlu-cardak-mutfak.
 | --- | --- |
 | İç yüzler | X −697…−108, Y 175…938, zemin Z −44, tavan Z 284, kirişler Z 262–278 |
 | Kepenk | X −660…−302, Y 931, açıklığın üstü Z 203. Kutusu Z 203–250, düğmesi (−276, 944) |
-| Araç | BMW 218i Gran Coupe, 452,6 × 180 × 142, ortası X −482, burnu Y 811'de yola bakar. Plaka 53 LAZ 53 |
+| Araba | BMW M235i (F44), 452,6 × 180 × 142, dingillerinin ortası (−482, 589), burnu yola bakar. Evin modelinde değildir, [Araba](#araba) bölümüne bak |
 | Floresanlar | X −612, −352, −212 boyunca, Y 216–884, kirişlerin arasına gömülü |
 | Atölye | Sağ tezgâh X −181…−108, Y 261–649. Arka tezgâh X −693…−183, Y 176–248. Tabure (−210, 454) |
 | Yıkama köşesi | Sol duvar: süpürgeler Y 306–382, ray Y 400–740, kovalar Y 530–566, hortum Y 806, elektrik süpürgesi (−672, 844), yıkama makinesi (−672, 900) |
 | Kış lastikleri, yangın tüpü | X −276…−134, Y 913–944 ve (−120, 842) |
 
-Özgün garajdan zemin, basamaklar, tavan, kirişler ve kapı dikmeleri durur. Kalanı `scripts/avlu-garaj.mjs` ve yanındaki dosyalar kurar. Malzemeler ışıksızdır, floresan ışığı ve gölgeler `scripts/avlu-isik.mjs` içinde köşe renklerine işlenir. Yeni düğümler: `Garaj düzeni`, `BMW 218i Gran Coupe`, `garaj-kepenk`.
+Özgün garajdan zemin, basamaklar, tavan, kirişler ve kapı dikmeleri durur. Kalanı `scripts/avlu-garaj.mjs` ve yanındaki dosyalar kurar. Malzemeler ışıksızdır, floresan ışığı ve gölgeler `scripts/avlu-isik.mjs` içinde köşe renklerine işlenir. Yeni düğümler: `Garaj düzeni`, `garaj-kepenk`.
 
-Araç `scripts/avlu-araba.mjs` ile yanındaki `avlu-araba-*.mjs` dosyalarında kurulur. Bu dosyalarda u burundan arkaya, y sürücünün soluna, z zeminden yukarı sayılır. Evdeki tek yansıtan düğüm odur: köşelerinde yön (NORMAL) taşır, doku koordinatı yerine kaplama kaydı (`COATS`: yansıtma, pürüz), renk saydamlığı yerine çevresinin açıklığı durur. `src/parlak.ts` garajı açılışta bir kez küp dokuya çeker ve bunları boya, cam ve krom olarak çizer. Garajın iç yüzleri veya floresanlar değişirse oradaki `ROOM`, `LINES`, `RUN` ve `BEAM` de değişir.
+Kepenk ve araç kapısı, altında veya önünde araba varken de bekler. Arabanın tavanı için kepenk 160 cm'de durur.
+
+## Araba
+
+Üç araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
+
+| Araba | Dosya | Varsayılan yeri |
+| --- | --- | --- |
+| BMW M235i | `assets/F44.glb`, 23.831.476 bayt | Garaj, (−482, 589), burnu yola |
+| Isuzu kamyonet | `assets/Isuzu.glb`, 10.779.600 bayt | Bahçenin dışındaki yol, (−70, 2190), burnu köye |
+| Mitsubishi L200 | `assets/L200.glb`, 13.929.836 bayt | Aynı yolda onun arkasında, (610, 2190), burnu köye |
+
+Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X −300'e kadar) ve bahçe kapısının yolu (X 204–338) boş kalır. Ayarlardaki `Yerlerine götür` üçünü de buraya döndürür.
+
+### BMW
+
+BMW kullanıcının verdiği F44 modelidir ve evden ayrı bir dosyadır: `assets/F44.glb`, 23.831.476 bayt. `npm run araba` onu `assets/f44/` içindeki iki dosyadan (`F44-M235i.glb` ve uzak görünüm için `F44-M235i-LOD2.glb`) üretir. Bu iki dosya değişmez, betik SHA-256 değerlerini denetler. Noktalar, yönler, malzemeler ve ekran resmi olduğu gibi kalır. Verilen modelde kapılar gövdeyle tek parçaydı: betik onları çizgilerinden keser, kenarlarını, iç yüzlerini ve menteşelerini ekler. Kapılar kapalıyken araba verilen modelle aynı görünür, `tests/araba.test.mjs` noktaları karşılaştırır.
+
+- Modelde birim metredir: +Y yukarı, +Z burun, +X sürücünün solu. Kök `F44` dingillerin ortasında, yerdedir. Düğümler: `Coachwork`, `Steer_FL/FR`, `Wheel_*`, `Caliper_*`, `Steering_Wheel`, `Door_FL/FR/RL/RR` ve uzaktaki sade araba `Far`.
+- `src/araba.ts` çizimsizdir: yer `x`, `y`, `z` plan santimetresi, `yaw` `Walk` ile aynı yönde radyan, hızlar m/s. `at(side, ahead)` arabadan plana, `into(x, y)` plandan arabaya çevirir. Çarpışma `outline` noktalarıyla `Walk` ağına, köyün engellerine ve kapılara bakar. Zemin `GRIP` kaydındadır: fayans, beton, taş, toprak, çayır, çay.
+- Varsayılan yer `home` kaydıdır. BMW'nin altındaki zemin `src/nav-patches.ts` içinde `Garajın ortası` adıyla açıktır, ziyaretçiyi `Car.stops` durdurur.
+- Ev ışıksız, araba ışıklıdır: `src/araba-model.ts` garajın ve gökyüzünün birer yansımasını bir kez çeker, araba kepenkten geçerken birinden öbürüne döner. Garajın iç yüzleri veya floresanlar değişirse oradaki `ROOM`, `LINES`, `RUN` ve `BEAM` de değişir.
 
 Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçince altından yürünür, altında biri varken bu boyda bekler. Z 206'nın üstünde kalan bölümünü `src/scene.ts` çizmez, çünkü kutunun içine sarılır.
+
+### Kamyonetler
+
+`npm run kamyonet` kullanıcının verdiği `assets/isuzu/Isuzu.glb` ve `assets/l200/L200.glb` dosyalarından üretir, ikisi değişmez, betik SHA-256 değerlerini denetler. Düğüm adları ve birimler BMW ile aynıdır. Yakın, orta ve uzak görünüm `Full`, `Mid`, `Far` düğümleridir. Dosyalar `EXT_meshopt_compression` ile sıkıştırılmıştır, çözücü Three.js paketindedir. Isuzu iki kapılı, arkadan çekişli ve düz viteslidir, L200 dört kapılı, dört çekişli ve otomatiktir. `tests/kamyonet.test.mjs` modelleri, `tests/arabalar.test.mjs` yerlerini, sürüşlerini ve seslerini denetler.
+
+### Çağırma ve haritalar
+
+- G araba çağırma menüsünü açar, seçilen arabanın yerini `src/cagir.ts` bulur. Ev ve bahçe için yer garajın önüdür (X −680…−300, Y 1190…1480, burnu yola): arabanın çıkabildiği tek bahçe parçası orasıdır, arka bahçeye araba geçemez. Oraya tek araba sığar. Doluysa çağrılan kamyonet yoldaki kendi yerine, o da doluysa araba kapının köy tarafındaki yola (X −1000'den öteye) gelir. Hiçbir araba öbürünün sürücü kapısını kapatmaz. Köyde 30 m içindeki yolun sağ yarısı, yoksa 16 m içindeki açık düzlük, o da yoksa en yakın yol seçilir. Ağaçların arasına konmaz. Eğim 0,38'i aşmaz, çünkü park eden araba 0,45'ten dik çayırda kayar.
+- `src/harita.ts` iki haritayı aynı plandan çizer. Sol alttakinde bakılan yön, büyüğünde plandaki −Y (dağlar) yukarıdadır. K işareti kuzeydir, yaw −100°. Bahçedeki yapıların dikdörtgenleri `OURS` ve `ROUND` kayıtlarındadır. Evin bahçesinde bir yapının yeri değişirse onları da değiştir.
 
 ## Hareket ızgarası
 

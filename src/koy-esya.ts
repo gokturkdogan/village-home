@@ -24,12 +24,12 @@ const PAINTS: Record<string, number[]> = {
 const nameOf = (o: Object3D): string => o.userData.name ?? o.name
 
 // Which model stands for a thing, and in which colour.
-export const looks = ({ name, at }: Thing): [sample: string, paint: number] => {
+export const looks = ({ name, at, paint }: Thing): [sample: string, paint: number] => {
   const [p, q] = chance(Math.round(at[0]), Math.round(at[1]), 17),
     paints = PAINTS[name]
   return [
     name.startsWith('otomobil') ? (p < 0.6 ? 'şahin' : 'toros') : name,
-    paints ? paints[Math.floor(q * paints.length)] : 0xffffff,
+    paint ?? (paints ? paints[Math.floor(q * paints.length)] : 0xffffff),
   ]
 }
 // The place of a thing on the slope: the plane through its four corners. A car leans with it. Rows of

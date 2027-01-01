@@ -22,19 +22,22 @@ import {
   Vector3,
   Vector4,
 } from 'three'
-import { AREA, clamp, share } from './aktas.ts'
+import { AREA, clamp } from './aktas.ts'
 import { fromWalls, land, shape } from './cevre.ts'
 import {
   GROVE,
   chance,
   fromHouses,
   fromThings,
+  garden,
   housesNear,
   into,
   onRoad,
+  ours,
   planted,
   stands,
   tea,
+  wood as woods,
   type Tree,
 } from './koy.ts'
 
@@ -46,6 +49,8 @@ const NEAR = 46,
   MEADOW = 23
 // The crowns reach a little farther than those of the samples, so the wood closes.
 const SPREAD = 1.18
+// How far from the edge of the road the first row of tea stands in the gardens of the photos.
+const HEDGE = 52
 const [EAST, SOUTH] = [470, 425]
 // Where the low sun stands, in the axes of the scene.
 const GLOW = 'vec3(-.8,.2,.56)'
@@ -460,28 +465,39 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
   const plot = patchwork(Object.keys(fields), (i, j, put) => {
     for (let a = 0; a < 8; a++)
       for (let b = 0; b < 8; b++) {
-        const [p, q, s, t] = chance(i * 8 + a, j * 8 + b, 11),
-          x = i * PATCH + (a + 0.5 + (p - 0.5) * 0.3) * 100,
-          y = j * PATCH + (b + 0.5 + (q - 0.5) * 0.3) * 100,
-          off = fromWalls(x, y)
+        const [p, q, s, t] = chance(i * 8 + a, j * 8 + b, 11)
+        let x = i * PATCH + (a + 0.5 + (p - 0.5) * 0.3) * 100,
+          y = j * PATCH + (b + 0.5 + (q - 0.5) * 0.3) * 100
+        const off = fromWalls(x, y)
         if (off < 40) continue
+        // Through İnce the first row stands shoulder to shoulder at the edge of the concrete.
+        const mine = garden(x, y),
+          edge = mine ? onRoad(x, y, 400) : 400,
+          hedge = edge > 8 && edge < 135
+        if (hedge) {
+          const [dx, dy] = [onRoad(x + 20, y, 400) - edge, onRoad(x, y + 20, 400) - edge],
+            far = (HEDGE - edge) / (Math.hypot(dx, dy) || 1)
+          x += dx * far
+          y += dy * far
+        }
         if (tea(x, y) > 0) {
           const z = land(x, y),
             path = Math.abs((((((z / 100) * 0.42) % 1) + 1) % 1) - 0.5) * 2
           // The narrow paths between the rows, the same as on the ground.
-          if (path > 0.9) continue
+          if (path > 0.9 && !hedge) continue
           const [steep, sun] = fall(x, y, z)
-          // No bush holds on to a bank beside the road.
-          if (steep > 0.8) continue
+          // No bush holds on to a bank beside the road. The photos show tea on steeper slopes.
+          if (steep > (hedge ? 1.7 : mine ? 1.25 : 0.8)) continue
           const row: Row = [
             x,
             y,
             z - 6 - 34 * steep,
             t * 6.3,
             1.04 + 0.16 * s,
-            0.92 + 0.2 * p + 0.22 * steep,
-            sun * (1.05 + 0.26 * q),
-            0.3 + 0.5 * s,
+            (hedge ? 1.16 : 0.92) + 0.2 * p + 0.22 * steep,
+            // The leaves of the photos are dark and a little brown.
+            sun * (1.05 + 0.26 * q) * (mine ? 0.6 : 1),
+            0.3 + 0.5 * s + (mine ? 0.3 : 0),
           ]
           put(p < 0.5 ? 'çay 1' : 'çay 2', row)
           put('uzak çay', row)
@@ -492,7 +508,7 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
         if (wall < 40 || road < 60 || fromThings(x, y) < 60) continue
         // Hydrangeas grow along the walls of the houses.
         if (wall < 120) {
-          if (road > 90 && s < 0.3 && !atDoor(x, y))
+          if (road > 90 && s < 0.3 && !atDoor(x, y) && !ours(x, y))
             put(p < 0.5 ? 'ortanca pembe' : 'ortanca mavi', [
               x,
               y,
@@ -508,7 +524,7 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
         if (s > 0.09) continue
         const z = land(x, y),
           [steep, sun] = fall(x, y, z),
-          wood = share(1, x, y) > 0.45
+          wood = woods(x, y) > 0.45
         // Stones come to light in the wood and on steep banks.
         if (wood || steep > 0.55) {
           if (s < 0.013 && wood && steep < 0.6)
@@ -542,7 +558,7 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
         if (road < 14 || wall < 34 || fromThings(x, y) < 0) continue
         const z = land(x, y),
           [steep, sun] = fall(x, y, z),
-          wood = share(1, x, y) > 0.45,
+          wood = woods(x, y) > 0.45,
           // Short by the garden walls and the houses, high out on the slope.
           wild = clamp((Math.min(off, wall * 1.6, road * 4 + 160) - 60) / 900, 0.12, 1),
           put2 = (name: string, wide: number, high: number, light: number, warm: number) =>

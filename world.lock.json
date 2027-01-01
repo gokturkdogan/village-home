@@ -1,9 +1,9 @@
 {
   "model": {
     "source": "Dag-Evi-2.glb",
-    "sha256": "1bbaac90f690005719ea7884c256f1c900a6611ef107f02d819a777ba72ac596",
-    "bytes": 101792132,
-    "packed": "ev-1bbaac90f6900057.bin"
+    "sha256": "8af236dbe42afc964a12d14047f72c1e6e89c62d51ecc1f6a9ebb46f50a62a0a",
+    "bytes": 96641068,
+    "packed": "ev-8af236dbe42afc96.bin"
   },
   "grid": {
     "source": "walk.bin",
@@ -16,5 +16,23 @@
     "sha256": "8f842ab7bdb59bcfc849faf027f7a26dfc609a459d6f26c0f215874dc81b3f7b",
     "bytes": 208686,
     "packed": "ufuk-8f842ab7bdb59bcf.jpg"
+  },
+  "f44": {
+    "source": "F44.glb",
+    "sha256": "1201db2b21d65664e5fe9dc1fb85f4c959be68afb5fbd78c6e4b74e2905fa867",
+    "bytes": 23831476,
+    "packed": "araba-1201db2b21d65664.bin"
+  },
+  "isuzu": {
+    "source": "Isuzu.glb",
+    "sha256": "1db6a0edd01d61ea61c49c37a46d721988b46bab72ba856b9f180faf7a19fff9",
+    "bytes": 10779600,
+    "packed": "araba-1db6a0edd01d61ea.bin"
+  },
+  "l200": {
+    "source": "L200.glb",
+    "sha256": "c886aa09693f2fd9622652e3d37350a307c33f8848c03256c7d8b256c89dbab8",
+    "bytes": 13929836,
+    "packed": "araba-c886aa09693f2fd9.bin"
   }
 }

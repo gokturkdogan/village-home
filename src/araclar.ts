@@ -1,0 +1,401 @@
+// The cars of the house and what makes each of them drive, sound and look like itself: the BMW in the
+// garage and the two pickups on the lane outside the garden. src/araba.ts moves them, src/motor.ts makes their
+// sound, src/araba-model.ts draws them. Sizes are metres, `side` counts toward the driver's left and
+// `ahead` toward the nose, both from the middle between the axles. Places and heights are plan
+// centimetres, see docs/HARITA.md.
+
+// A door: the name in “… aç” and “… kapat”, its hinge as in scripts/araba-kapi.mjs and
+// scripts/kamyonet.mjs, how long it is, and the eye of whoever sits behind it.
+export type Door = {
+  node: string
+  object: string
+  side: 1 | -1
+  hinge: [side: number, ahead: number]
+  long: number
+  eye: [side: number, up: number, ahead: number]
+}
+// What the crankshaft sounds like, see src/motor.ts.
+export type Voice = {
+  idle: number
+  top: number // revs where it is at its loudest
+  crank: number // what the starter motor turns
+  cranking: number // seconds until it catches
+  flare: number // how far it shoots up then
+  strong: readonly number[] // no two cylinders are the same
+  skew: readonly number[]
+  lope: number // how uneven it idles
+  pipes: readonly [
+    long: number,
+    back: number,
+    dull: number,
+    short: number,
+    back2: number,
+    dull2: number,
+  ]
+  open: readonly [still: number, load: number, high: number] // brightness of the silencer, hertz
+  drone: number
+  rest: number // how loud it is without throttle, and then the exhaust as a whole
+  loud: number
+  cabin: number // how much of it reaches the seats
+  knock: number // the hard blow of a diesel when its fuel catches fire
+  ring: readonly number[] // where the block rings from it, hertz
+  whine: number // gears of the injection pump
+  fan: number // the fan on the crankshaft
+  turbo: number
+  spin: number // revs where the turbo has all it needs
+  whistle: readonly [low: number, more: number]
+  valve: number // the sigh when the foot leaves the pedal
+  crackle: number
+  cut: readonly [seconds: number, gas: number] // no power between two gears, from this throttle on
+  door: number // pitch of its doors
+}
+type Spot = { x: number; y: number; yaw: number; z: number }
+type Half = readonly (readonly [side: number, ahead: number])[]
+
+const door = (
+  node: string,
+  object: string,
+  side: 1 | -1,
+  hinge: readonly [number, number],
+  long: number,
+  [aside, up, ahead]: readonly [number, number, number],
+): Door => ({
+  node,
+  object,
+  side,
+  hinge: [hinge[0] * side, hinge[1]],
+  long,
+  eye: [aside * side, up, ahead],
+})
+// The line around a car, every 25 cm or so, from the points of its left half.
+const around = (half: Half) => {
+  const line: [side: number, ahead: number][] = []
+  for (const way of [1, -1])
+    for (let k = 1; k < half.length; k++) {
+      const [[as, aa], [bs, ba]] = [half[k - 1], half[k]],
+        many = Math.ceil(Math.hypot(bs - as, ba - aa) / 0.26)
+      // Both halves start with the point the other one ends with.
+      for (let m = 0; m < many; m++) {
+        const t = way > 0 ? m / many : (m + 1) / many
+        line.push([way * (as + (bs - as) * t), aa + (ba - aa) * t])
+      }
+    }
+  return line
+}
+
+// Two litres with a turbo: 450 Nm from 1750 to 4500 rpm, 225 kW from 5000 to 6250.
+export const F44 = {
+  id: 'f44',
+  name: 'BMW M235i',
+  about: 'xDrive · 306 beygir',
+  // The words of the news when it comes.
+  it: 'BMW',
+  // Where it stands at the beginning, nose to the road.
+  home: { x: -482, y: 589, yaw: Math.PI, z: -44 } as Spot,
+  place: 'Garajda',
+  wheelbase: 2.67,
+  track: 1.56,
+  radius: 0.318,
+  height: 142,
+  mass: 1645, // with its driver
+  inertia: 2750,
+  // 58 percent of the weight rests on the front axle: how far before the middle the weight lies.
+  cg: 0.16 * (2.67 / 2),
+  tall: 0.53, // height of the centre of gravity
+  lock: 0.57, // most turn of a front wheel, for a turning circle of 11.4 m
+  rim: 14.2, // turns of the steering wheel for one of the front wheels
+  torque: [
+    [700, 190],
+    [1200, 330],
+    [1750, 450],
+    [4500, 450],
+    [5000, 430],
+    [6250, 344],
+    [6700, 285],
+    [7000, 0],
+  ] as readonly (readonly [rpm: number, newton: number])[],
+  gears: [5.519, 3.184, 2.05, 1.492, 1.235, 1, 0.801, 0.673] as readonly number[],
+  back: 4.221,
+  final: 3.075,
+  gain: 0.865,
+  idle: 750,
+  redline: 6500,
+  top: 250 / 3.6,
+  // The gearbox holds the first two gears back, or the belts inside would slip. Then all of them,
+  // and the reverse gear.
+  held: [345, 430] as readonly number[],
+  most: 450,
+  backing: 260,
+  // How far the engine runs ahead of the wheels at the start, and what a converter adds then.
+  slip: 1650,
+  converter: 0.7,
+  shift: 0.2, // seconds between two gears
+  blow: [5.5, 14] as readonly [number, number], // how fast the turbo comes and goes
+  early: 1900, // where it shifts up without hurry
+  share: [0.54, 0.46] as readonly [front: number, rear: number],
+  wind: 0.41,
+  brakes: 1.2,
+  // How the tyres hold on a road and off it, next to those of the BMW.
+  hold: [1, 1] as readonly [hard: number, soft: number],
+  bite: 0.84, // the part of it that pushes the car ahead
+  lean: [0.0034, 0.0056] as readonly [pitch: number, roll: number],
+  firm: 1, // its springs
+  // The body as a box with round corners, for whoever walks around it, and how far it reaches.
+  box: { side: 0.9, half: 2.24, middle: -0.06 },
+  ends: [2.2, -2.3] as readonly [nose: number, tail: number],
+  outline: around([
+    [0, 2.19],
+    [0.42, 2.15],
+    [0.72, 1.98],
+    [0.86, 1.66],
+    [0.9, 1.2],
+    [0.9, -1.6],
+    [0.84, -2.02],
+    [0.6, -2.25],
+    [0, -2.31],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [0.845, 0.775], 1, [0.385, 1.13, -0.25]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [0.845, 0.775], 1, [0.385, 1.13, -0.27]),
+    door('Door_RL', 'Sol arka kapıyı', 1, [0.845, -0.222], 1.13, [0.4, 1.1, -0.96]),
+    door('Door_RR', 'Sağ arka kapıyı', -1, [0.845, -0.222], 1.13, [0.4, 1.1, -0.96]),
+  ],
+  // The camera behind it: how far away, and what it looks at above the ground.
+  chase: [7, 1] as readonly [away: number, up: number],
+  tint: '#5fb0ff', // on the map
+  voice: {
+    idle: 750,
+    top: 6500,
+    crank: 230,
+    cranking: 0.62,
+    flare: 1050,
+    strong: [1, 0.9, 1.05, 0.93],
+    skew: [0, 0.0035, -0.002, 0.0025],
+    lope: 0.22,
+    pipes: [0.0053, 0.56, 1500, 0.00183, 0.42, 3200],
+    open: [420, 2300, 900],
+    drone: 92,
+    rest: 0.2,
+    loud: 1,
+    cabin: 1,
+    knock: 0,
+    ring: [],
+    whine: 0,
+    fan: 0,
+    turbo: 1,
+    spin: 3800,
+    whistle: [2300, 6400],
+    valve: 1,
+    crackle: 1,
+    cut: [0.115, 0.5],
+    door: 1,
+  } as Voice,
+}
+export type Kind = Omit<typeof F44, 'id'> & { id: 'f44' | 'isuzu' | 'l200' }
+
+// The Isuzu TFR with the 4JA1: a diesel without a turbo that blows its fuel straight into the
+// cylinders, 172 Nm at 2000 rpm and 59 kW at 4000. Five gears by hand, the rear axle drives.
+export const ISUZU: Kind = {
+  id: 'isuzu',
+  name: 'Isuzu kamyonet',
+  about: '2.5 dizel · düz vites',
+  it: 'Isuzu',
+  // On the lane past our gate, where it ends, nose to the village. Both gates stay clear: this one
+  // stands between them, the L200 behind the small one.
+  home: { x: -70, y: 2190, yaw: -Math.PI / 2, z: -49 },
+  place: 'Evin önünde',
+  wheelbase: 3.025,
+  track: 1.384,
+  radius: 0.324,
+  height: 171,
+  mass: 1400,
+  inertia: 2950,
+  cg: 0.02 * (3.025 / 2),
+  tall: 0.62,
+  lock: 0.63,
+  rim: 19,
+  torque: [
+    [600, 105],
+    [1000, 145],
+    [1500, 165],
+    [2000, 172],
+    [2500, 170],
+    [3000, 164],
+    [3500, 155],
+    [4000, 141],
+    [4300, 110],
+    [4500, 0],
+  ],
+  gears: [4.122, 2.493, 1.504, 1, 0.855],
+  back: 3.72,
+  final: 4.1,
+  gain: 0.88,
+  idle: 760,
+  redline: 4200,
+  top: 140 / 3.6,
+  held: [],
+  most: 172,
+  backing: 172,
+  slip: 850,
+  converter: 0,
+  shift: 0.5,
+  blow: [9, 14],
+  early: 1700,
+  share: [0, 1],
+  wind: 0.74,
+  brakes: 1,
+  // Only the rear axle pulls, on coarse tyres: with these it climbs every lane of the village.
+  hold: [0.86, 1.3],
+  bite: 1,
+  lean: [0.0052, 0.0082],
+  firm: 0.84,
+  box: { side: 0.93, half: 2.447, middle: -0.247 },
+  ends: [2.21, -2.7],
+  outline: around([
+    [0, 2.2],
+    [0.5, 2.17],
+    [0.76, 2.08],
+    [0.83, 1.85],
+    [0.83, 0],
+    [0.93, -0.3],
+    [0.93, -2.55],
+    [0.8, -2.69],
+    [0, -2.69],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [0.79, 1.0365], 1.19, [0.374, 1.25, 0.02]),
+    door('Door_FR', 'Yolcu kapısını', -1, [0.79, 1.0365], 1.19, [0.374, 1.25, 0.02]),
+  ],
+  chase: [7.6, 1.2],
+  tint: '#d3dbe2',
+  voice: {
+    idle: 760,
+    top: 4200,
+    crank: 185,
+    cranking: 0.95,
+    flare: 320,
+    strong: [1, 0.86, 1.08, 0.92],
+    skew: [0, 0.004, -0.003, 0.003],
+    lope: 0.32,
+    pipes: [0.0071, 0.5, 900, 0.0027, 0.36, 1700],
+    open: [360, 1000, 500],
+    drone: 68,
+    rest: 0.36,
+    loud: 1,
+    cabin: 1.35,
+    knock: 1,
+    ring: [560, 1180, 1950, 3100],
+    whine: 0.5,
+    fan: 0.8,
+    turbo: 0,
+    spin: 3000,
+    whistle: [2300, 0],
+    valve: 0,
+    crackle: 0,
+    cut: [0.42, 0.05],
+    door: 1.16,
+  },
+}
+
+// The Mitsubishi L200 with the strong 2.5 DI-D: 350 Nm from 1800 to 3500 rpm, 131 kW at 3750. An
+// automatic with five gears, all four wheels drive.
+export const L200: Kind = {
+  id: 'l200',
+  name: 'Mitsubishi L200',
+  about: '4×4 dizel · 178 beygir',
+  it: 'L200',
+  home: { x: 610, y: 2190, yaw: -Math.PI / 2, z: -49 },
+  place: 'Evin önünde',
+  wheelbase: 3,
+  track: 1.516,
+  radius: 0.375,
+  height: 186,
+  mass: 1990,
+  inertia: 4200,
+  cg: 0.11 * (3 / 2),
+  tall: 0.68,
+  lock: 0.607,
+  rim: 17,
+  torque: [
+    [700, 130],
+    [1200, 230],
+    [1800, 350],
+    [3500, 350],
+    [3750, 334],
+    [4000, 313],
+    [4300, 240],
+    [4500, 0],
+  ],
+  gears: [3.52, 2.042, 1.4, 1, 0.716],
+  back: 3.224,
+  final: 3.917,
+  gain: 0.85,
+  idle: 750,
+  redline: 4200,
+  top: 176 / 3.6,
+  held: [],
+  most: 350,
+  backing: 300,
+  slip: 1350,
+  converter: 0.9,
+  shift: 0.3,
+  blow: [3.2, 11],
+  early: 1750,
+  share: [0.4, 0.6],
+  wind: 0.72,
+  brakes: 1.15,
+  hold: [0.88, 1.22],
+  bite: 0.84,
+  lean: [0.0046, 0.0076],
+  firm: 0.86,
+  box: { side: 0.925, half: 2.524, middle: -0.167 },
+  ends: [2.37, -2.7],
+  outline: around([
+    [0, 2.357],
+    [0.45, 2.33],
+    [0.72, 2.2],
+    [0.88, 1.95],
+    [0.925, 1.5],
+    [0.925, -1.95],
+    [0.87, -2.5],
+    [0.6, -2.69],
+    [0, -2.69],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [0.81, 0.875], 0.96, [0.39, 1.41, 0.08]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [0.81, 0.875], 0.96, [0.39, 1.41, 0.06]),
+    door('Door_RL', 'Sol arka kapıyı', 1, [0.81, -0.108], 0.8, [0.36, 1.36, -0.59]),
+    door('Door_RR', 'Sağ arka kapıyı', -1, [0.81, -0.108], 0.8, [0.36, 1.36, -0.59]),
+  ],
+  chase: [7.8, 1.3],
+  tint: '#f0a35c',
+  voice: {
+    idle: 750,
+    top: 4200,
+    crank: 215,
+    cranking: 0.7,
+    flare: 480,
+    strong: [1, 0.94, 1.03, 0.96],
+    skew: [0, 0.002, -0.0015, 0.002],
+    lope: 0.14,
+    pipes: [0.0061, 0.54, 1100, 0.0022, 0.4, 2300],
+    open: [380, 1500, 600],
+    drone: 78,
+    rest: 0.28,
+    loud: 0.95,
+    cabin: 0.95,
+    knock: 0.45,
+    ring: [640, 1400, 2300, 3600],
+    whine: 0.15,
+    fan: 0.45,
+    turbo: 2,
+    spin: 2100,
+    whistle: [3100, 7200],
+    valve: 0.5,
+    crackle: 0,
+    cut: [0.09, 0.3],
+    door: 0.93,
+  },
+}
+// In the order of the menu that calls them.
+export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200]

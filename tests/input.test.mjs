@@ -3,10 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Walk } from '../src/world.ts'
 import { patch } from '../src/nav-patches.ts'
+import { Gates } from '../src/gates.ts'
+import { Ride } from '../src/surus.ts'
 
 // A minimal stand-in for the few browser APIs used by the controls.
 class Element extends EventTarget {
   style = {}
+  classList = { toggle() {} }
   attributes = {}
   textContent = ''
   setAttribute(k, v) {
@@ -59,7 +62,9 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     env.menus++
     env.input.stop()
   }
-  env.acts = 0
+  env.acts = env.calls = 0
+  env.ride = new Ride(walker, new Gates())
+  env.ride.car.here = true
   env.input = controls(
     canvas,
     walker,
@@ -67,6 +72,8 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     menu,
     () => {},
     () => env.acts++,
+    env.ride,
+    () => env.calls++,
   )
   env.walker = walker
   env.key = (type, code, more) =>
@@ -97,6 +104,17 @@ test('E kapıyı yalnız oyunda ve basış başına bir kez çevirir', async (t)
   e.key('keydown', 'KeyE', { metaKey: true })
   assert.equal(e.acts, 1, 'Command ile')
   assert.equal(e.menus, 0)
+})
+test('G arabayı yalnız oyunda ve basış başına bir kez çağırır', async (t) => {
+  const env = await setup(t)
+  env.key('keydown', 'KeyG')
+  assert.equal(env.calls, 0, 'menüde çağrıldı')
+  env.input.start(true)
+  env.key('keydown', 'KeyG')
+  env.key('keydown', 'KeyG', { repeat: true })
+  env.key('keydown', 'KeyG', { metaKey: true })
+  env.key('keyup', 'KeyG')
+  assert.equal(env.calls, 1)
 })
 test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async (t) => {
   const e = await setup(t)
@@ -296,4 +314,62 @@ test('Dokunma kilitli fareyi menü açmadan devralır, donmuş konumla sıçrama
   e.doc.pointerLockElement = null
   e.doc.dispatchEvent(new Event('pointerlockchange'))
   assert.equal(e.menus, 1)
+})
+test('Arabada tuşlar gaz, fren, direksiyon ve el freni olur, F ile binilir ve inilir', async (t) => {
+  const e = await setup(t)
+  e.walker.spawn(-250, 620, -44, -75, -14)
+  const press = (code) => (e.key('keydown', code), e.key('keyup', code))
+  press('KeyF')
+  assert(!e.ride.inside, 'menüde binilmez')
+  e.input.start(false)
+  press('KeyF')
+  assert.equal(e.ride.seat, 0)
+  for (let k = 0; k < 120; k++) e.ride.update(1 / 60, e.input.feet())
+  assert(e.ride.drives)
+  const { x, y } = e.walker
+  e.key('keydown', 'KeyW')
+  e.key('keydown', 'KeyA')
+  assert.deepEqual(e.input.feet(), { steer: -1, gas: 1, brake: 0, hand: false })
+  assert.equal(e.input.update(1 / 60), false, 'arabada yürünmez')
+  assert.deepEqual([e.walker.x, e.walker.y], [x, y])
+  e.key('keyup', 'KeyW')
+  e.key('keyup', 'KeyA')
+  for (const code of ['ArrowDown', 'ArrowRight', 'Space']) e.key('keydown', code)
+  assert.deepEqual(e.input.feet(), { steer: 1, gas: 0, brake: 1, hand: true })
+  // The menu lets go of everything.
+  e.key('keydown', 'Escape')
+  assert.deepEqual(e.input.feet(), { steer: 0, gas: 0, brake: 0, hand: false })
+  e.input.start(false)
+  press('KeyV')
+  assert(e.ride.behind)
+  press('KeyL')
+  assert(e.ride.car.lamps)
+  press('KeyF')
+  for (let k = 0; k < 120; k++) e.ride.update(1 / 60)
+  assert(!e.ride.inside)
+})
+test('Telefonda bir başparmak çevirir, öbürü gaza ve frene basar', async (t) => {
+  const e = await setup(t)
+  e.input.start(false)
+  e.ride.seat = 0
+  const { stick, gas, brake } = e.ids
+  stick.onpointerdown(finger(1, 105, 65))
+  gas.onpointerdown(finger(2, 10, 10))
+  let feet = e.input.feet()
+  assert(feet.steer > 0.9 && feet.gas === 1 && feet.brake === 0, JSON.stringify(feet))
+  // Another finger on the same pedal does not let go of it.
+  gas.onpointerdown(finger(3, 10, 10))
+  gas.onpointerup(finger(3, 10, 10))
+  assert.equal(e.input.feet().gas, 1)
+  gas.onpointerup(finger(2, 10, 10))
+  brake.onpointerdown(finger(4, 10, 10))
+  stick.onpointermove(finger(1, 85, 65))
+  feet = e.input.feet()
+  assert(
+    feet.gas === 0 && feet.brake === 1 && feet.steer > 0.2 && feet.steer < 0.3,
+    JSON.stringify(feet),
+  )
+  // Turning the phone lets go of all of them.
+  e.portrait.dispatchEvent(new Event('change'))
+  assert.deepEqual(e.input.feet(), { steer: 0, gas: 0, brake: 0, hand: false })
 })

@@ -4,7 +4,7 @@ const kinds = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Fl
   width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
 
 // Each part: p (plan centimetres), t (texture), c (four colour bytes per point), i (triangles).
-// What shines, the car, also has n (the direction each point faces).
+// What shines, the cars of the village, also has n (the direction each point faces).
 export function open(glb) {
   const size = glb.readUInt32LE(12),
     json = JSON.parse(glb.toString('utf8', 20, 20 + size)),
@@ -129,7 +129,7 @@ export function save({ json: old, bin }, nodes) {
       const id = json.materials.findIndex((m) => m.name === material)
       if (id < 0) throw new Error('Malzeme yok: ' + material)
       // A surface of plain colour needs no place in a picture. Only what shines keeps its two numbers
-      // there, see src/parlak.ts. Without them many points are equal and the file is much smaller.
+      // there, see src/koy-isik.ts. Without them many points are equal and the file is much smaller.
       const flat =
           !json.materials[id].pbrMetallicRoughness?.baseColorTexture &&
           !(part.n && part.t.some(Boolean)),

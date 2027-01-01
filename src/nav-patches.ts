@@ -149,6 +149,8 @@ export const rebuilt: Patch[] = [
   { name: 'Çatı, merdivenin sağı', x: [452, 1100], y: [612, 950], z: 612 },
 ]
 export const patches: Patch[] = [
+  // Where the old car was part of the house. The new one drives away.
+  { name: 'Garajın ortası', x: [-604, -360], y: [292, 860], z: -44 },
   // Open alcove under the upper stair flight, entered from the living area. It ends
   // where the soffit drops below 188 cm and stays clear of the lower flight's railing.
   { name: 'Merdiven altı', x: [571, 647], y: [612, 756], z: 0 },
@@ -298,7 +300,7 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Baş sandalyesi', x: [1712, 1794], y: [-388, -292] },
   { name: 'Çardak direği, ön sol', at: [1398, -362], r: 30 },
   { name: 'Çardak direği, ön sağ', at: [1864, -362], r: 30 },
-  // The garage. The car stands where the old one did.
+  // The garage. Its car moves, src/araba.ts says where it stands.
   { name: 'Süpürgeler', x: [-680, -666], y: [290, 352] },
   { name: 'Yıkama rafı', x: [-680, -662], y: [352, 504] },
   { name: 'Yıkama kovaları', x: [-680, -646], y: [504, 600] },

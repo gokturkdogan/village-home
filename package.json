@@ -19,6 +19,8 @@
     "ozet": "node scripts/ozet.mjs",
     "tarayici": "node scripts/tarayici/denetim.mjs",
     "model": "node scripts/avlu.mjs",
+    "araba": "node scripts/araba.mjs",
+    "kamyonet": "node scripts/kamyonet.mjs",
     "simge": "node scripts/simge.mjs",
     "phase": "node scripts/phase.mjs",
     "format": "prettier --write src tests scripts index.html",

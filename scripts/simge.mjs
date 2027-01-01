@@ -1,8 +1,10 @@
 // Photographs the house in its own model and draws from that the picture of the loading page, the
 // launch pictures of iOS and the app icons. Run after the look of the house changes, then build.
-// npm run simge -- ikon draws only the icons, from scripts/simge.svg.
+// npm run simge -- ikon draws only the icons, from scripts/simge.svg. npm run simge -- araba takes only
+// the pictures of the cars for the menu that calls them (src/cagir-*.jpg).
 import { spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { KINDS } from '../src/araclar.ts'
 import { launches } from './acilis.mjs'
 import { openBrowser, wait } from './tarayici/surucu.mjs'
 
@@ -87,6 +89,50 @@ async function drawIcons() {
   }
   await p.close()
 }
+// Runs in the page. Every car stands on the same spot of the drive, alone and seen from the same side.
+function portrait(k, [w, h]) {
+  const { renderer, scene, camera, walker, draw, pose, ride } = window.ev,
+    dome = scene.children.find((o) => o.renderOrder === -1000),
+    car = ride.cars[k]
+  ride.cars.forEach((other, n) => other.place(-30000, 2330 + 900 * n, 0))
+  car.place(-470, 1230, Math.PI)
+  const [x, y] = car.at(-4.3, 4.1)
+  walker.spawn(271, 1360, 0, 0, 0)
+  Object.assign(walker, { x, y })
+  pose(0)
+  draw()
+  renderer.setPixelRatio(1)
+  renderer.setSize(w * 2, h * 2, false)
+  camera.near = 0.1
+  camera.far = 90000
+  camera.fov = 37
+  camera.aspect = w / h
+  camera.position.set((x - 470) / 100, 1.1, (y - 425) / 100)
+  const [tx, ty] = car.at(0.1, car.kind.box.middle)
+  camera.up.set(0, 1, 0)
+  camera.lookAt((tx - 470) / 100, 0.26, (ty - 425) / 100)
+  camera.updateProjectionMatrix()
+  dome.position.copy(camera.position)
+  dome.visible = true
+  for (const o of scene.children) if (o.type !== 'Mesh' || o === dome) o.visible = true
+  renderer.clear()
+  renderer.render(scene, camera)
+  const small = document.createElement('canvas')
+  small.width = w
+  small.height = h
+  const pen = small.getContext('2d')
+  pen.imageSmoothingQuality = 'high'
+  pen.drawImage(renderer.domElement, 0, 0, w, h)
+  return small.toDataURL('image/jpeg', 0.84).split(',')[1]
+}
+async function drawCars() {
+  const studio = await browser.page()
+  if (!(await studio.until(() => window.ev?.ride.cars.every((car) => car.here), [], 20000)))
+    throw new Error('Arabalar gelmedi.')
+  for (const [k, { id }] of KINDS.entries())
+    save(`src/cagir-${id}.jpg`, await studio.eval(portrait, k, [640, 400]))
+  await studio.close()
+}
 async function drawHouse() {
   const studio = await browser.page()
   for (const [name, view] of Object.entries(photos))
@@ -140,8 +186,10 @@ try {
     await wait(100)
   }
   browser = await openBrowser(url)
-  await drawIcons()
-  if (!process.argv.includes('ikon')) await drawHouse()
+  const only = process.argv[2]
+  if (only !== 'araba') await drawIcons()
+  if (only !== 'ikon') await drawCars()
+  if (!only) await drawHouse()
 } finally {
   await browser?.close()
   server.kill()

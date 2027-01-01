@@ -253,7 +253,6 @@ const hold = (p, frames, run = true) => {
 test('Takılan karelerde koşarken eşya, cam ve korkuluk aşılmaz', () => {
   for (const [name, x, y, z, yaw, axis, min, max] of [
     ['mutfak adası', 351, 350, 0, -90, 'x', 226, 248],
-    ['araba', -250, 755, -44, -90, 'x', -376, -356],
     ['kanepe arkası konsolu', 540, 300, 0, 90, 'x', 590, 610],
     ['televizyon ünitesi', 960, 560, 0, 90, 'x', 998, 1018],
     ['soba', 940, 100, 0, 90, 'x', 934, 954],

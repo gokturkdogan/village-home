@@ -3,8 +3,36 @@
 // the ground below it and keeps visitors out of the walls. Sizes are design centimetres, see
 // docs/HARITA.md.
 import { clamp, lone, roofs, share, slope, ways, type Point, type Roof } from './aktas.ts'
+import * as ince from './ince.ts'
+import * as yamac from './yamac.ts'
 export type { Point } from './aktas.ts'
 const RAD = Math.PI / 180
+// Two stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins.
+const HOMES = { ...ince.HOMES, ...yamac.HOMES },
+  OPEN = [...ince.OPEN, ...yamac.OPEN],
+  WIDER = [...ince.WIDER, ...yamac.WIDER],
+  PIECES = [...ince.PIECES, ...yamac.PIECES],
+  TREES = [...ince.TREES, ...yamac.TREES]
+export const PADS = [...ince.PADS, ...yamac.PADS]
+// In the second list −1 is the first pole of the first one, there the cable goes on.
+export const MASTS: ince.Mast[] = [
+  ...ince.MASTS,
+  ...yamac.MASTS.map((m) => ({
+    ...m,
+    to: m.to.map((n) => (n < 0 ? -1 - n : n + ince.MASTS.length)),
+  })),
+]
+
+// Whether a place belongs to one of them. No generated pole stands there, no hydrangeas by the walls,
+// and the concrete is as pale as in the photos.
+const WAY = yamac.RISES[0].map(([x, y]): Point => [x, y])
+export const ours = (x: number, y: number) =>
+  ince.ours(x, y) ||
+  (x > -103000 &&
+    x < -30000 &&
+    y > -46500 &&
+    y < -21000 &&
+    nearestOn(WAY, x, y)[0] < (y > -36500 && x > -46000 ? 1600 : 1400))
 
 // The nearest place on a line: distance, x, y and how far along, in points.
 export function nearestOn(
@@ -64,12 +92,21 @@ export const DRIVE: Road = {
     [900, 2260],
   ],
 }
+// A track that would run into the road from Soğuksu through the guardrail, see src/yamac.ts.
+const [apart0, apart1] = [yamac.APART.from, yamac.APART.to].map((at) => nearestOn(WAY, ...at)[3]),
+  kept = (line: Point[]) =>
+    line.flatMap((p): Point[] => {
+      const [d, x, y, k] = nearestOn(WAY, ...p),
+        far = yamac.APART.off / d
+      if (d > yamac.APART.off || k < apart0 || k > apart1) return [p]
+      return d < 150 ? [] : [[x + (p[0] - x) * far, y + (p[1] - y) * far]]
+    })
 export const roads: Road[] = [
   ...ways.map(
     ({ kind, line }): Road => ({
       kind: kind === 2 ? 'toprak' : 'beton',
       half: [260, 155, 135][kind],
-      line,
+      line: kind === 2 ? kept(line) : line,
     }),
   ),
   DRIVE,
@@ -89,15 +126,32 @@ export const roads: Road[] = [
       [271, 2100],
     ],
   },
+  ...OPEN.map((open): Road => ({ kind: 'beton', ...open })),
 ]
 // Pieces of all roads by squares of 32 m, so a search looks at the near ones only.
 const CELL = 3200,
   key = (i: number, j: number) => i * 8192 + j
-export type Piece = { road: number; k: number; a: Point; b: Point }
+// `half` and `kind` are those of the road, but for the stretches the photos know better.
+export type Piece = { road: number; k: number; a: Point; b: Point; half: number; kind: Kind }
 const pieces = new Map<number, Piece[]>()
-roads.forEach(({ line }, road) => {
+// The road that leads through two places, and between which of its points they lie.
+export const stretch = (from: Point, to: Point) => {
+  const near = ({ line }: Road, [x, y]: Point) => nearestOn(line, x, y),
+    off = (road: Road) => near(road, from)[0] + near(road, to)[0],
+    road = roads.reduce((a, b) => (off(b) < off(a) ? b : a)),
+    [first, last] = [near(road, from)[3], near(road, to)[3]].sort((a, b) => a - b)
+  return { road: roads.indexOf(road), first, last }
+}
+const wider = WIDER.map(({ from, to, half }) => ({ ...stretch(from, to), half }))
+roads.forEach(({ line, half: thin, kind: own }, road) => {
   for (let k = 1; k < line.length; k++) {
     const [a, b] = [line[k - 1], line[k]],
+      wide = wider.find((w) => w.road === road && k > w.first && k <= w.last + 1),
+      // It grows over a few points, no step shows at its end.
+      half = wide
+        ? thin + (wide.half - thin) * clamp(Math.min(k - wide.first, wide.last + 1 - k, 6) / 6, 0, 1)
+        : thin,
+      kind = wide ? 'beton' : own,
       [x0, x1, y0, y1] = [
         Math.min(a[0], b[0]),
         Math.max(a[0], b[0]),
@@ -108,7 +162,7 @@ roads.forEach(({ line }, road) => {
       for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) {
         const at = key(i, j)
         if (!pieces.has(at)) pieces.set(at, [])
-        pieces.get(at)!.push({ road, k, a, b })
+        pieces.get(at)!.push({ road, k, a, b, half, kind })
       }
   }
 })
@@ -151,16 +205,12 @@ export function outsideBox(at: Point, a: number, half: Point, x: number, y: numb
 // count.
 export function paved(kind: Kind, x: number, y: number, near = piecesNear(x, y, CELL)) {
   let best = CELL as number
-  for (const p of near) {
-    const { kind: own, half } = roads[p.road]
-    if (own === kind) best = Math.min(best, onPiece(p, x, y)[0] - half)
-  }
+  for (const p of near) if (p.kind === kind) best = Math.min(best, onPiece(p, x, y)[0] - p.half)
   return kind === 'beton' ? Math.min(best, onYard(x, y)) : best
 }
 export function onRoad(x: number, y: number, reach = CELL) {
   let best = Math.min(CELL, onYard(x, y))
-  for (const p of piecesNear(x, y, reach))
-    best = Math.min(best, onPiece(p, x, y)[0] - roads[p.road].half)
+  for (const p of piecesNear(x, y, reach)) best = Math.min(best, onPiece(p, x, y)[0] - p.half)
   return best
 }
 
@@ -177,10 +227,15 @@ export type House = {
   tint: [number, number, number]
   door: 0 | 1 | 2 | 3
   toRoad: number
+  // Its number among the roofs. `look`, `z` and `more` belong to the houses of the photos.
+  n: number
+  look?: string
+  z?: number
+  more?: [number, number, number, number][]
 }
 const MOSQUE: Point = [-107271, -57376]
 const north = (a: number) => Math.abs(((((a - 80) % 360) + 540) % 360) - 180)
-const build = ({ at, size, a, roof, use, tint }: Roof): House => {
+const build = ({ at, size, a, roof, use, tint }: Roof, number: number): House => {
   const mosque = Math.hypot(at[0] - MOSQUE[0], at[1] - MOSQUE[1]) < 300,
     // Which of the four sides falls away most?
     down = [0, 1, 2, 3].map((n) => {
@@ -212,6 +267,7 @@ const build = ({ at, size, a, roof, use, tint }: Roof): House => {
     tint,
     door: (toRoad < 3000 ? ways4.indexOf(toRoad) : 2) as House['door'],
     toRoad,
+    n: number,
   }
 }
 // Roofs and roads were drawn by hand from the same picture. Where a wall still touches a road, the
@@ -226,7 +282,7 @@ const aside = (house: House): House => {
         const [x, y] = turned(at, house.a, (house.half[0] * u) / 4, (house.half[1] * v) / 4)
         for (const p of piecesNear(x, y, 400)) {
           const [far, t] = onPiece(p, x, y),
-            gap = far - roads[p.road].half
+            gap = far - p.half
           if (gap >= worst) continue
           worst = gap
           const [px, py] = [p.a[0] + (p.b[0] - p.a[0]) * t, p.a[1] + (p.b[1] - p.a[1]) * t]
@@ -238,7 +294,12 @@ const aside = (house: House): House => {
   }
   return { ...house, at }
 }
-export const houses: House[] = roofs.map((roof) => aside(build(roof)))
+export const houses: House[] = roofs.flatMap((roof, n) => {
+  if (ince.GONE.includes(n)) return []
+  const own = HOMES[n],
+    house = build(roof, n)
+  return [own?.at ? { ...house, ...own } : { ...aside(house), ...own }]
+})
 export const mosque = houses.find((h) => h.type === 'cami')!
 // It stands at the corner of the yard. Its foot is 2.4 m wide.
 export const minaret: { at: Point; a: number } = {
@@ -246,10 +307,25 @@ export const minaret: { at: Point; a: number } = {
   a: mosque.a,
 }
 // How far outside the walls of a house a place lies.
-const fromHouse = ({ at, a, half }: House, x: number, y: number) => outsideBox(at, a, half, x, y)
+const fromHouse = ({ at, a, half, more }: House, x: number, y: number) => {
+  let d = outsideBox(at, a, half, x, y)
+  if (more)
+    for (const [u0, u1, v0, v1] of more)
+      d = Math.min(
+        d,
+        outsideBox(
+          turned(at, a, (u0 + u1) / 2, (v0 + v1) / 2),
+          a,
+          [(u1 - u0) / 2, (v1 - v0) / 2],
+          x,
+          y,
+        ),
+      )
+  return d
+}
 const homes = new Map<number, House[]>()
 for (const h of houses) {
-  const r = Math.hypot(...h.half) + 1500
+  const r = Math.max(Math.hypot(...h.half), ...(h.more ?? []).flat().map(Math.abs)) + 1500
   for (let i = Math.floor((h.at[0] - r) / CELL); i <= Math.floor((h.at[0] + r) / CELL); i++)
     for (let j = Math.floor((h.at[1] - r) / CELL); j <= Math.floor((h.at[1] + r) / CELL); j++) {
       const at = key(i, j)
@@ -277,6 +353,7 @@ export const poles: Pole[] = roads.flatMap(({ kind, half, line }, n) => {
     for (; left <= long; left += 4200) {
       const at: Point = [ax + wx * left + wy * (half + 95), ay + wy * left - wx * (half + 95)]
       if (
+        !ours(...at) &&
         houses.some((h) => Math.hypot(h.at[0] - at[0], h.at[1] - at[1]) < 6500) &&
         fromHouses(...at) > 130 &&
         onRoad(...at) > 60
@@ -293,7 +370,19 @@ const HOME = { x: [-2100, 2500], y: [-2500, 3000] } as const
 // How far outside the level lawn around our garden.
 export const fromHome = (x: number, y: number) =>
   Math.hypot(Math.max(HOME.x[0] - x, 0, x - HOME.x[1]), Math.max(HOME.y[0] - y, 0, y - HOME.y[1]))
-export type Thing = { name: string; at: Point; a: number; half: Point; text?: string[] }
+export type Thing = {
+  name: string
+  at: Point
+  a: number
+  half: Point
+  text?: string[]
+  // Of a wall: its height above the land or the level of its upper edge, and what it is made of.
+  high?: number
+  top?: number | [number, number]
+  look?: string
+  ivy?: number
+  paint?: number
+}
 // These stand once in the model, src/koy-esya.ts sets them down. All others are built in their place.
 export const loose = (name: string) => /^(otomobil|kamyonet|traktör|odun|kovanlar)/.test(name)
 const beside = (at: Point, off: number): { at: Point; a: number } => {
@@ -331,14 +420,15 @@ const clear = (thing: Thing) => {
   )
 }
 // Cars on the verge before some of the houses, a tractor, firewood behind others.
-const placed: Thing[] = []
+const placed: Thing[] = [...PIECES]
 const set = (thing: Thing) => {
   if (!clear(thing)) return false
   placed.push(thing)
   return true
 }
-houses.forEach((h, k) => {
-  if (h.type !== 'ev') return
+houses.forEach((h) => {
+  const k = h.n
+  if (h.type !== 'ev' || h.look) return
   const [p, q, s] = chance(k, 3, 41)
   // The first free place along the road takes the car.
   if (h.toRoad < 700 && p < 0.42)
@@ -369,7 +459,7 @@ houses.forEach((h, k) => {
 export const things: Thing[] = [
   sign(-109348, -54909, 'AKTAŞ KÖYÜ', 'SOĞUKSU MEVKİİ'),
   sign(-124516, -8854, 'AKTAŞ KÖYÜ', 'ÇİÇEKÖREN MEVKİİ'),
-  sign(-26016, -30332, 'AKTAŞ KÖYÜ', 'İNCE MEVKİİ'),
+  sign(-30200, -27050, 'AKTAŞ KÖYÜ', 'İNCE MEVKİİ'),
   ...[
     { name: 'çeşme', u: -560, v: 560, a: 180, half: [150, 95] },
     { name: 'bank', u: -230, v: 660, a: 180, half: [95, 32] },
@@ -416,7 +506,20 @@ const tree = (kind: TreeKind, x: number, y: number, h: number, turn: number, ton
   // A hazel is a bush of many rods.
   r: { ladin: h * 0.19, çınar: 26 + h * 0.045, fındık: 78 }[kind as string] ?? 26 + h * 0.026,
 })
+// Along the roads of the photos only what they show.
+const clearings = [...ince.BARE, ...yamac.BARE].map(([reach, line]) => ({
+  reach,
+  line,
+  x: [Math.min(...line.map((p) => p[0])) - reach, Math.max(...line.map((p) => p[0])) + reach],
+  y: [Math.min(...line.map((p) => p[1])) - reach, Math.max(...line.map((p) => p[1])) + reach],
+}))
+const bare = (x: number, y: number) =>
+  clearings.some(
+    ({ reach, line, x: [x0, x1], y: [y0, y1] }) =>
+      x > x0 && x < x1 && y > y0 && y < y1 && nearestOn(line, x, y)[0] < reach,
+  )
 const room = (x: number, y: number, r: number) =>
+  !bare(x, y) &&
   fromHome(x, y) > 350 + r &&
   onRoad(x, y, r + 200) > r &&
   fromHouses(x, y) > 180 + r &&
@@ -465,7 +568,8 @@ const singles: Tree[] = lone.flatMap(([x, y, crown], k) => {
   return [tree(kind, x, y, clamp((2 * crown) / wide, 260, 1500) * (0.9 + 0.2 * size), turn, tone)]
 })
 // Fruit trees and hazels around the houses.
-const orchard: Tree[] = houses.flatMap((h, k) => {
+const orchard: Tree[] = houses.flatMap((h) => {
+  const k = h.n
   if (h.type !== 'ev') return []
   return [0, 1, 2, 3, 4].flatMap((n) => {
     const [p, q, size, tone] = chance(k, n, 5),
@@ -480,12 +584,52 @@ const orchard: Tree[] = houses.flatMap((h, k) => {
     return [tree(tone < 0.3 ? 'fındık' : 'meyve', x, y, 380 + 190 * size, q, tone)]
   })
 })
-export const planted = [...singles, ...orchard]
+const known: Tree[] = TREES.map(([kind, x, y, h], k) => {
+  const [turn, tone] = chance(k, 2, 23)
+  return tree(kind, x, y, h, turn, tone)
+})
+export const planted = [...singles, ...orchard, ...known]
+// Whether a place lies inside one of the fields of the photos.
+const within = (fields: Point[][]) => {
+  const frames = fields.map((line) => ({
+    line,
+    x: [Math.min(...line.map((p) => p[0])), Math.max(...line.map((p) => p[0]))],
+    y: [Math.min(...line.map((p) => p[1])), Math.max(...line.map((p) => p[1]))],
+  }))
+  return (x: number, y: number) =>
+    frames.some(({ line, x: [x0, x1], y: [y0, y1] }) => {
+      if (x < x0 || x > x1 || y < y0 || y > y1) return false
+      let odd = false
+      for (let k = 0; k < line.length; k++) {
+        const [ax, ay] = line[k],
+          [bx, by] = line[(k + 1) % line.length]
+        if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) odd = !odd
+      }
+      return odd
+    })
+}
+export const garden = within([...ince.GARDENS, ...yamac.GARDENS]),
+  wild = within([...ince.WILD, ...yamac.WILD])
+// The wood on the ground: ferns, leaves and moss. None where the photos show tea or a yard.
+export const wood = (x: number, y: number) =>
+  garden(x, y) || PADS.some((p) => outsideBox(p.at, p.a, p.half, x, y) < 200)
+    ? 0
+    : wild(x, y)
+      ? 1
+      : share(1, x, y)
 
 // Tea grows on the open green, but not right beside houses, roads and our lawn. Below 0 none grows.
 export function tea(x: number, y: number) {
+  // Through İnce the road runs between hedges of it.
+  if (garden(x, y))
+    return Math.min(
+      1,
+      (fromHouses(x, y) - 110) / 100,
+      (onRoad(x, y, 400) - 48) / 60,
+      (fromThings(x, y) - 75) / 60,
+    )
   const open = share(0, x, y)
-  if (open < 0.2) return -1
+  if (open < 0.2 || wild(x, y)) return -1
   const meadow = Math.sin(x / 5200 + 1.3 * Math.sin(y / 7100)) * Math.sin(y / 6100 + 1)
   return Math.min(
     (open - 0.62) * 3,

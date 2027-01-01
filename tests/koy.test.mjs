@@ -9,6 +9,7 @@ import {
   fromHome,
   fromHouses,
   fromThings,
+  garden,
   houses,
   into,
   loose,
@@ -25,6 +26,7 @@ import {
   things,
   turned,
 } from '../src/koy.ts'
+import { OPEN } from '../src/yamac.ts'
 import { ShaderLib, Mesh, MeshBasicMaterial, Object3D, Texture, Vector3 } from 'three'
 import { looks, stand } from '../src/koy-esya.ts'
 import { gleam } from '../src/koy-isik.ts'
@@ -101,16 +103,22 @@ test('Arka bahçeden dağ manzarası açıktır', () => {
     assert(up < 0.035, kind + ' manzarada ' + [...at, (up * 57.3).toFixed(1) + '°'])
   }
 })
+// The concrete before the houses of the photos.
+const yard = (road) => OPEN.some(({ line }) => line === roads[road].line)
 test('Evler, ağaçlar, direkler ve eşyalar yolların dışındadır', () => {
   const near = (x, y) => piecesNear(x, y, 700),
     // The paved yard reaches up to the walls around it, the roads do not.
-    clear = (x, y) =>
-      near(x, y).reduce((d, p) => Math.min(d, onPiece(p, x, y)[0] - roads[p.road].half), 700)
+    clear = (x, y, skip = () => false) =>
+      near(x, y).reduce((d, p) => (skip(p.road) ? d : Math.min(d, onPiece(p, x, y)[0] - p.half)), 700)
+  assert(
+    OPEN.every(({ line }) => roads.some((road) => road.line === line)),
+    'avlu yollarda yok',
+  )
   for (const { at, a, half, type } of houses)
     for (let u = -4; u <= 4; u++)
       for (let v = -4; v <= 4; v++) {
         const [x, y] = turned(at, a, (half[0] * u) / 4, (half[1] * v) / 4)
-        assert(clear(x, y) > 5, type + ' yolda ' + [at, x, y, clear(x, y)])
+        assert(clear(x, y, yard) > 5, type + ' yolda ' + [at, x, y, clear(x, y, yard)])
       }
   for (const { at, r, kind } of [...forest, ...planted])
     assert(onRoad(...at) > Math.min(r, 230), kind + ' yolda ' + [at, onRoad(...at), r])
@@ -183,7 +191,7 @@ test('Bahçe kapısından çıkıp yollardan köyün her durağına yürünür',
 })
 test('Yolların ortasında yürüyen hiçbir yerde takılmaz', () => {
   let steep = 0
-  for (const { line, kind } of roads) {
+  for (const [road, { line, kind }] of roads.entries()) {
     if (kind === 'taş') continue
     let last
     for (let k = 1; k < line.length; k++) {
@@ -193,6 +201,8 @@ test('Yolların ortasında yürüyen hiçbir yerde takılmaz', () => {
         const [x, y] = [a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]
         if (beyond(x, y) > 0) continue
         const h = meadow(x, y)
+        // Cars are parked and sand is heaped up in the yards.
+        if (h === NONE && yard(road) && fromThings(x, y) < 30) continue
         assert(h !== NONE, kind + ' yolda engel ' + [x, y].map(Math.round))
         if (last && kind === 'beton' && Math.hypot(x - last[0], y - last[1]) > 20)
           steep = Math.max(steep, Math.abs(h - last[2]) / Math.hypot(x - last[0], y - last[1]))
@@ -296,8 +306,11 @@ test('Evler ve eşyalar modelde göründüğü yerde durdurur', () => {
   }
   for (const { name, parts } of nodes) {
     if (!/^Aktaş \| (Evler \d+$|Eşyalar|Direkler)/.test(name)) continue
-    for (const { p } of parts.values())
+    for (const [material, { p }] of parts) {
+      // Leaves and twigs that hang over the path give way.
+      if (/Yaprak|Kabuk/.test(material)) continue
       for (let k = 0; k < p.length; k += 3) look(name, p[k], p[k + 1], p[k + 2])
+    }
   }
   for (const thing of things)
     if (loose(thing.name)) for (const p of placed(thing)) look(thing.name, ...p)
@@ -373,6 +386,13 @@ test('Çeşme, banklar, arabalar ve odunlar ne duvara ne birbirine girer', () =>
       assert(fromHouses(...place) > 0, name + ' duvarda ' + place.map(Math.round))
       for (const other of others) {
         const [u, v] = into(other.at, other.a, ...place)
+        // The pieces of one long wall or rail meet at their ends, the tea house has two wings.
+        if (
+          [name, other.name].every((n) => /duvar|bariyer/.test(n)) &&
+          Math.abs(u) > other.half[0] - 60
+        )
+          continue
+        if ([name, other.name].every((n) => /^alım (köşesi|kanadı)/.test(n))) continue
         assert(
           Math.abs(u) > other.half[0] || Math.abs(v) > other.half[1],
           [name, 'ile', other.name, 'iç içe', place.map(Math.round)].join(' '),
@@ -451,29 +471,36 @@ function crosses(p, q, [a, b, c]) {
 test('Köyün ışığı bütün malzemelere bağlanır', () => {
   // src/koy-isik.ts writes into the shaders of three.js. A new version could move the marks it needs.
   const root = new Object3D(),
-    names = ['Köy sıvası', 'Köy kiremidi', 'Köy camı', 'Köy boyası', 'Köy parçası', 'Kir'],
+    names = ['Köy sıvası', 'Köy kiremidi', 'Köy camı', 'Köy boyası', 'Köy parçası', 'Beton yol'],
+    pictures = ['Kir', 'Orman tabanı'],
     map = new Texture()
-  for (const name of names)
+  for (const name of [...names, ...pictures])
     root.add(new Mesh(undefined, Object.assign(new MeshBasicMaterial({ map }), { name })))
   gleam(root, map, 4)
   const keys = new Set()
   for (const { material } of root.children) {
-    if (material.name === 'Kir') continue
+    if (pictures.includes(material.name)) continue
     const shader = { ...ShaderLib.basic, uniforms: {} }
     material.onBeforeCompile(shader)
-    const glass = !/sıva|kiremi/.test(material.name)
+    const road = material.name === 'Beton yol',
+      glass = !/sıva|kiremi/.test(material.name)
     assert(shader.uniforms[glass ? 'uSky' : 'uDirt'].value === map, material.name)
-    assert(shader.fragmentShader.includes(glass ? 'reflect(look,n)' : 'uDirt,vMapUv'), material.name)
+    assert(
+      shader.fragmentShader.includes(
+        road ? 'texture2D(uLitter' : glass ? 'reflect(look,n)' : 'uDirt,vMapUv',
+      ),
+      material.name,
+    )
     assert(!shader.fragmentShader.includes('#include <color_fragment>'), material.name)
     if (glass) assert(shader.vertexShader.includes('vRay=(modelMatrix'), material.name)
     keys.add(material.customProgramCacheKey())
   }
-  assert.equal(keys.size, names.length - 1)
+  assert.equal(keys.size, names.length)
 })
 test('Köyün yapıları, durakları ve yer adları yerindedir', () => {
   const kinds = {}
   for (const { type } of houses) kinds[type] = (kinds[type] ?? 0) + 1
-  assert.deepEqual(kinds, { ev: 158, ek: 30, cami: 1, indra: 4 })
+  assert.deepEqual(kinds, { ev: 157, ek: 30, cami: 1, indra: 4 })
   assert.deepEqual(
     things.filter(({ name }) => name === 'tabela').map(({ text }) => text[1]),
     ['SOĞUKSU MEVKİİ', 'ÇİÇEKÖREN MEVKİİ', 'İNCE MEVKİİ'],
@@ -517,8 +544,10 @@ test('Bitkiler ekrandaki yerlerine sığar', () => {
     for (let y = AREA.y[0]; y < AREA.y[1]; y += 900) {
       if (tea(x, y) <= 0) continue
       bushes++
-      assert(onRoad(x, y) > 100 && fromHouses(x, y) > 400 && fromHome(x, y) > 500, 'çay ' + [x, y])
-      assert(fromThings(x, y) > 80, 'eşyanın içinde çay ' + [x, y])
+      // Along the road through İnce it stands as a hedge right beside the concrete.
+      const [road, house, thing] = garden(x, y) ? [48, 110, 75] : [100, 400, 80]
+      assert(onRoad(x, y) > road && fromHouses(x, y) > house && fromHome(x, y) > 500, 'çay ' + [x, y])
+      assert(fromThings(x, y) > thing, 'eşyanın içinde çay ' + [x, y])
     }
   assert(bushes > 8000, 'çaylık ' + bushes)
   assert(blocks.length > 1000)

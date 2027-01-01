@@ -130,7 +130,7 @@ const between = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t),
 
 // A leafy tree. `stems` are its trunks: paths with the thickness at the foot. The crown reaches from
 // `low` to `high`, `wide` is its half width and `profile` its outline from bottom to top.
-function leafy({
+export function leafy({
   seed,
   cells,
   stems,

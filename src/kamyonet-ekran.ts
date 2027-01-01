@@ -1,0 +1,147 @@
+// The dials of the two pickups, drawn over the pictures that came with their models: the needles, the
+// letter of the gear and the lamp of the parking brake. Places are points of those pictures.
+import type { Car } from './araba.ts'
+
+type Dial = { x: number; y: number; from: number; turn: number; reach: number; back: number }
+const RAD = Math.PI / 180,
+  font = (size: number) => `700 ${size}px Arial, 'Helvetica Neue', sans-serif`
+function panel(
+  picture: CanvasImageSource,
+  [wide, high]: readonly [number, number],
+  scale: number,
+  clean: (b: CanvasRenderingContext2D) => void,
+  paint: (g: CanvasRenderingContext2D, car: Car) => void,
+) {
+  const [canvas, base] = [document.createElement('canvas'), document.createElement('canvas')]
+  for (const c of [canvas, base]) {
+    c.width = wide * scale
+    c.height = high * scale
+  }
+  const [g, b] = [canvas, base].map((c) => {
+    const pen = c.getContext('2d')!
+    pen.scale(scale, scale)
+    pen.textAlign = 'center'
+    pen.textBaseline = 'middle'
+    return pen
+  })
+  b.drawImage(picture, 0, 0, wide, high)
+  clean(b)
+  return {
+    canvas,
+    draw(car: Car) {
+      g.drawImage(base, 0, 0, wide, high)
+      paint(g, car)
+    },
+  }
+}
+// Takes the painted needle away: the face beside it covers it.
+function wipe(
+  b: CanvasRenderingContext2D,
+  picture: CanvasImageSource,
+  [wide, high]: readonly [number, number],
+  [x, y]: readonly [number, number],
+  [u, v]: readonly [number, number],
+  thick: number,
+) {
+  const long = Math.hypot(u - x, v - y),
+    [ax, ay] = [-(v - y) / long, (u - x) / long]
+  b.save()
+  b.beginPath()
+  for (const [px, py, side] of [
+    [x, y, 1],
+    [u, v, 1],
+    [u, v, -1],
+    [x, y, -1],
+  ])
+    b.lineTo(px + ax * thick * side, py + ay * thick * side)
+  b.clip()
+  b.drawImage(picture, ax * thick * 2.2, ay * thick * 2.2, wide, high)
+  b.restore()
+}
+function needle(
+  g: CanvasRenderingContext2D,
+  { x, y, from, turn, reach, back }: Dial,
+  value: number,
+  thick: number,
+  tint: string,
+) {
+  const a = (from + turn * value) * RAD
+  g.beginPath()
+  g.moveTo(x - Math.cos(a) * back, y - Math.sin(a) * back)
+  g.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach)
+  g.lineWidth = thick
+  g.strokeStyle = tint
+  g.stroke()
+}
+function hub(g: CanvasRenderingContext2D, { x, y }: Dial, r: number, face: string, rim: string) {
+  g.beginPath()
+  g.arc(x, y, r, 0, 7)
+  g.fillStyle = face
+  g.fill()
+  g.lineWidth = r / 5
+  g.strokeStyle = rim
+  g.stroke()
+}
+
+// 0 to 160 km/h over the top.
+const ROUND: Dial = { x: 535, y: 385, from: 160.2, turn: 219.6, reach: 314, back: 74 },
+  // Revs on the left, speed on the right.
+  REVS: Dial = { x: 416, y: 408, from: 131.5, turn: 277, reach: 303, back: 0 },
+  SPEED: Dial = { ...REVS, x: 1632 }
+export const dials = {
+  isuzu: (picture: CanvasImageSource) =>
+    panel(
+      picture,
+      [2048, 768],
+      0.75,
+      (b) => {
+        wipe(b, picture, [2048, 768], [610, 357], [234, 494], 11)
+        b.fillStyle = '#eeebdd'
+        b.font = font(40)
+        b.fillText('0', 280, 479)
+        b.beginPath()
+        b.moveTo(219, 499)
+        b.lineTo(246, 489.5)
+        b.lineWidth = 7
+        b.strokeStyle = '#eeebdd'
+        b.stroke()
+      },
+      (g, car) => {
+        if (!car.parked) {
+          g.fillStyle = '#56232a'
+          g.beginPath()
+          g.roundRect(1511, 523, 176, 93, 8)
+          g.fill()
+          g.fillStyle = '#b48f88'
+          g.font = font(36)
+          g.fillText('BRAKE', 1598, 574)
+        }
+        needle(g, ROUND, Math.min(1, (car.speed * 3.6) / 160), 11, '#ffab2b')
+        hub(g, ROUND, 22, '#121315', '#44403d')
+      },
+    ),
+  l200: (picture: CanvasImageSource) =>
+    panel(
+      picture,
+      [2048, 2048],
+      0.6,
+      (b) => {
+        for (const x of [REVS.x, SPEED.x])
+          wipe(b, picture, [2048, 2048], [x - 34, 432], [x - 256, 588], 8)
+        b.fillStyle = '#0d1422'
+        b.fillRect(970, 470, 110, 105)
+      },
+      (g, car) => {
+        if (!car.parked) {
+          g.fillStyle = '#0f1215'
+          g.fillRect(1682, 534, 74, 52)
+        }
+        g.fillStyle = '#f2f6ff'
+        g.font = font(104)
+        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, 1024, 527)
+        needle(g, REVS, car.parked ? 0 : Math.min(1, car.rpm / 6000), 10, '#f6fbfd')
+        needle(g, SPEED, Math.min(1, (car.speed * 3.6) / 200), 10, '#f6fbfd')
+        for (const dial of [REVS, SPEED]) hub(g, dial, 39, '#0d1014', '#565f69')
+      },
+    ),
+}

@@ -5,6 +5,8 @@
 import { AREA, border, clamp, slope } from './aktas.ts'
 import {
   GROVE,
+  MASTS,
+  PADS,
   YARD,
   fromHouses,
   houses,
@@ -18,11 +20,13 @@ import {
   poles,
   roads,
   stands,
+  stretch,
   things,
   turned,
   type Piece,
   type Point,
 } from './koy.ts'
+import { BANKS, OPEN, RISES } from './yamac.ts'
 const NONE = -1e6,
   FLAT = -49
 // The middle line of the garden walls, and the level ground around them on top of the hill.
@@ -53,18 +57,86 @@ const inVillage = (x: number, y: number) => {
   return nearestOn(border, x, y)[0] * (odd ? 1 : -1)
 }
 
+// Photos tell how some roads climb. By how much the slope has to be higher there than the map says, as
+// [x, y, more]. Around the road the land rises or sinks with it, 60 m away all is as before.
+const lifts: [number, number, number][] = [],
+  LIFT = 6000,
+  climbs = RISES.map((line) => ({
+    line,
+    ...stretch([line[0][0], line[0][1]], [line.at(-1)![0], line.at(-1)![1]]),
+  }))
+const frame = { x: [Infinity, -Infinity], y: [Infinity, -Infinity] }
+function lift(x: number, y: number) {
+  if (x < frame.x[0] || x > frame.x[1] || y < frame.y[0] || y > frame.y[1]) return 0
+  let near = Infinity,
+    sum = 0,
+    all = 0
+  for (const [px, py, more] of lifts) {
+    const d = (px - x) ** 2 + (py - y) ** 2,
+      w = 1 / (d + 250000) ** 2
+    near = Math.min(near, d)
+    sum += more * w
+    all += w
+  }
+  return (sum / all) * (1 - ease(Math.sqrt(near) / LIFT))
+}
+// Takes over the heights of the photos for the stretch of a road, evened out over 24 m.
+function climb(line: Point[], run: number[], out: Float64Array, n: number) {
+  for (const { line: marks, road, first, last } of climbs) {
+    if (road !== n) continue
+    const plan = marks.map(([x, y]) => [x, y] as Point),
+      // The marks by their way along the road.
+      way = marks.map(([x, y, z]) => {
+        const t = nearestOn(line, x, y)[3],
+          k = Math.min(line.length - 2, Math.floor(t))
+        return [run[k] + (run[k + 1] - run[k]) * (t - k), z]
+      }),
+      level = (s: number) => {
+        const k = Math.max(
+            1,
+            way.findIndex(([at], n) => n > 0 && (at >= s || n === way.length - 1)),
+          ),
+          [[a, from], [b, to]] = [way[k - 1], way[k]]
+        return from + (to - from) * clamp((s - a) / (b - a || 1), 0, 1)
+      }
+    let past = -Infinity
+    for (let k = Math.ceil(first); k <= Math.floor(last); k++) {
+      let [sum, all] = [0, 0]
+      for (let q = -5; q <= 5; q++) {
+        // Less far toward the ends, so both keep their height.
+        const reach = Math.min(1200, run[k] - way[0][0], way.at(-1)![0] - run[k]),
+          w = 6 - Math.abs(q)
+        sum += level(run[k] + (Math.max(0, reach) * q) / 5) * w
+        all += w
+      }
+      const want = sum / all
+      if (run[k] - past > 350) {
+        past = run[k]
+        lifts.push([line[k][0], line[k][1], want - out[k]])
+      }
+      out[k] = want
+    }
+    for (const axis of ['x', 'y'] as const) {
+      const all = plan.map((p) => p[axis === 'x' ? 0 : 1])
+      frame[axis][0] = Math.min(frame[axis][0], ...all.map((v) => v - LIFT))
+      frame[axis][1] = Math.max(frame[axis][1], ...all.map((v) => v + LIFT))
+    }
+  }
+}
+
 // The height of each road along its line, in the points of the line: the slope below it, evened out
 // over 50 m and never too steep. Where a road meets an earlier one it takes the height of that.
-const levels: Float64Array[] = []
+const levels: Float64Array[] = [],
+  YARDS = OPEN.length
 {
-  const onEarlier = (n: number, [x, y]: Point) => {
+  const onEarlier = (n: number, [x, y]: Point, far = 200) => {
     let best = [Infinity, 0]
-    for (const p of piecesNear(x, y, 400)) {
+    for (const p of piecesNear(x, y, 400 + far)) {
       if (p.road >= n) continue
       const [d, t] = onPiece(p, x, y)
       if (d < best[0]) best = [d, levels[p.road][p.k - 1] * (1 - t) + levels[p.road][p.k] * t]
     }
-    return best[0] < roads[n].half + 200 ? best[1] : undefined
+    return best[0] < roads[n].half + far ? best[1] : undefined
   }
   roads.forEach(({ line, kind, half }, n) => {
     const run = [0]
@@ -124,6 +196,13 @@ const levels: Float64Array[] = []
         for (let k = 0; k < line.length; k++) out[k] += off * (1 - ease(from(k) / reach))
       }
     }
+    // The yards along the photos lie level with the road they open onto and with the place they lead to.
+    if (kind === 'beton' && n >= roads.length - YARDS)
+      line.forEach((at, k) => {
+        const pad = PADS.find((p) => outsideBox(p.at, p.a, p.half, ...at) < 100)
+        out[k] = onEarlier(n, at, 320) ?? pad?.level ?? out[k]
+      })
+    climb(line, run, out, n)
     levels.push(out)
   })
 }
@@ -131,11 +210,30 @@ const levels: Float64Array[] = []
 function lawned(x: number, y: number) {
   const d = away(LAWN, x, y)
   if (d === 0) return FLAT
-  const off = slope(x, y) - FLAT,
+  const off = slope(x, y) + lift(x, y) - FLAT,
     most = 0.62 * d
   return d > 9000 ? FLAT + off : FLAT + most * Math.tanh(off / most)
 }
 const yardLevel = lawned(...YARD.at)
+// Beside some roads the slope was dug away: how high the steep bank on their upper side is, for each
+// point of the line. It counts as positive on the right of the line and negative on its left.
+const banks = new Map<number, Float64Array>()
+for (const { from, to, high } of BANKS) {
+  const { road, first, last } = stretch(from, to),
+    { line } = roads[road],
+    side = nearestOn(line, ...from)[3] < nearestOn(line, ...to)[3] ? 1 : -1
+  if (!banks.has(road)) banks.set(road, new Float64Array(line.length))
+  const all = banks.get(road)!
+  // It begins and ends over 8 m.
+  for (let k = Math.ceil(first); k <= last; k++) {
+    const t = ease((Math.min(k - first, last - k) + 0.5) / 4) * high
+    if (t > Math.abs(all[k])) all[k] = t * side
+  }
+}
+// The bank rises beside the road, far enough away that no square of the net on its edge is lifted.
+// Above it lies a terrace, 12 m behind it all is as before.
+const bank = (e: number, high: number) =>
+  high * ease((e - 95) / (40 + high * 0.5)) * (1 - ease((e - 950) / 650))
 // Roads are cut into the slope and stand on banks above it, with a level verge 2 m wide on both
 // sides: the squares of the net that cross the edge of a road lie level then. The net below follows this within half a
 // metre, good enough for whatever is seen from far away.
@@ -155,33 +253,59 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
     sum += level * w
     all += w
   }
+  // What a wall holds up rises steeply, but only from the edge of the road on.
+  let [most, least] = [Infinity, -Infinity]
   // Only the nearest place of each road counts, else its own bends pull at it.
-  const best = new Map<number, [number, number]>()
+  const best = new Map<number, [number, number]>(),
+    dug = new Map<number, number>()
   for (const p of near) {
     const [d, t] = onPiece(p, x, y),
-      e = d - roads[p.road].half
+      e = d - p.half
     if (e > 1650 || (best.get(p.road)?.[0] ?? Infinity) <= e) continue
-    best.set(p.road, [e, levels[p.road][p.k - 1] * (1 - t) + levels[p.road][p.k] * t])
+    const level = levels[p.road][p.k - 1] * (1 - t) + levels[p.road][p.k] * t,
+      steep = banks.get(p.road)
+    best.set(p.road, [e, level])
+    if (!steep) continue
+    const high = steep[p.k - 1] * (1 - t) + steep[p.k] * t,
+      right = (p.b[0] - p.a[0]) * (y - p.a[1]) - (p.b[1] - p.a[1]) * (x - p.a[0])
+    dug.set(p.road, high * right > 0 ? level + bank(e, Math.abs(high)) : -Infinity)
   }
-  for (const [e, level] of best.values()) cut(level, e)
+  for (const [e, level] of best.values()) {
+    cut(level, e)
+    most = Math.min(most, level + Math.max(0, e - 40) * 2.6)
+    least = Math.max(least, level - Math.max(0, e - 40) * 2.6)
+  }
   const yard = outsideBox(YARD.at, YARD.a, YARD.half, x, y)
   if (yard < 1650) cut(yardLevel, yard)
-  if (!all) return own
-  return low > high ? sum / all : clamp(own, low, high)
+  let h = !all ? own : low > high ? sum / all : clamp(own, low, high)
+  // A bank never spills over onto a second road.
+  for (const top of dug.values()) h = Math.max(h, Math.min(top, most))
+  // Places that people filled up or dug out. The roads beside them keep their height.
+  for (const pad of PADS) {
+    if (Math.abs(x - pad.at[0]) > 2400 || Math.abs(y - pad.at[1]) > 2400) continue
+    const d = Math.max(0, outsideBox(pad.at, pad.a, pad.half, x, y))
+    if (d >= 1700) continue
+    if (!pad.cut) h = Math.max(h, pad.level - d * pad.bank)
+    h = Math.min(h, pad.level + d * pad.bank)
+    if (pad.wall) h = Math.max(least, Math.min(most, h))
+  }
+  return h
 }
 
-// The ground is a net of squares, two triangles each: 1.7 m wide on a road and wider the farther
-// away, up to 27 m. Model and walk read the same ones. A square is known by its low corner and its
-// width, both in steps of 1.7 m.
-const MESH = 170
-const ROOT = 64
+// The ground is a net of squares, two triangles each: 1.7 m wide on a road, half of that along the
+// photos and below a steep bank, and wider the farther away, up to 27 m. Model and walk read the same ones. A square is known by
+// its low corner and its width, both in steps of 85 cm.
+export const MESH = 85
+const ROOT = 128
 export const NET = {
-  wide: Math.round((AREA.x[1] - AREA.x[0]) / MESH),
-  high: Math.round((AREA.y[1] - AREA.y[0]) / MESH),
+  wide: 2 * Math.round((AREA.x[1] - AREA.x[0]) / MESH / 2),
+  high: 2 * Math.round((AREA.y[1] - AREA.y[0]) / MESH / 2),
 } as const
 export const place = (i: number, j: number): Point => [AREA.x[0] + i * MESH, AREA.y[0] + j * MESH]
 export type Leaf = { i: number; j: number; n: number }
 type Cell = Leaf & { near: Piece[]; kids?: Cell[] | null }
+const [firstRise, lastRise] = [RISES[0][0], RISES[0].at(-1)!],
+  seen = stretch([firstRise[0], firstRise[1]], [lastRise[0], lastRise[1]])
 const wanted = (x: number, y: number, size: number, near: Piece[]) => {
   // How fine the ground must be here, for a square of this size around its middle.
   const r = size * 0.7072
@@ -190,11 +314,16 @@ const wanted = (x: number, y: number, size: number, near: Piece[]) => {
     fine = Math.min(fine, Math.max(base, Math.max(0, d - r) * 0.55))
   }
   for (const p of near) {
-    const { kind, half } = roads[p.road],
+    const { kind, half } = p,
       d = onPiece(p, x, y)[0] - half
     ask(d - 120, kind === 'toprak' && fromWalls(x, y) > 16000 ? 340 : 170)
+    // Along the photos the concrete itself shows wet spots and joints.
+    if (p.road === seen.road && p.k > seen.first && p.k <= seen.last) ask(d - 60, 85)
+    const steep = banks.get(p.road)
+    if (steep && (steep[p.k] || steep[p.k - 1])) ask(d - 480, 85)
   }
   ask(outsideBox(YARD.at, YARD.a, YARD.half, x, y) - 120, 170)
+  for (const { at, a, half, wall } of PADS) ask(outsideBox(at, a, half, x, y) - 250, wall ? 85 : 170)
   const lawn = away(LAWN, x, y)
   ask(lawn - 300, lawn === 0 && r < 340 ? 680 : 340)
   if (fromHouses(x, y) < 1500) ask(fromHouses(x, y), 680)
@@ -220,7 +349,7 @@ const split = (cell: Cell) => {
       i: a,
       j: b,
       n: h,
-      near: near.filter((p) => onPiece(p, px, py)[0] - roads[p.road].half < reach),
+      near: near.filter((p) => onPiece(p, px, py)[0] - p.half < reach),
     }
   }))
 }
@@ -237,7 +366,7 @@ const root = (i: number, j: number) => {
   }
   return cell
 }
-// The square at a place, given in steps of 1.7 m.
+// The square at a place, given in steps of 85 cm.
 export function leaf(p: number, q: number): Leaf {
   p = clamp(p, 0, NET.wide - 1e-6)
   q = clamp(q, 0, NET.high - 1e-6)
@@ -305,6 +434,9 @@ const dot = (at: Point, r: number): Block => ({ at, a: 0, size: [0, 0, 0, 0], r 
 export const blocks: Block[] = [
   ...planted.map(({ at, r }) => dot(at, r)),
   ...poles.map(({ at }) => dot(at, 16 + BODY)),
+  ...MASTS.map(({ at, kind }) =>
+    dot(at, { kafes: 46, verici: 160, ahşap: 16, beton: 16, pilon: 70 }[kind] + BODY),
+  ),
   ...houses.map(({ at, a, half: [u, v], type }): Block => {
     // The cabins of İndra stand on a wooden terrace. The mosque has a porch, and its eaves reach the
     // slope behind it, like those of the sheds.
@@ -312,6 +444,9 @@ export const blocks: Block[] = [
       [side, front] = cabin ? [160, 385] : type === 'cami' ? [100, 285] : [type === 'ek' ? 30 : 0, 0]
     return { at, a, size: [-u - side, u + side, -v - side, v + Math.max(side, front)], r: BODY + 12 }
   }),
+  ...houses.flatMap(({ at, a, more = [] }) =>
+    more.map((size): Block => ({ at, a, size, r: BODY + 12 })),
+  ),
   { ...minaret, size: [-120, 120, -120, 120], r: BODY },
   ...things.map(({ at, a, half: [u, v] }): Block => ({ at, a, size: [-u, u, -v, v], r: BODY })),
 ]

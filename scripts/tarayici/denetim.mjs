@@ -270,6 +270,46 @@ async function shutterWalk({ ok, note }) {
   return p
 }
 
+// The cars come after the house, one by one. The state of the one in use as the visitor and the keys
+// meet it.
+const carHere = () => !!window.ev?.ride.cars.every((car) => car.here),
+  carState = () => {
+    const { ride, walker } = window.ev,
+      { car } = ride,
+      text = (id) => {
+        const e = document.getElementById(id)
+        return e.checkVisibility() ? e.innerText.replace(/\s+/g, ' ').trim() : ''
+      }
+    return {
+      seat: ride.seat,
+      drives: ride.drives,
+      behind: ride.behind,
+      speed: car.ahead * 3.6,
+      x: car.x,
+      y: car.y,
+      doors: car.doors.map((d) => +d.swing.toFixed(2)),
+      lamps: car.lamps,
+      away: Math.hypot(walker.x - car.x, walker.y - car.y),
+      act: text('act'),
+      ride: text('ride'),
+      dash: text('dash'),
+      shown: document.getElementById('speed').textContent,
+    }
+  }
+
+// Remembers the picture of the big map under a name and tells how much of it has changed since.
+// Chrome draws a few dots anew when a canvas is read, so it is never quite nothing.
+const ink = (name) => {
+  const c = document.getElementById('atlas'),
+    { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height),
+    was = (window.kept ??= {})[name]
+  if (!was) return void (window.kept[name] = data)
+  let n = 0
+  for (let k = 0; k < data.length; k += 4)
+    if (Math.abs(data[k] - was[k]) + Math.abs(data[k + 1] - was[k + 1]) > 24) n++
+  return (n * 4) / data.length
+}
+
 // ok(condition, what was measured) and note(short fact for the summary line)
 const groups = {
   async konum({ ok, note }) {
@@ -594,7 +634,7 @@ const groups = {
         out = [],
         seen = []
       for (const e of box.querySelectorAll(
-        'button, input, h1, h2, h3, p, kbd, .touch-note, #where, #stick, .setting span',
+        'button, input, h1, h2, h3, p, kbd, .touch-note, #where, #stick, #map, .setting span',
       )) {
         if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
         const r = e.getBoundingClientRect(),
@@ -613,9 +653,9 @@ const groups = {
         if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden')
           out.push(name + ' kesik')
         if (font < 13.5 && e.textContent.trim()) out.push(name + ' yazısı ' + font)
-        if (!e.matches('button, input, #stick')) continue
+        if (!e.matches('button, input, #stick, #map, #hint, #dash p')) continue
         const area = e.type === 'checkbox' ? e.closest('label').getBoundingClientRect() : r
-        if (Math.min(area.width, area.height) < 44) out.push(name + ' küçük')
+        if (!e.matches('p') && Math.min(area.width, area.height) < 44) out.push(name + ' küçük')
         if (box === document)
           for (const [other, o] of seen)
             if (r.left < o.right && o.left < r.right && r.top < o.bottom && o.top < r.bottom)
@@ -663,12 +703,759 @@ const groups = {
         await p.until(() => document.getElementById('act').checkVisibility())
         await p.eval(() => document.getElementById('act').click())
         await see('kapı')
+        // The longest words on the button for E.
+        await p.eval(() => window.ev.walker.spawn(120, 502, 306, -75, -12))
+        await p.until(() => /makinesi/.test(document.getElementById('act').innerText))
+        await see('kapak')
+        // Beside the car both buttons show, behind its wheel the whole dashboard.
+        ok(await p.until(carHere, [], 15000), name + ' araba gelmedi')
+        await p.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
+        await p.until(() => document.getElementById('ride').checkVisibility())
+        await see('araba')
+        await p.eval(() => {
+          const { ride } = window.ev
+          ride.car.place(-496, 1400, Math.PI)
+          ride.seat = 0
+        })
+        await p.until(() => document.getElementById('dash').checkVisibility())
+        await see('direksiyon')
+        await p.eval(() => {
+          const { ride } = window.ev
+          ride.leave('once')
+          ride.fetch()
+          window.ev.walker.spawn(271, 1400, 0, 0, 0)
+        })
+        await p.until(() => document.getElementById('call').checkVisibility())
+        await p.eval(() => document.getElementById('call').click())
+        await p.until(() => document.getElementById('cars').open)
+        await see('arabalar')
         ok(!p.errors.length, name + ' ' + p.errors.join(' | '))
         await p.close()
       }
     }
     await Promise.all([work(), work(), work()])
-    note(Object.keys(sizes).length + ' ekran × 5 durum')
+    note(Object.keys(sizes).length + ' ekran × 9 durum')
+  },
+  // The map in the lower left corner, and the car that comes when it is called.
+  async 'harita-kose'({ ok }) {
+    const look = () => {
+        const map = document.getElementById('map'),
+          { left, right, top, bottom } = map.getBoundingClientRect(),
+          { data } = map.getContext('2d').getImageData(0, 0, map.width, map.height)
+        let sum = 0
+        for (let k = 0; k < data.length; k += 4)
+          sum = (Math.imul(sum, 31) + data[k] * 65536 + data[k + 1] * 256 + data[k + 2]) | 0
+        return { sum, left, right, top, bottom, dots: map.width, call: call.innerText.trim() }
+      },
+      away = () => {
+        const { walker, ride } = window.ev
+        return Math.hypot(ride.car.x - walker.x, ride.car.y - walker.y) / 100
+      },
+      visit = (p, name) =>
+        p.eval((name) => {
+          const { walker } = window.ev
+          walker.spawn(...name)
+        }, name)
+    const p = await browser.page({ size: [1366, 768] })
+    ok(!(await p.eval(visible, 'map')), 'menüde harita açık')
+    ok(await p.until(carHere, [], 15000), 'araba gelmedi')
+    await p.click('#start')
+    await wait(300)
+    const a = await p.eval(look)
+    ok(
+      a.left < 683 - a.right && a.right < 400 && a.bottom > 700 && a.bottom < 768,
+      'sol alt köşede değil ' + JSON.stringify(a),
+    )
+    ok(/^G\s*Araba çağır$/.test(a.call), 'düğme ' + a.call)
+    await wait(300)
+    ok((await p.eval(look)).sum === a.sum, 'dururken harita değişti')
+    await p.key('down', 'ArrowRight')
+    await wait(250)
+    await p.key('up', 'ArrowRight')
+    await wait(60)
+    const b = await p.eval(look)
+    ok(b.sum !== a.sum, 'dönünce harita dönmedi')
+    if (photo) await p.photo('harita-salon')
+    // From the living room it waits before the garage, in the village beside the visitor.
+    await p.press('KeyG')
+    await p.press('Digit1')
+    await wait(150)
+    const yard = await p.eval(() => [window.ev.ride.car.x, window.ev.ride.car.y])
+    ok(yard[0] === -482 && yard[1] > 1180 && yard[1] < 1490, 'garajın önüne gelmedi ' + yard)
+    ok(/^BMW garajın önünde · \d+ m$/.test(await p.eval(() => hint.textContent)), 'haber yok')
+    // The news is written at once, the map follows with the next frame.
+    let moved = false
+    for (let k = 0; k < 20 && !moved; k++) {
+      moved = (await p.eval(look)).sum !== b.sum
+      if (!moved) await wait(50)
+    }
+    ok(moved, 'araba haritada yerini değiştirmedi')
+    await visit(p, [-23050, -30312, -4775, 320, 0])
+    await wait(200)
+    await p.press('KeyG')
+    await p.press('Digit1')
+    await wait(250)
+    ok((await p.eval(away)) < 8, 'köyde yanına gelmedi ' + (await p.eval(away)))
+    ok((await p.eval(() => hint.textContent)) === 'BMW yanında.', 'köyde haber yok')
+    if (photo) await p.photo('harita-koy')
+    // The model stands where the car is.
+    const gap = await p.eval(() => {
+      const { ride, scene } = window.ev,
+        found = []
+      scene.traverse((o) => {
+        if (o.name !== 'Door_FL') return
+        const at = o.getWorldPosition(o.position.clone())
+        found.push([at.x * 100 + 470, at.z * 100 + 425])
+      })
+      return ride.cars.map((car) =>
+        Math.min(...found.map(([x, y]) => Math.hypot(x - car.x, y - car.y))),
+      )
+    })
+    ok(gap.length === 3 && gap.every((d) => d < 200), 'araba başka yerde çizildi ' + gap)
+    await p.eval(() => window.ev.ride.visit())
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.drives, [], 4000), 'çağrılan arabaya binilemedi')
+    ok(!(await p.eval(visible, 'call')), 'arabanın içinde çağırma düğmesi')
+    await p.key('down', 'KeyW')
+    await wait(900)
+    await p.key('up', 'KeyW')
+    if (photo) await p.photo('harita-surus')
+    await p.press('Escape')
+    await wait(100)
+    ok(!(await p.eval(visible, 'map')), 'duraklatınca harita açık')
+    await p.close()
+  },
+  // The same on a phone, by touch alone.
+  async 'harita-telefon'({ ok }) {
+    const away = () => {
+        const { walker, ride } = window.ev
+        return Math.hypot(ride.car.x - walker.x, ride.car.y - walker.y) / 100
+      },
+      q = await browser.page(phone)
+    ok(await q.until(carHere, [], 15000), 'telefon: araba gelmedi')
+    await q.tap('#start')
+    await q.eval(() => window.ev.walker.spawn(271, 1400, 0, 0, 5))
+    await wait(200)
+    await q.tap('#call')
+    await wait(200)
+    await q.tap('#fleet button')
+    await wait(200)
+    ok((await q.eval(away)) < 9, 'telefon: araba gelmedi ' + (await q.eval(away)))
+    // A thumb that starts on the map looks around.
+    const yaw = (await q.state()).yaw,
+      [x, y] = await q.eval(() => {
+        const r = document.getElementById('map').getBoundingClientRect()
+        return [r.x + r.width / 2, r.y + r.height / 2]
+      })
+    await q.touch(1, x, y)
+    await q.touch(1, x + 30, y)
+    await q.touch(1, x + 60, y)
+    await q.lift(1)
+    ok((await q.state()).yaw > yaw + 0.05, 'telefon: harita bakışı engelledi')
+    if (photo) await q.photo('harita-telefon')
+    // Its big map: one finger moves it, a tap on a pin goes there.
+    await q.tap('#spot')
+    await wait(250)
+    const spot = (x, y) =>
+      q.eval(
+        (x, y) => {
+          // The garden fills the height of the map: 47 m around (190, 0).
+          const r = document.getElementById('atlas').getBoundingClientRect(),
+            k = r.height / 4700
+          return [r.x + r.width / 2 + (x - 190) * k, r.y + r.height / 2 + y * k]
+        },
+        x,
+        y,
+      )
+    const pin = await spot(1112, -380)
+    await q.eval(ink, 'önce')
+    await q.touch(1, ...pin)
+    await q.touch(1, pin[0] - 20, pin[1] + 10)
+    await q.touch(1, pin[0] - 40, pin[1] + 20)
+    await q.lift(1)
+    await wait(80)
+    ok((await q.eval(ink, 'önce')) > 0.02, 'telefon: büyük harita kaymadı')
+    ok((await q.state()).dialog === 'locations', 'telefon: kaydırma ışınladı')
+    await q.tap('#centre')
+    await wait(80)
+    ok((await q.eval(ink, 'önce')) < 0.001, 'telefon: harita geri dönmedi')
+    await q.touch(1, ...pin)
+    await q.lift(1)
+    await wait(200)
+    const s = await q.state()
+    ok(
+      s.place === 'Kamelya' || s.place === 'Bahçe · Kamelya',
+      'telefon: noktaya gidilmedi ' + JSON.stringify(s),
+    )
+    return q
+  },
+  // M opens the big map with the places to go below it, and closes it again.
+  async 'harita-buyuk'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      at = () => p.eval(() => [window.ev.walker.x, window.ev.walker.y].map(Math.round))
+    ok(await p.until(carHere, [], 15000), 'araba gelmedi')
+    await p.click('#start')
+    await p.eval(() => window.ev.walker.spawn(271, 1400, 0, 0, 5))
+    await wait(150)
+    const before = await at()
+    await p.press('KeyM')
+    await wait(200)
+    let s = await p.state()
+    ok(
+      s.dialog === 'locations' && s.state === 'menu',
+      'M açmadı ' + JSON.stringify([s.dialog, s.state]),
+    )
+    const seen = await p.eval(() => {
+      const box = (id) => document.getElementById(id).getBoundingClientRect(),
+        [map, list, all] = [box('atlas'), box('groups'), box('locations')]
+      return {
+        map: map.top > all.top && map.bottom < all.bottom,
+        wide: map.width,
+        below: list.top - map.bottom,
+      }
+    })
+    ok(seen.map && seen.wide > 800 && seen.below > 0, 'harita üstte değil ' + JSON.stringify(seen))
+    if (photo) await p.photo('harita-buyuk')
+    // The blue sign of the visitor stands where the visitor is.
+    const blue = await p.eval(() => {
+      const c = document.getElementById('atlas'),
+        k = c.height / 4700,
+        [x, y] = [c.width / 2 + (271 - 190) * k, c.height / 2 + 1400 * k],
+        [r, g, b] = c.getContext('2d').getImageData(Math.round(x + 14), Math.round(y - 8), 1, 1).data
+      return [r, g, b]
+    })
+    ok(blue[2] > blue[0] + 25, 'işaret yerinde değil ' + blue)
+    await p.eval(ink, 'önce')
+    await p.click('#closer')
+    ok((await p.eval(ink, 'önce')) > 0.05, 'yakınlaşmadı')
+    await p.click('#wider')
+    await p.click('#wider')
+    ok((await p.eval(ink, 'önce')) > 0.05, 'uzaklaşmadı')
+    await p.click('#centre')
+    ok((await p.eval(ink, 'önce')) < 0.001, 'bana dönmedi')
+    await p.press('KeyM')
+    await wait(200)
+    s = await p.state()
+    ok(!s.dialog && s.state === 'playing' && s.lock, 'M kapatmadı ' + JSON.stringify(s))
+    ok((await at()).join() === before.join(), 'M yer değiştirdi')
+    // The whole village, then a pin of it.
+    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4775, 320, 0))
+    await p.press('KeyM')
+    await wait(150)
+    for (let k = 0; k < 9; k++) await p.click('#wider')
+    if (photo) await p.photo('harita-buyuk-koy')
+    // The land fills it, no bare paper at its corners.
+    const bare = await p.eval(() => {
+      const c = document.getElementById('atlas'),
+        g = c.getContext('2d')
+      return [
+        [3, 3],
+        [c.width - 4, 3],
+        [3, c.height - 4],
+        [c.width - 4, c.height - 4],
+      ].filter((at) => [...g.getImageData(...at, 1, 1).data].join() === '20,32,29,255').length
+    })
+    ok(!bare, 'köyün dışı göründü')
+    await p.eval(pick, 'Cami avlusu')
+    await wait(150)
+    s = await p.state()
+    ok(s.place === 'Aktaş köyü · Cami avlusu' && s.state === 'playing', 'listeden ' + s.place)
+    note('aç, yakınlaş, dön, kapat, ışınlan')
+    return p
+  },
+  // From the garage to the village road and out of the car, with real keys.
+  async 'surus-klavye'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      look = async () => p.eval(carState),
+      hold = async (code, ms) => {
+        await p.key('down', code)
+        await wait(ms)
+        await p.key('up', code)
+      }
+    ok(await p.until(carHere, [], 15000), 'araba gelmedi')
+    await p.click('#start')
+    await p.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
+    await wait(150)
+    let g = await look()
+    ok(g.act === 'E Sürücü kapısını aç' && g.ride === 'F Arabaya bin', 'yanında ' + JSON.stringify(g))
+    if (photo) await p.photo('araba-yaninda')
+    await p.press('KeyE')
+    ok(await p.until(() => window.ev.ride.car.doors[0].swing > 1), 'kapı açılmadı')
+    ok((await look()).act === 'E Sürücü kapısını kapat', 'açık kapıda ' + (await look()).act)
+    if (photo) await p.photo('araba-kapi-acik')
+    // Walking into the car ends at its side.
+    await hold('KeyW', 700)
+    ok((await look()).away > 110, 'arabanın içine yüründü')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.drives, [], 4000), 'binilemedi')
+    ok(await p.until(() => window.ev.ride.car.doors[0].swing === 0, [], 3000), 'kapı kapanmadı')
+    g = await look()
+    ok(g.act === 'E Garaj kepengini aç' && g.ride === 'F Arabadan in', 'içeride ' + JSON.stringify(g))
+    if (photo) await p.photo('araba-direksiyon')
+    await wait(900)
+    const count = () => p.eval(() => window.ev.renderer.info.render.frame),
+      still = await count()
+    await wait(250)
+    ok((await count()) === still, 'duran arabada çizim sürüyor')
+    await p.press('KeyE')
+    ok(await p.until(() => window.ev.ride.shutter.lift > 230, [], 5000), 'kepenk açılmadı')
+    await hold('KeyW', 1150)
+    await hold('KeyS', 450)
+    g = await look()
+    ok(g.y > 1150 && g.y < 1560, 'garajdan çıkmadı ' + g.y)
+    ok(g.act === 'E Araç kapısını aç', 'kapının önünde ' + g.act)
+    await p.press('KeyE')
+    ok(await p.until(() => window.ev.gates.all.find((d) => d.name === 'Araç kapısı').swing > 1.4))
+    await p.press('KeyV')
+    await p.press('KeyL')
+    await p.eval(() => {
+      const times = (window.times = [])
+      let last = performance.now()
+      const tick = (now) => {
+        times.push(now - last)
+        last = now
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await p.key('down', 'KeyW')
+    ok(await p.until(() => window.ev.ride.car.y > 2000, [], 5000), 'kapıdan çıkmadı')
+    await hold('KeyD', 900)
+    g = await look()
+    ok(g.behind && g.lamps, 'dış kamera veya far açılmadı')
+    ok(g.speed > 15 && Math.abs(+g.shown - g.speed) < 6, 'göstergede ' + g.shown + ', hız ' + g.speed)
+    ok(!g.ride, 'giderken inme düğmesi')
+    if (photo) await p.photo('araba-yolda')
+    await p.key('up', 'KeyW')
+    const times = await p.eval(() => window.times.slice(5).sort((a, b) => a - b))
+    note(
+      `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
+    )
+    await p.key('down', 'Space')
+    ok(await p.until(() => window.ev.ride.car.speed < 0.2, [], 6000), 'el freni durdurmadı')
+    await p.key('up', 'Space')
+    await wait(200)
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
+    g = await look()
+    ok(g.away > 100 && g.away < 330, 'indiği yer ' + g.away)
+    if (photo) await p.photo('araba-inince')
+    // From anywhere one gets to the car, and the car gets home.
+    await p.eval(() => window.ev.walker.goto(0))
+    await p.press('KeyM')
+    await wait(150)
+    await p.click('#visits button')
+    await wait(200)
+    g = await look()
+    ok(g.away < 400 && g.ride, 'arabanın yanına gidilmedi ' + JSON.stringify(g))
+    await p.press('Escape')
+    await wait(150)
+    await p.click('#tune')
+    await wait(150)
+    await p.click('#fetch')
+    await wait(200)
+    g = await look()
+    ok(Math.round(g.x) === -482 && Math.round(g.y) === 589, 'garaja gelmedi ' + [g.x, g.y])
+    return p
+  },
+  // What really leaves for the speaker. Chrome is muted, its audio thread still runs.
+  async ses({ ok, note }) {
+    const init = () => {
+      const heard = (window.heard = { made: 0, once: 0, engines: [] }),
+        { AudioContext, AudioWorkletNode, AudioNode, AudioBufferSourceNode } = window,
+        connect = AudioNode.prototype.connect,
+        begin = AudioBufferSourceNode.prototype.start
+      window.AudioContext = class extends AudioContext {
+        constructor(...a) {
+          super(...a)
+          heard.made++
+          heard.ctx = this
+        }
+      }
+      window.AudioWorkletNode = class extends AudioWorkletNode {
+        constructor(...a) {
+          super(...a)
+          heard.engines.push(this)
+        }
+      }
+      AudioNode.prototype.connect = function (to, ...rest) {
+        if (to === heard.ctx?.destination)
+          connect.call(
+            this,
+            (heard.meter = new AnalyserNode(heard.ctx, { fftSize: 32768, smoothingTimeConstant: 0 })),
+          )
+        return connect.call(this, to, ...rest)
+      }
+      AudioBufferSourceNode.prototype.start = function (...a) {
+        if (!this.loop) heard.once++
+        return begin.apply(this, a)
+      }
+    }
+    const level = () => {
+        const x = new Float32Array(32768)
+        window.heard.meter.getFloatTimeDomainData(x)
+        return 10 * Math.log10(x.reduce((s, v) => s + v * v, 0) / x.length + 1e-12)
+      },
+      // Birds and crickets alone. The wind below comes and goes, walls swallow these.
+      bright = () => {
+        const { meter, ctx } = window.heard,
+          x = new Float32Array(meter.frequencyBinCount),
+          bin = (hertz) => Math.round((hertz * meter.fftSize) / ctx.sampleRate)
+        meter.getFloatFrequencyData(x)
+        return (
+          10 * Math.log10(x.slice(bin(2500), bin(9000)).reduce((s, v) => s + 10 ** (v / 10), 1e-15))
+        )
+      },
+      p = await browser.page({ size: [960, 540], init })
+    ok(await p.until(carHere, [], 15000), 'araba gelmedi')
+    ok((await p.eval(() => window.heard.made)) === 0, 'başlamadan ses açıldı')
+    await p.click('#start')
+    ok(await p.until(() => window.heard.engines.length === 3, [], 8000), 'ses kurulamadı')
+    await p.eval(() => window.ev.walker.spawn(511, -700, -45, 0, 0))
+    await wait(2500)
+    const garden = await p.eval(level),
+      birds = await p.eval(bright)
+    ok(garden > -50 && garden < -18, 'bahçe ' + garden)
+    const count = () => p.eval(() => window.heard.once),
+      before = await count()
+    await p.key('down', 'KeyW')
+    await wait(1600)
+    await p.key('up', 'KeyW')
+    ok((await count()) - before >= 3, 'adım duyulmadı')
+    await p.eval(() => window.ev.walker.spawn(960, 180, 306, 0, 0))
+    await wait(1400)
+    const room = await p.eval(level),
+      dull = await p.eval(bright)
+    ok(dull < birds - 10, `tizler odada ${dull}, bahçede ${birds}`)
+    // The engine follows the car, and the gearbox.
+    await p.eval(() => {
+      const { ride } = window.ev
+      ride.car.place(-496, 1400, Math.PI)
+      ride.seat = 0
+    })
+    await wait(2200)
+    const engine = () =>
+        p.eval(() => {
+          const { car, cars } = window.ev.ride,
+            own = window.heard.engines[cars.indexOf(car)],
+            get = (k) => own.parameters.get(k).value
+          return {
+            others: window.heard.engines.filter((e) => e !== own && e.parameters.get('on').value)
+              .length,
+            on: get('on'),
+            rpm: get('rpm'),
+            gear: get('gear'),
+            want: car.rpm,
+            in: car.gear,
+          }
+        }),
+      idle = await engine(),
+      running = await p.eval(level)
+    ok(idle.on === 1 && Math.abs(idle.rpm - idle.want) < 60, 'motor ' + JSON.stringify(idle))
+    ok(running > room + 4, `motor ${running}, oda ${room}`)
+    // Each pickup has an engine of its own, and only the one in use runs.
+    const voices = []
+    for (const k of [1, 2]) {
+      await p.eval((k) => {
+        const { ride } = window.ev
+        ride.fetch()
+        ride.car = ride.cars[k]
+        ride.seat = 0
+      }, k)
+      await wait(2600)
+      const e = await engine(),
+        loud = await p.eval(level)
+      ok(e.on === 1 && !e.others && Math.abs(e.rpm - e.want) < 60, 'kamyonet ' + JSON.stringify(e))
+      ok(loud > room + 4 && loud < -9, `kamyonet ${loud}, oda ${room}`)
+      voices.push(loud)
+    }
+    await p.eval(() => {
+      const { ride } = window.ev
+      ride.fetch()
+      ride.car = ride.cars[0]
+      ride.seat = 0
+    })
+    await wait(400)
+    await p.eval(() => {
+      const { car } = window.ev.ride
+      Object.assign(car.earth, { free: () => true, height: () => 0, kind: () => 'beton' })
+      car.place(-20000, 30000, Math.PI)
+    })
+    await p.key('down', 'KeyW')
+    await wait(2600)
+    const fast = await engine(),
+      full = await p.eval(level)
+    await p.key('up', 'KeyW')
+    ok(
+      fast.gear === fast.in && fast.gear > 1 && Math.abs(fast.rpm - fast.want) < 500,
+      JSON.stringify(fast),
+    )
+    ok(full > running + 4 && full < -9, `tam gaz ${full}, rölanti ${running}`)
+    // Silence in the menu and with the knob at 0.
+    await p.press('Escape')
+    ok(await p.until(() => window.heard.ctx.state === 'suspended', [], 3000), 'menüde ses sürüyor')
+    await p.eval(() => {
+      const knob = document.getElementById('volume')
+      knob.value = '0'
+      knob.dispatchEvent(new Event('input'))
+    })
+    await p.click('#start')
+    await wait(1700)
+    const off = await p.eval(level)
+    ok(off < -75, 'kapalıyken ' + off)
+    ok((await p.eval(() => document.getElementById('volumeValue').textContent)) === 'Kapalı')
+    note(
+      `bahçe ${garden.toFixed(0)}, oda ${room.toFixed(0)} (tizler ${(dull - birds).toFixed(0)}), rölanti ${running.toFixed(0)}, Isuzu ${voices[0].toFixed(0)}, L200 ${voices[1].toFixed(0)}, tam gaz ${full.toFixed(0)} dB`,
+    )
+    // Without its recordings the walk goes on.
+    const poor = await browser.page({ size: [960, 540], routes: [['.mp3', 404]] })
+    await poor.click('#start')
+    await wait(1200)
+    ok((await poor.state()).state !== 'loading', 'kayıtsız açılmadı')
+    await poor.close()
+    return p
+  },
+  // The menu that calls a car: by key, by mouse and by finger, and every way out of it.
+  async cagir({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      cards = () =>
+        [...document.querySelectorAll('#fleet button')].map((b) => ({
+          text: b.innerText.replace(/\s+/g, ' ').trim(),
+          off: b.disabled,
+          picture: b.querySelector('img').naturalWidth,
+        })),
+      places = () => window.ev.ride.cars.map((c) => [Math.round(c.x), Math.round(c.y)].join()),
+      hintText = () => document.getElementById('hint').textContent
+    await p.press('KeyG')
+    ok(!(await p.state()).dialog, 'menüde açıldı')
+    ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
+    await p.click('#start')
+    await wait(250)
+    const before = await p.eval(places)
+    ok(before.join(' ') === '-482,589 -70,2190 610,2190', 'ilk yerleri ' + before)
+    await p.press('KeyG')
+    let s = await p.state()
+    ok(s.dialog === 'cars' && s.state === 'menu' && !s.lock, 'G açmadı ' + JSON.stringify(s))
+    ok(await p.eval(() => getComputedStyle(welcome).visibility === 'hidden'), 'arkada ana menü duruyor')
+    const list = await p.eval(cards)
+    ok(
+      list.length === 3 &&
+        /^1 BMW M235i .*Garajda · \d+ m$/.test(list[0].text) &&
+        /^2 Isuzu kamyonet .*Evin önünde · \d+ m$/.test(list[1].text) &&
+        /^3 Mitsubishi L200 .*Evin önünde · \d+ m$/.test(list[2].text) &&
+        list.every((c) => !c.off && c.picture === 640),
+      'kartlar ' + JSON.stringify(list),
+    )
+    if (photo) await p.photo('cagir')
+    const out = {
+      G: () => p.press('KeyG'),
+      Esc: () => p.press('Escape'),
+      çarpı: () => p.click('#carsClose'),
+      boşluk: () => p.click([20, 400]),
+    }
+    for (const [name, leave] of Object.entries(out)) {
+      if (!(await p.state()).dialog) await p.press('KeyG')
+      await leave()
+      await wait(200)
+      s = await p.state()
+      ok(!s.dialog && s.state === 'playing' && s.lock, name + ' ile çıkış ' + JSON.stringify(s))
+    }
+    ok((await p.eval(places)).join() === before.join(), 'seçmeden araba oynadı')
+    // On the lane of the village each comes near, and they do not stand in each other.
+    await p.eval(() => window.ev.walker.spawn(-23050, -30312, -4775, 320, 0))
+    await wait(150)
+    for (const [k, choose, text] of [
+      [1, () => p.press('Digit2'), /^Isuzu (yanında\.|en yakın yolda|geldi)/],
+      [2, () => p.click('#fleet button:nth-child(3)'), /^L200 (yanında\.|en yakın yolda|geldi)/],
+      [0, () => p.press('Enter'), /^BMW (yanında\.|en yakın yolda|geldi)/],
+    ]) {
+      await p.press('KeyG')
+      if (!k) await p.eval(() => document.querySelector('#fleet button').focus())
+      await choose()
+      await wait(200)
+      const r = await p.eval((k) => {
+        const { ride, walker } = window.ev,
+          car = ride.cars[k]
+        return [ride.car === car, Math.hypot(car.x - walker.x, car.y - walker.y) / 100]
+      }, k)
+      ok(r[0] && r[1] < 30, k + '. araba gelmedi ' + r)
+      ok(text.test(await p.eval(hintText)), 'haber ' + (await p.eval(hintText)))
+    }
+    const apart = await p.eval(() => {
+      const { cars } = window.ev.ride
+      return Math.min(
+        ...cars.flatMap((a) =>
+          cars
+            .filter((b) => b !== a)
+            .map((b) => Math.min(...a.rim().map(([x, y]) => Math.hypot(...b.into(x, y))))),
+        ),
+      )
+    })
+    ok(apart > 0.9, 'arabalar iç içe ' + apart)
+    if (photo) await p.photo('cagir-koy')
+    // All of them go back from the settings.
+    await p.press('Escape')
+    await p.click('#tune')
+    await wait(100)
+    await p.click('#fetch')
+    await wait(150)
+    ok((await p.eval(places)).join() === before.join(), 'yerlerine dönmediler')
+    await p.close()
+    const q = await browser.page({ ...phone, routes: [['araba-c886aa', 404]] })
+    ok(
+      await q.until(() => /^Bazı arabalar yüklenemedi/.test(hint.textContent), [], 15000),
+      'eksik araba söylenmedi',
+    )
+    await q.tap('#start')
+    await q.eval(() => window.ev.walker.spawn(271, 1400, 0, 0, 5))
+    await wait(150)
+    await q.tap('#call')
+    await wait(150)
+    const some = await q.eval(cards)
+    ok(
+      !some[0].off && !some[1].off && some[2].off && /Yüklenemedi$/.test(some[2].text),
+      'gelmeyen araba ' + JSON.stringify(some),
+    )
+    await q.tap('#fleet button:nth-child(2)')
+    await wait(200)
+    ok(
+      /^Isuzu garajın önünde · \d+ m$/.test(await q.eval(hintText)),
+      'telefonda ' + (await q.eval(hintText)),
+    )
+    ok(!q.errors.length, q.errors.join(' | '))
+    await q.close()
+    note('tuş, fare, parmak · dört çıkış · üç araba')
+  },
+  // Each pickup: walked to, opened, driven through the gate to the lane, left there.
+  async 'surus-kamyonet'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] })
+    ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
+    await p.click('#start')
+    const times = []
+    // Each from its place on the lane to the village. The L200 first pulls out round the Isuzu.
+    for (const [k, name, left, right] of [
+      [1, 'isuzu', 0, 0],
+      [2, 'l200', 1200, 700],
+    ]) {
+      const car = (f) => p.eval((k, f) => window.ev.ride.cars[k][f], k, f)
+      await p.eval((k) => {
+        const { ride, walker } = window.ev,
+          c = ride.cars[k],
+          [x, y] = c.at(1.55, c.kind.doors[0].hinge[1] - 0.75)
+        walker.spawn(x, y, -49, 0, -14)
+      }, k)
+      await wait(150)
+      let g = await p.eval(carState)
+      ok(g.act === 'E Sürücü kapısını aç' && g.ride === 'F Arabaya bin', name + ' ' + JSON.stringify(g))
+      await p.press('KeyE')
+      ok(
+        await p.until((k) => window.ev.ride.cars[k].doors[0].swing > 1, [k]),
+        name + ' kapısı açılmadı',
+      )
+      if (photo) await p.photo('kamyonet-kapi-' + name)
+      await p.press('KeyF')
+      ok(await p.until(() => window.ev.ride.drives, [], 4000), name + ' binilemedi')
+      ok(await p.eval((k) => window.ev.ride.car === window.ev.ride.cars[k], k), 'başka arabaya bindi')
+      await wait(700)
+      if (photo) await p.photo('kamyonet-ic-' + name)
+      await p.eval(() => {
+        window.times = []
+        let last = performance.now()
+        const tick = (now) => {
+          window.times.push(now - last)
+          last = now
+          if (window.times.length < 400) requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
+      })
+      const start = Date.now()
+      let turned = '',
+        gas = false
+      while ((await car('x')) > -900 && Date.now() - start < 9000) {
+        const t = Date.now() - start,
+          turn = t < left ? 'KeyA' : t < left + right ? 'KeyD' : '',
+          slow = (await car('speed')) < (t < left + right ? 2.2 : 5)
+        if (turn !== turned) {
+          if (turned) await p.key('up', turned)
+          if (turn) await p.key('down', turn)
+          turned = turn
+        }
+        if (slow !== gas) await p.key(slow ? 'down' : 'up', 'KeyW')
+        gas = slow
+        await wait(25)
+      }
+      ok((await car('x')) < -850, name + ' yola çıkamadı ' + [await car('x'), await car('y')])
+      ok(!(await car('knock')), name + ' çarptı')
+      await p.key('up', 'KeyW')
+      await p.key('down', 'Space')
+      ok(await p.until((k) => window.ev.ride.cars[k].speed < 0.2, [k], 6000), name + ' durmadı')
+      await p.key('up', 'Space')
+      times.push(...(await p.eval(() => window.times.slice(5))))
+      await p.press('KeyV')
+      await wait(500)
+      if (photo) await p.photo('kamyonet-dis-' + name)
+      await p.press('KeyV')
+      await p.press('KeyF')
+      ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), name + ' inilemedi')
+      await p.eval((k) => window.ev.ride.cars[k].home(), k)
+    }
+    times.sort((a, b) => a - b)
+    note(
+      `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
+    )
+    return p
+  },
+  // The same on a phone: two thumbs, no keys.
+  async 'surus-telefon'({ ok }) {
+    for (const size of [
+      [844, 390],
+      [390, 844],
+    ]) {
+      const p = await browser.page({ size, phone: true }),
+        name = size.join('x') + ' '
+      ok(await p.until(carHere, [], 15000), name + 'araba gelmedi')
+      await p.tap('#start')
+      await p.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
+      await p.until(() => document.getElementById('ride').checkVisibility())
+      await p.tap('#act')
+      ok(await p.until(() => window.ev.ride.car.doors[0].swing > 1), name + 'kapı açılmadı')
+      await p.tap('#ride')
+      ok(await p.until(() => window.ev.ride.drives, [], 4000), name + 'binilemedi')
+      await p.tap('#act')
+      ok(await p.until(() => window.ev.ride.shutter.lift > 230, [], 5000), name + 'kepenk açılmadı')
+      const middle = (id) =>
+          p.eval((id) => {
+            const r = document.getElementById(id).getBoundingClientRect()
+            return [r.x + r.width / 2, r.y + r.height / 2]
+          }, id),
+        [gas, brake, stick] = [await middle('gas'), await middle('brake'), await middle('stick')]
+      await p.touch(1, ...gas)
+      ok(await p.until(() => window.ev.ride.car.y > 1000, [], 5000), name + 'gaz çalışmadı')
+      // The other thumb steers meanwhile.
+      const { yaw } = await p.eval(() => ({ yaw: window.ev.ride.car.yaw }))
+      await p.touch(2, ...stick)
+      await p.touch(2, stick[0] + 40, stick[1])
+      await wait(350)
+      ok((await p.eval(() => window.ev.ride.car.yaw)) > yaw + 0.02, name + 'direksiyon dönmedi')
+      await p.lift(2)
+      await p.lift(1)
+      await p.touch(3, ...brake)
+      ok(await p.until(() => window.ev.ride.car.speed < 0.3, [], 4000), name + 'fren çalışmadı')
+      await p.lift(3)
+      await p.tap('#camera')
+      await p.tap('#lamps')
+      await wait(200)
+      let g = await p.eval(carState)
+      ok(g.behind && g.lamps, name + 'kamera veya far düğmesi')
+      if (photo) await p.photo('araba-telefon-' + size[0])
+      await p.until(() => document.getElementById('ride').checkVisibility())
+      await p.tap('#ride')
+      ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), name + 'inilemedi')
+      g = await p.eval(carState)
+      ok(!g.dash, name + 'inince gösterge kaldı')
+      ok(!p.errors.length, name + p.errors.join(' | '))
+      await p.close()
+    }
   },
   async yukleme({ ok, note }) {
     const model = 'dist/world/' + readdirSync('dist/world').find((f) => f.startsWith('ev-')),
@@ -722,6 +1509,23 @@ const groups = {
     } finally {
       await flat.close()
     }
+    // Without the car the house still opens, and nothing offers to drive.
+    const bare = await browser.page({ routes: [['/world/araba-', 404]] })
+    ok(
+      await bare.until(() => /^Arabalar yüklenemedi/.test(document.getElementById('hint').textContent)),
+      'araba yok: uyarı çıkmadı',
+    )
+    await bare.click('#start')
+    await bare.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
+    await wait(200)
+    ok(!(await bare.eval(visible, 'ride')), 'araba yok: binme düğmesi açık')
+    await bare.press('KeyF')
+    await bare.key('down', 'KeyW')
+    await wait(900)
+    await bare.key('up', 'KeyW')
+    ok((await bare.state()).x < -400, 'araba yok: yürünmüyor ' + (await bare.state()).x)
+    ok(!bare.errors.length, 'araba yok: ' + bare.errors.join(' | '))
+    await bare.close()
     // Safari before 16.4 has no native unpacking.
     const old = await browser.page({ init: () => void delete globalThis.DecompressionStream })
     ok(!old.errors.length, 'yedek açma: ' + old.errors.join(' | '))
@@ -739,7 +1543,7 @@ const groups = {
     )
     await failed(p, 'bağlam kaybı', /^Grafik bağlantısı kesildi/)
     ok(!(await p.eval(visible, 'spot')), 'hata ekranında konum düğmesi açık')
-    note('8 arıza')
+    note('9 arıza')
   },
   cevrimdisi: (check) => cevrimdisi(check, browser),
 }
@@ -866,7 +1670,9 @@ const routes = {
     {},
     [271, 1860, -47],
     [
-      [271, 2250],
+      [271, 2340],
+      // Past the parked Isuzu.
+      [-400, 2390],
       [-1500, 2270],
       [-3000, 2330],
       [-3900, 2430],
@@ -1110,7 +1916,7 @@ if (remote)
             .map((e) => e.transferSize),
         ),
       first = await loads()
-    ok(first.length === 3 && first.every(Boolean), 'ilk yükleme ' + first)
+    ok(first.length === 4 && first.every(Boolean), 'ilk yükleme ' + first)
     const steps = await p.eval(() => [...window.steps].filter((t) => /%\d/.test(t)).length)
     ok(steps > 5, 'yükleme yüzdesi ilerlemiyor, görülen adım ' + steps)
     // Vercel adds its own toolbar to previews.
@@ -1121,8 +1927,9 @@ if (remote)
     await p.cdp('Page.navigate', { url: 'about:blank' })
     await p.open()
     ok(await p.menu(), 'ikinci yükleme açılmadı')
+    await p.until(carHere)
     const second = await loads()
-    ok(second.length === 3 && !second.some(Boolean), 'ikinci yükleme ağdan indi ' + second)
+    ok(second.length === 4 && !second.some(Boolean), 'ikinci yükleme ağdan indi ' + second)
     note(files.length + 1 + ' dosya')
     return p
   }

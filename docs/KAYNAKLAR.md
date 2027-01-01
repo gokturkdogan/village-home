@@ -19,7 +19,7 @@ Aşağıdaki bağlantılar uygulamanın çalışması için gerekmeyen resmî ba
 | Çatıların yeri, ölçüsü ve rengi, orman, çay ve toprak alanları, tek ağaçlar, haritada olmayan yollar | Esri World Imagery uydu görüntüsü | Görüntünün kendisi projede yoktur, üstünden elle ve betikle çizildi |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), bu bölgede SRTM | Yaklaşık 30 m çözünürlük. Yamaçtaki küçük basamaklar görünmez |
 
-Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
+Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun ve ona Soğuksu tarafından çıkan yolun evleri, duvarları ve eşyaları ev sahibinin araba camından çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
 
 ## Köyün fotoğrafları
 
@@ -39,6 +39,30 @@ Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, �
 | `pencere` | Fotoğraf yok, betik çizer: perdeler, oda ve araba içi | |
 
 Yeniden üretmek için Python, Pillow ve numpy gerekir: `python3 scripts/koy-foto.py <kaynak klasörü> [yuzey|pencere|yaprak]`. Betik eksik fotoğrafları klasöre indirir. `yaprak.webp` modele girer, aynı resmin küçüğü olan `yaprak.png` dosyasını `scripts/koy-doku.mjs` uzak ağaçları çizerken okur.
+
+## Ses kayıtları
+
+`assets/ses/` içindeki kayıtlar 1 Ocak 2027'de Wikimedia Commons'taki aşağıdaki dosyalardan bir kez hazırlandı: kesildi, süzüldü, seviyesi ayarlandı, sürekli olanların ucu başına bağlandı. Uygulama ve derleme bu adreslere bağlanmaz. CC BY kayıtlarında sahibinin adı ve lisansı ayarlar penceresinde yazar, kaldırma.
+
+| Dosya | Kayıt | Sahibi | Lisans |
+| --- | --- | --- | --- |
+| `karatavuk` | [Turdus merula (06 02 16).ogg](https://commons.wikimedia.org/wiki/File:Turdus_merula_(06_02_16).ogg) | Taka | CC BY 2.5 |
+| `kizilgerdan` | [Erithacus rubecula chirping.ogg](https://commons.wikimedia.org/wiki/File:Erithacus_rubecula_chirping.ogg) | Amada44 | CC BY 3.0 |
+| `guguk` | [Cuculus canorus v01.ogg](https://commons.wikimedia.org/wiki/File:Cuculus_canorus_v01.ogg) | Σ64 | CC BY 3.0 |
+| `baykus` | [Tawny owl calling at night in Tuntorp, Brastad, Sweden.ogg](https://commons.wikimedia.org/wiki/File:Tawny_owl_calling_at_night_in_Tuntorp,_Brastad,_Sweden.ogg) | W.carter | CC BY 4.0 |
+| `kuslar` | [20090610 0 ambience.ogg](https://commons.wikimedia.org/wiki/File:20090610_0_ambience.ogg) | nille | Kamu malı |
+| `circir` | [Nature sounds ambience in a Dordogne pond.ogg](https://commons.wikimedia.org/wiki/File:Nature_sounds_ambience_in_a_Dordogne_pond.ogg) | Glaneur de sons | CC BY 3.0 |
+| `ates` | [Campfire sound ambience.ogg](https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg) | Glaneur de sons | CC BY 3.0 |
+| `cesme` | [Fountain in toulouse.ogg](https://commons.wikimedia.org/wiki/File:Fountain_in_toulouse.ogg) | aldor | Kamu malı |
+| `ari` | [Bee sounds near Cologne, Germany - reinsamba.wav](https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne,_Germany_-_reinsamba.wav) | reinsamba | CC BY 3.0 |
+
+Yeniden üretmek için Python, numpy ve ffmpeg gerekir: `python3 scripts/ses-kayit.py <kaynak klasörü>`. Rüzgâr, yaprak, su kabarcığı, adım, kapı, kepenk, lastik ve motor kayıt değildir, `src/ses-alet.ts` ve `src/motor.ts` üretir.
+
+## Arabalar
+
+`assets/f44/` içindeki BMW M235i xDrive Gran Coupé (F44) modelini kullanıcı verdi, paketin içinde lisans dosyası yoktur. Sürüşün hedefleri (beygir, tork, ağırlık, vites oranları, 0-100, son hız, dönüş çapı) [BMW Group basın bilgisi](https://www.press.bmwgroup.com/belux/article/attachment/T0301792FR/440075) ile [auto motor und sport teknik verisinden](https://www.auto-motor-und-sport.de/fahrbericht/bmw-m235i-xdrive-gran-coupe-m-performance/technische-daten/) alındı. Kamuya açık veya ticari bir yayından önce modelin ve BMW markasının kullanım hakkını ayrıca denetle.
+
+`assets/isuzu/` ve `assets/l200/` içindeki Isuzu kamyonet ile Mitsubishi L200 modellerini de kullanıcı verdi, yanlarında lisans dosyası yoktur. Aynı denetim bu iki model ve marka için de geçerlidir. Isuzu'nun motor değerleri (4JA1, turbosuz 2.5 dizel) [Barrington Diesel Club 4J](https://barringtondieselclub.co.za/isuzu/isuzu-4j.html) ve [4JA1](https://barringtondieselclub.co.za/isuzu/isuzu-4ja1-4jh1-tc.html) sayfalarından, L200'ünkiler (2.5 DI-D, 178 beygir, otomatik) [auto-data.net](https://www.auto-data.net/en/mitsubishi-l200-iv-double-cab-facelift-2010-2.5-hp-di-d-178hp-automatic-18120) ve [autodata1.com](https://www.autodata1.com/en/car/mitsubishi/l200/l200-2010-25-hp-di-d-178-hp-automatic/m:amp) sayfalarından alındı. Vites oranları yaklaşıktır. Motor sesleri kayıt değildir, `src/motor.ts` üretir.
 
 ## Lisans
 

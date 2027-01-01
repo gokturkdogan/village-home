@@ -3,11 +3,22 @@
 // the same ones. The houses of the village are drawn by scripts/koy.mjs, what grows by src/bitki.ts.
 // Sizes are plan centimetres of the wide plot.
 import { AREA } from '../src/aktas.ts'
-import { WALLS, fromWalls, knot, land, leaf, leaves, place } from '../src/cevre.ts'
-import { fromHouses, paved, piecesNear, planted, poles, things } from '../src/koy.ts'
+import { MESH, WALLS, fromWalls, knot, land, leaf, leaves, place } from '../src/cevre.ts'
+import {
+  fromHouses,
+  nearestOn,
+  ours,
+  paved,
+  piecesNear,
+  planted,
+  poles,
+  roads,
+  things,
+} from '../src/koy.ts'
+import { WET } from '../src/yamac.ts'
 import { far } from './aktas-uzak.mjs'
 import { every, split } from './ev-parca.mjs'
-import { GROUND, SCALE, Shape, mix, paint } from './avlu-sekil.mjs'
+import { GROUND, SCALE, Shape, mix, paint, random } from './avlu-sekil.mjs'
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
@@ -142,10 +153,64 @@ const PIECES = [
   ['beton', 'Beton yol', 1 / 420],
   ['toprak', 'Çakıl', 1 / 240],
 ]
+// The road was poured slab by slab. Where two meet, along the photos, runs a dark joint: a place, the
+// way of the road there and how far the joint reaches to both sides.
+const CELL = 800,
+  cell = (x, y) => Math.floor(x / CELL) * 4096 + Math.floor(y / CELL)
+function joints() {
+  const table = new Map(),
+    rand = random(97)
+  for (const { line, kind, half } of roads) {
+    // Yards and the mouths of ramps were poured in one piece.
+    if (kind !== 'beton' || line.length < 20) continue
+    let left = 300
+    for (let k = 1; k < line.length; k++) {
+      const [a, b] = [line[k - 1], line[k]],
+        long = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        way = Math.atan2(b[1] - a[1], b[0] - a[0])
+      let at = left
+      for (; at < long; at += 420 + 420 * rand()) {
+        const x = a[0] + ((b[0] - a[0]) * at) / long,
+          y = a[1] + ((b[1] - a[1]) * at) / long,
+          turn = way + 0.16 * (rand() - 0.5)
+        if (!ours(x, y)) continue
+        const key = cell(x, y)
+        if (!table.has(key)) table.set(key, [])
+        table.get(key).push({ x, y, way: [Math.cos(turn), Math.sin(turn)], reach: half + 260 })
+      }
+      left = at - long
+    }
+  }
+  return (x, y) =>
+    [-1, 0, 1].flatMap((i) =>
+      [-1, 0, 1].flatMap((j) => table.get(cell(x + i * CELL, y + j * CELL)) ?? []),
+    )
+}
+// A polygon on both sides of a line across it. All numbers of its corners change evenly.
+const slice = (poly, far) => {
+  const sides = [[], []]
+  poly.forEach((a, n) => {
+    const b = poly[(n + 1) % poly.length],
+      [p, q] = [far(a), far(b)]
+    if (p <= 0) sides[0].push(a)
+    if (p >= 0) sides[1].push(a)
+    if (p * q >= 0) return
+    const cut = a.map((v, i) => v + ((b[i] - v) * p) / (p - q))
+    sides[0].push(cut)
+    sides[1].push(cut)
+  })
+  return sides.map((side) => (side.length > 2 ? side : undefined))
+}
+const wet = (x, y) =>
+  WET.reduce((most, [half, line]) => {
+    if (Math.abs(x - line[0][0]) > 4000 || Math.abs(y - line[0][1]) > 4000) return most
+    const [d] = nearestOn(line, x, y)
+    return Math.max(most, clamp(1.25 - d / half, 0, 1))
+  }, 0)
 // How bright a slope lies in the evening light, 1 on level ground.
 const sunny = (dx, dy) => clamp(1 + 0.42 * dx - 0.3 * dy, 0.62, 1.34)
 // Pieces of ground 435 m wide, so only those in view are drawn.
-const TILE = 256
+const TILE = 512
 function ground(edge) {
   const light = soft(),
     tiles = new Map()
@@ -159,14 +224,20 @@ function ground(edge) {
       k = k0 * sunny(dx, dy),
       name = PIECES[kind]?.[0],
       noise = speck(x, y)
-    let c
+    let c,
+      last = name ? 255 : clamp(Math.round(255 * (1 - Math.hypot(dx, dy) / 1.4)), 0, 255)
     if (name === 'beton') {
-      // Moss and earth at both edges, darker tracks of the wheels.
-      c = mix(paint(196, 190, 180), paint(150, 142, 112), 0.8 * clamp((f[1] + 45) / 45, 0, 1))
+      // Moss at both edges. The last number brings earth, see src/koy-isik.ts.
+      const edge = clamp((f[1] + 120) / 120, 0, 1),
+        mine = ours(x, y)
+      c = mix(mine ? paint(224, 212, 192) : paint(196, 190, 180), paint(150, 142, 112), 0.35 * edge)
+      last = 255 * (1 - edge * (mine ? 1 : 0.7))
       c = c.map((v) => v * (1 + 0.05 * noise + 0.07 * patch(x * 3, y * 3)))
+      // Blue means water there.
+      c = mix(c, [c[1] * 0.62, c[1], c[1] * 1.24], wet(x, y))
     } else if (name === 'taş') c = [175, 170, 170].map((v) => v * (1 + 0.03 * noise))
     else if (name === 'toprak') {
-      c = paint(206, 176, 136).map((v) => v * (1 + 0.07 * noise))
+      c = (ours(x, y) ? paint(196, 180, 152) : paint(206, 176, 136)).map((v) => v * (1 + 0.07 * noise))
       // Grass grows between the two tracks.
       const green = clamp(1 - Math.abs(f[2] + 135) / 42, 0, 1) * (0.6 + 0.3 * noise)
       c = mix(c, paint(120, 142, 72), clamp(green, 0, 1) * 0.8)
@@ -179,24 +250,45 @@ function ground(edge) {
       c = from.map((v, n) => v * (1 + 0.1 * dry * wild) * [1 + 0.11 * dry * wild, 1, 1 - 0.1 * wild][n])
       c = c.map((v, n) => v * (1 + worn * [0.16, -0.02, -0.1][n]))
     }
-    // The last number tells src/bitki.ts how steep the ground is, 255 on the level and 0 at 1.4.
+    // Where something grows the last number tells src/bitki.ts how steep the ground is, 255 on the
+    // level and 0 at 1.4.
     return [
       ...c.map((v, n) => clamp(Math.round(v * k * (1 + warm * [1.15, 0.72, 0.28][n])), 0, 255)),
-      name ? 255 : clamp(Math.round(255 * (1 - Math.hypot(dx, dy) / 1.4)), 0, 255),
+      Math.round(last),
     ]
   }
   let shape
-  const emit = (kind, poly) => {
+  const emit = (kind, poly, joint = 1) => {
     const [, material, size] = PIECES[kind] ?? [0, 'Çayır', SCALE.Çim],
       part = shape.part(material),
       first = part.p.length / 3
     for (const [x, y, z, ...f] of poly) {
       part.p.push(x, y, z)
       part.t.push(x * size, y * size)
-      part.c.push(...colour(kind, x, y, f))
+      const c = colour(kind, x, y, f)
+      if (joint < 1) for (let n = 0; n < 3; n++) c[n] = Math.round(c[n] * joint)
+      part.c.push(...c)
     }
     for (let k = 2; k < poly.length; k++) part.i.push(first, first + k, first + k - 1)
   }
+  // Concrete is cut along its joints, so they need no picture of their own.
+  const near = joints(),
+    pour = (kind, poly) => {
+      if (PIECES[kind][0] !== 'beton') return emit(kind, poly)
+      const [x, y] = [0, 1].map((n) => poly.reduce((sum, v) => sum + v[n] / poly.length, 0))
+      let parts = [poly]
+      for (const { x: px, y: py, way, reach } of near(x, y)) {
+        if (Math.abs((y - py) * way[0] - (x - px) * way[1]) > reach) continue
+        const far = (v) => (v[0] - px) * way[0] + (v[1] - py) * way[1]
+        parts = parts.flatMap((part) => {
+          const [low, rest] = slice(part, (v) => far(v) + 1.4),
+            [seam, high] = rest ? slice(rest, (v) => far(v) - 1.4) : []
+          if (seam) emit(kind, seam, 0.4)
+          return [low, high].filter(Boolean)
+        })
+      }
+      for (const part of parts) emit(kind, part)
+    }
   // Where the edge of a road crosses the line from one point to another. Two neighbours ask from
   // different ends and must find the same place.
   const crossing = (a, b, kind) => {
@@ -234,7 +326,7 @@ function ground(edge) {
     if (kind === PIECES.length) return emit(-1, poly)
     if (poly.every((v) => v[3 + kind] > 0)) return cut(poly, kind + 1)
     const [low, high] = divide(poly, kind)
-    if (low) emit(kind, low)
+    if (low) pour(kind, low)
     if (high) cut(high, kind + 1)
   }
   // Nothing lies between the garden walls.
@@ -283,7 +375,7 @@ function ground(edge) {
     if (!tiles.has(id)) tiles.set(id, new Shape())
     shape = tiles.get(id)
     const [x, y] = place(i + n / 2, j + n / 2),
-      size = (n * 170) / 2,
+      size = (n * MESH) / 2,
       lawn = fromWalls(x, y) < size * 1.5,
       put = lawn ? fence : cut,
       low = side([i, j], [1, 0], [0, -1], n),
@@ -307,7 +399,7 @@ function ground(edge) {
   // gates show it. A strip just below both closes the hairlines there.
   const y1 = WALLS.y[1]
   shape = tiles.get(
-    Math.floor((0 - AREA.x[0]) / 170 / TILE) + '-' + Math.floor((y1 - AREA.y[0]) / 170 / TILE),
+    Math.floor((0 - AREA.x[0]) / MESH / TILE) + '-' + Math.floor((y1 - AREA.y[0]) / MESH / TILE),
   )
   shape.face(
     'Çayır',

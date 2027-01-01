@@ -11,6 +11,8 @@ const LINE = 1720, // the front wall
   BODY = 17, // free space kept around the middle line of a leaf
   RETREAT = 150 // centimetres per second a visitor steps back from a cupboard door
 type Point = { x: number; y: number }
+// A point of the outline of a car, and how high its roof is.
+type Rim = readonly [x: number, y: number, tall: number]
 // Whoever walks can step aside. src/world.ts keeps them off walls and furniture.
 type Visitor = Point & { slide?: (dx: number, dy: number) => void }
 type Part = { position: { y: number }; rotation: { y: number } }
@@ -96,13 +98,15 @@ export class Gate {
     visitor.slide(...((this.turned ? [b * step, a * step] : [a * step, b * step]) as [number, number]))
     return visitor.x !== x || visitor.y !== y
   }
-  update(dt: number, visitor: Visitor) {
+  update(dt: number, visitor: Visitor, car: readonly Rim[] = []) {
     if (this.swing === this.goal) return false
     let next = this.swing + (this.goal - this.swing) * exp(this.pace, dt)
     if (Math.abs(this.goal - next) < 0.004) next = this.goal
     // A leaf waits for someone standing in its way.
     const free = this.gap(visitor.x, visitor.y, next)
     if (free < BODY && free < this.gap(visitor.x, visitor.y)) return this.clear(dt, visitor)
+    if (car.some(([x, y]) => this.gap(x, y, next) < 12 && this.gap(x, y, next) < this.gap(x, y)))
+      return false
     this.swing = next
     return true
   }
@@ -120,6 +124,7 @@ export class Shutter {
   reach = 300
   top = 238 // fully up, with the lower edge still in sight
   clear = 188 // room for the visitor below it
+  low = 18 // and above the roof of a car
   pace = 85 // centimetres per second
   lift = 0
   goal = 0
@@ -135,15 +140,22 @@ export class Shutter {
   gap(x: number, y: number) {
     return this.lift < this.clear ? this.away(x, y) : Infinity
   }
-  update(dt: number, visitor: Point) {
+  update(dt: number, visitor: Point, car: readonly Rim[] = []) {
     if (this.lift === this.goal) return false
     const step = this.pace * dt,
       before = this.lift
     if (this.goal > before) this.lift = Math.min(this.goal, before + step)
     else {
-      // It comes down to head height and waits there for someone below it.
-      const below = before >= this.clear && this.away(visitor.x, visitor.y) < BODY
-      this.lift = Math.max(below ? this.clear : this.goal, before - step)
+      // It comes down to head height and waits there for someone below it, over a roof for a car.
+      const below = before >= this.clear && this.away(visitor.x, visitor.y) < BODY,
+        roof = car.reduce((most, [x, y, h]) => (this.away(x, y) < BODY ? Math.max(most, h) : most), 0),
+        parked = roof > 0 && before >= roof + this.low
+      this.lift = Math.max(
+        below ? this.clear : 0,
+        parked ? roof + this.low : 0,
+        this.goal,
+        before - step,
+      )
     }
     return this.lift !== before
   }
@@ -204,10 +216,16 @@ export class Gates {
       return d < BODY && d < g.gap(from.x, from.y)
     })
   }
-  update(dt: number, visitor: Visitor & { z: number }) {
+  // `car` is the outline of every car. What one stands in waits for it too.
+  update(dt: number, visitor: Visitor & { z: number }, car?: readonly Rim[]) {
     let moved = false
     for (const g of this.all)
-      moved = g.update(dt, elsewhere(g, visitor.z) ? { x: Infinity, y: Infinity } : visitor) || moved
+      moved =
+        g.update(
+          dt,
+          elsewhere(g, visitor.z) ? { x: Infinity, y: Infinity } : visitor,
+          g.floor ? [] : car,
+        ) || moved
     return moved
   }
   // The gate within reach that the visitor looks toward, the one straight ahead first. Walls

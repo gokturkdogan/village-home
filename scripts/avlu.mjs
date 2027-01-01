@@ -742,7 +742,7 @@ export function garden(input) {
   hinge('kapi-arac-sag', -1, DRIVE[1] - 2, 216, 118, [36], 39)
 
   // 10. The garage. Floor, steps, ceiling, beams and door posts stay and get the new light.
-  // Walls without windows, lamps, shutter, workshop, wash corner and car are new.
+  // Walls without windows, lamps, shutter, workshop, wash corner are new.
   const old = meshOf('Garaj ve atölye'),
     shop = partsOf(old),
     house = partsOf(meshOf('Zemin | Yapı'))
@@ -839,13 +839,6 @@ export function garden(input) {
       (t.every((i) => board.at[i][2] > 261.9) || t.every((i) => board.at[i][1] > 837.9)),
   )
   assert.equal(board.triangles.length, 9616 + 8 * 156 + 696 + 580 + 356, 'garaj ahşabı')
-  // The floor around the car is cut three times finer, so the shadow below it has an edge.
-  const tiles = shop.Karo,
-    uv = open(tiles.p.attributes.TEXCOORD_0),
-    tilesUv = new Map(tiles.triangles.flat().map((i) => [i, uv.get(i)])),
-    around = new Set(inside(tiles, [-508, 236, -45], [-252, 762, -43]))
-  assert(around.size > 1000, 'garaj zemini')
-  tiles.triangles = tiles.triangles.filter((t) => !around.has(t))
   // Points without a triangle repeat a used one, so they pack to almost nothing.
   for (const part of Object.values(shop)) {
     const stays = part === board || part === shop.Karo,
@@ -910,28 +903,7 @@ export function garden(input) {
       (p, n) => Math.abs(p[0]) < 0.1 && n[0] < -0.9 && indoors(p),
     ) > 100,
   )
-  const layout = new Shape(),
-    fine = layout.part('Karo'),
-    placed = new Map()
-  for (const t of around) {
-    const corner = t.map((i) => [...tiles.at[i], ...tilesUv.get(i)]),
-      spot = (a, b) => {
-        const v = corner[0].map((c, k) => c + ((corner[1][k] - c) * a + (corner[2][k] - c) * b) / 3),
-          key = v.map((c) => c.toFixed(2)).join()
-        if (!placed.has(key)) {
-          placed.set(key, fine.p.length / 3)
-          fine.p.push(...v.slice(0, 3))
-          fine.t.push(...v.slice(3))
-          fine.c.push(...relight(built.light, v.slice(0, 3), [0, 0, 1], KEPT.floor), 255)
-        }
-        return placed.get(key)
-      }
-    for (let a = 0; a < 3; a++)
-      for (let b = 0; a + b < 3; b++) {
-        fine.i.push(spot(a, b), spot(a + 1, b), spot(a, b + 1))
-        if (a + b < 2) fine.i.push(spot(a + 1, b), spot(a + 1, b + 1), spot(a, b + 1))
-      }
-  }
+  const layout = new Shape()
   for (const kit of [built.room, built.goods])
     for (const [name, { p, t, c, i }] of kit.parts) {
       const out = layout.part(name),
@@ -942,7 +914,6 @@ export function garden(input) {
       for (const v of i) out.i.push(v + from)
     }
   node('Garaj düzeni', layout)
-  node('BMW 218i Gran Coupe', built.car)
   node('garaj-kepenk', built.shutter, HANG)
 
   json.buffers[0].byteLength = total

@@ -26,7 +26,7 @@ const original = Object.entries(lock).map(([key, file]) => {
 if (mode === '--pack') {
   mkdirSync(folder, { recursive: true })
   for (const name of readdirSync(folder)) {
-    if (!names.includes(name) && /^(ev|zemin|ufuk)-[0-9a-f]{16}\.(bin|jpg)$/.test(name))
+    if (!names.includes(name) && /^(ev|zemin|ufuk|araba)-[0-9a-f]{16}\.(bin|jpg)$/.test(name))
       unlinkSync(folder + '/' + name)
   }
   mkdirSync(folder + '/licenses', { recursive: true })

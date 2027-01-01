@@ -26,7 +26,8 @@ import { SKY, gleam } from './koy-isik.ts'
 import { Walk } from './world.ts'
 import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
-import { polish } from './parlak.ts'
+import { Ride } from './surus.ts'
+import { createCars } from './araba-model.ts'
 import { forget, keep, lacks } from './cevrimdisi.ts'
 
 const base = import.meta.env.BASE_URL + 'world/'
@@ -35,6 +36,9 @@ const titles: Record<string, string> = {
   [lock.model.source]: 'Ev modeli',
   [lock.grid.source]: 'Yürüyüş verisi',
   [lock.sky.source]: 'Dağ manzarası',
+  [lock.f44.source]: 'BMW modeli',
+  [lock.isuzu.source]: 'Isuzu modeli',
+  [lock.l200.source]: 'L200 modeli',
 }
 const failed = (message: string) => (cause: unknown) => {
   throw new Error(message, { cause })
@@ -141,7 +145,7 @@ export const FAR = 6000,
 export const indoors =
   /^(Mutfak ve|Salon$|Giriş holü|Üst kat \| Koridor|Ortak banyo|Ebeveyn (odası$|giyinme|banyosu)|Çocuk odası|Çatı \| (Sahanlık|Yazılım|Sinema)|(Sauna|Sıcak havuz|Ateş çukuru|Çardak) eşyaları)/
 export const little =
-  /^(Garaj düzeni|BMW|Bahçe eşyaları|Bahçe odunları|Mısır|Salatalık|Sıcak havuz$|Ateş çukuru$|Odun kırma|Duvar lambaları|Çatı \| Taşıyıcılar|Üst kat \| Bölmeler|Giriş katı \| Bölmeler|kapi-(wc|garaj|vestiyer|cocuk|ebeveyn|giyinme|ebeveyn-banyo|ortak-banyo|calisma|sinema|dolap|camasir|kurutma|sicak-oda))/
+  /^(Garaj düzeni|Bahçe eşyaları|Bahçe odunları|Mısır|Salatalık|Sıcak havuz$|Ateş çukuru$|Odun kırma|Duvar lambaları|Çatı \| Taşıyıcılar|Üst kat \| Bölmeler|Giriş katı \| Bölmeler|kapi-(wc|garaj|vestiyer|cocuk|ebeveyn|giyinme|ebeveyn-banyo|ortak-banyo|calisma|sinema|dolap|camasir|kurutma|sicak-oda))/
 // The shutter winds up in the box over the garage door. What rises past the lower edge of the
 // box, 2.06 m above the ground floor, is not drawn.
 function roll(root: Object3D) {
@@ -167,7 +171,7 @@ export function depths(x: number, y: number) {
 }
 // The village seen from here: beyond this many metres a square of houses shows only walls and roofs.
 const CLEAR = 150
-const TRIANGLES = 3614557
+const TRIANGLES = 3495503
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
@@ -185,8 +189,9 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   ])
   progress(88)
   const walker = new Walk(patch(new Int16Array(grid))),
-    gates = new Gates()
-  walker.stops = (x, y, from) => gates.stops(x, y, from)
+    gates = new Gates(),
+    ride = new Ride(walker, gates)
+  walker.stops = (x, y, from) => gates.stops(x, y, from) || ride.stops(x, y, from)
   const house = await new GLTFLoader()
     .parseAsync(model, '')
     .catch(failed('Ev modeli açılamadı. Yeniden dene.'))
@@ -288,7 +293,7 @@ float tree(vec2 q){
   )
   horizon.renderOrder = -1000
   scene.add(horizon)
-  const mirror = polish(renderer, scene, house.scene)
+  const cars = createCars(renderer, scene, camera, sky, ride)
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight)
@@ -300,9 +305,15 @@ float tree(vec2 q){
   }
   function draw() {
     for (const turn of leaves) turn()
-    camera.position.set((walker.x - 470) / 100, walker.eye / 100, (walker.y - 425) / 100)
-    camera.rotation.set(walker.pitch, -walker.yaw, 0, 'YXZ')
-    const near = nearest(walker.x, walker.y),
+    if (ride.inside) {
+      const { position, turn } = ride.view()
+      camera.position.copy(position)
+      camera.quaternion.copy(turn)
+    } else {
+      camera.position.set((walker.x - 470) / 100, walker.eye / 100, (walker.y - 425) / 100)
+      camera.rotation.set(walker.pitch, -walker.yaw, 0, 'YXZ')
+    }
+    const near = ride.inside ? (ride.behind ? 0.2 : 0.05) : nearest(walker.x, walker.y),
       { ours, split } = depths(walker.x, walker.y),
       off = fromWalls(walker.x, walker.y),
       show = (from: number, to: number, close: boolean) => {
@@ -320,6 +331,7 @@ float tree(vec2 q){
       whole.visible = !(plain.visible = box.distanceToPoint(camera.position) > CLEAR)
     green.follow(walker.x, walker.y)
     yards.follow(camera.position)
+    cars.follow(camera.position)
     horizon.position.copy(camera.position)
     renderer.info.reset()
     renderer.clear()
@@ -330,7 +342,20 @@ float tree(vec2 q){
   resize()
   progress(95)
   for (const turn of leaves) turn()
-  mirror()
   draw()
-  return { walker, gates, resize, draw, renderer, scene, camera }
+  // The cars come after the house and one by one, so nobody waits for them at the door. `came` is
+  // told of each.
+  const arrive = async (came: () => void) => {
+    const lost: unknown[] = []
+    for (const car of ride.cars)
+      try {
+        await cars.add(car, await unpack(lock[car.kind.id]))
+        came()
+      } catch (e) {
+        // The others may still come.
+        lost.push(e)
+      }
+    if (lost.length) throw lost[0]
+  }
+  return { walker, gates, ride, resize, draw, pose: cars.pose, arrive, renderer, scene, camera }
 }

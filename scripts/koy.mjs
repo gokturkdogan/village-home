@@ -3,16 +3,20 @@
 // samples by the thousand while one walks, so the wood and the tea add little to the download.
 import { AREA, share } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
-import { houses, loose, minaret, mosque, poles, tea, things, turned } from '../src/koy.ts'
+import { garden, houses, loose, minaret, mosque, poles, tea, things, turned, wood } from '../src/koy.ts'
 import { Shape, random } from './avlu-sekil.mjs'
+import { masts } from './ince-esya.mjs'
+import { HOMES } from './ince-evler.mjs'
 import { Bitki, hydrangeas, kinds, smallOnes, stones, teaBush } from './koy-agac.mjs'
 import { bina, cami, ek, indra, minare } from './koy-bina.mjs'
 import { above, foliage, map, photo, portraits } from './koy-doku.mjs'
 import { cars } from './koy-arac.mjs'
 import { lines, place, stores } from './koy-esya.mjs'
 import { Yapi } from './koy-sekil.mjs'
+import { HOMES as SLOPE } from './yamac-evler.mjs'
+import { cover } from './yamac-ortu.mjs'
 
-const DRAW = { ev: bina, ek, indra, cami }
+const DRAW = { ev: bina, ek, indra, cami, ...HOMES, ...SLOPE }
 // The far trees: three upright pictures through one axis, 1 m high.
 function screens({ wide, high }, n, count) {
   const s = new Bitki(),
@@ -102,9 +106,9 @@ export function village(glb, nodes) {
   picture(
     'Örtü',
     map(AREA, 250, (x, y) => [
-      share(1, x, y),
+      wood(x, y),
       Math.max(0, Math.min(1, 0.5 + tea(x, y))),
-      share(3, x, y),
+      garden(x, y) ? 0 : share(3, x, y),
     ]),
     'image/png',
     1,
@@ -128,7 +132,8 @@ export function village(glb, nodes) {
 
   // Buildings by squares of 180 m, each square once with all parts and once in a few faces.
   const squares = new Map()
-  houses.forEach((house, seed) => {
+  houses.forEach((house) => {
+    const seed = house.n
     const id = Math.floor(house.at[0] / 18000) + ' ' + Math.floor(house.at[1] / 18000)
     if (!squares.has(id)) squares.set(id, [new Shape(), new Shape()])
     // The entrance lies level with the land before it.
@@ -144,11 +149,12 @@ export function village(glb, nodes) {
           [-1, 1].map((b) => land(...turned(house.at, house.a, a * hu, b * hv))),
         ),
       ),
-      z = Math.min(land(...turned(house.at, house.a, du, dv)) + 15, low + 640),
+      z = house.z ?? Math.min(land(...turned(house.at, house.a, du, dv)) + 15, low + 640),
       ground = (u, v) => land(...turned(house.at, house.a, u, v)) - z
     squares.get(id).forEach((shape, far) => {
       const tools = (place) => Object.assign(new Yapi(shape, place), { far: !!far })
-      DRAW[house.type](tools({ at: house.at, a: house.a, z, seed: seed + 11 }), house, ground, !!far)
+      const draw = DRAW[house.look || house.type]
+      draw(tools({ at: house.at, a: house.a, z, seed: seed + 11 }), house, ground, !!far)
       if (house === mosque) minare(tools({ ...minaret, z: land(...minaret.at) }), !!far)
     })
   })
@@ -159,12 +165,16 @@ export function village(glb, nodes) {
     ),
   )
   const yards = new Shape(),
-    wires = new Shape()
+    wires = new Shape(),
+    leaves = new Shape()
   things.forEach((thing, k) => loose(thing.name) || place(yards, thing, k + 71))
   lines(wires, poles)
+  masts(wires)
+  cover(leaves)
   nodes.push(
     { name: 'Aktaş | Eşyalar', parts: yards.parts },
     { name: 'Aktaş | Direkler ve teller', parts: wires.parts },
+    { name: 'Aktaş | Yamaç örtüsü', parts: leaves.parts },
   )
 
   // Cars, firewood and beehives stand once in the model as well.

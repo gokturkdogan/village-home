@@ -7,6 +7,9 @@
 :root {
   --pad: clamp(20px, 4.6vw, 86px);
   --edge: max(22px, env(safe-area-inset-bottom));
+  /* How wide the map is and how far above the lower edge it ends. */
+  --map: clamp(130px, 13.5vw, 190px);
+  --low: var(--edge);
   --accent: #f4d49e;
   --light: #fff8eb;
   --dark: #14201d;
@@ -313,7 +316,8 @@ kbd {
   max-width: 88vw;
   width: max-content;
 }
-#act {
+#act,
+#ride {
   position: fixed;
   left: 50%;
   bottom: calc(var(--edge) + 64px);
@@ -324,8 +328,93 @@ kbd {
   white-space: nowrap;
   touch-action: none;
 }
-#act:active {
+#ride {
+  bottom: calc(var(--edge) + 120px);
+}
+#act:active,
+#ride:active {
   transform: translateX(-50%) scale(0.98);
+}
+/* In the lower left corner, on a phone above the stick. A thumb that looks around may start on it. */
+#map {
+  position: fixed;
+  left: max(var(--pad), env(safe-area-inset-left));
+  bottom: var(--low);
+  width: var(--map);
+  height: var(--map);
+  border: 2px solid #fff8ebb0;
+  border-radius: 50%;
+  background: #1f342b;
+  box-shadow: 0 3px 16px #0006;
+  pointer-events: none;
+}
+#call {
+  position: fixed;
+  left: max(var(--pad), env(safe-area-inset-left));
+  bottom: calc(var(--low) + var(--map) + 12px);
+  min-height: 46px;
+  padding: 0 16px 0 11px;
+  gap: 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  touch-action: none;
+}
+#call svg {
+  display: none;
+}
+/* What the driver needs: speed, camera and lamps, on a phone also the pedals. */
+#dash p {
+  position: fixed;
+  right: max(var(--pad), env(safe-area-inset-right));
+  bottom: var(--edge);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 18px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#dash b {
+  min-width: 1.9em;
+  font-size: 27px;
+  text-align: right;
+}
+#dash i {
+  min-width: 1.7em;
+  font-style: normal;
+  font-weight: 700;
+  text-align: right;
+  color: var(--accent);
+}
+#camera,
+#lamps,
+.pedal {
+  position: fixed;
+  touch-action: none;
+}
+#camera {
+  right: max(var(--pad), env(safe-area-inset-right));
+  bottom: calc(var(--edge) + 62px);
+}
+#lamps {
+  right: calc(max(var(--pad), env(safe-area-inset-right)) + 56px);
+  bottom: calc(var(--edge) + 62px);
+}
+.pedal {
+  display: none;
+  align-items: flex-end;
+  width: 66px;
+  padding: 0 0 12px;
+  border: 1px solid #fff7;
+  border-radius: 18px;
+  background: repeating-linear-gradient(#fff3 0 2px, transparent 2px 15px), #13231d73;
+  font-size: 14px;
+}
+.pedal.down {
+  background: repeating-linear-gradient(#0003 0 2px, transparent 2px 15px), var(--accent);
+  color: var(--dark);
 }
 #hint:empty {
   display: none;
@@ -378,7 +467,7 @@ dialog {
   max-width: min(94vw, 100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
   max-height: min(88dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
   overflow: auto;
-  width: 880px;
+  width: 1000px;
   --space: clamp(20px, 4vw, 38px);
   padding: 0 var(--space) var(--space);
   scroll-padding: 110px 0 12px;
@@ -409,7 +498,9 @@ dialog::backdrop {
 .here p {
   margin: 0;
 }
-#home {
+#home,
+#visits button,
+#fetch {
   min-height: 44px;
   padding: 0 18px;
   font-size: 0.94rem;
@@ -418,8 +509,12 @@ h2 {
   font-size: clamp(32px, 5vw, 47px);
 }
 #close,
+#carsClose,
 #settingsClose {
   background: #fff1;
+}
+#locations {
+  max-height: min(94dvh, 100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
 }
 #settings {
   width: 460px;
@@ -433,7 +528,8 @@ h2 {
   min-height: 52px;
   margin-top: 14px;
 }
-#senseValue {
+#senseValue,
+#volumeValue {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
@@ -445,7 +541,8 @@ h2 {
   outline: 3px solid #eec58f;
   outline-offset: 3px;
 }
-#sense {
+#sense,
+#volume {
   width: 100%;
   height: 44px;
   margin: 0;
@@ -462,6 +559,117 @@ h2 {
 }
 .credit a {
   color: var(--accent);
+}
+.atlas {
+  position: relative;
+  margin-top: 14px;
+}
+#atlas {
+  display: block;
+  width: 100%;
+  height: clamp(170px, 44dvh, 480px);
+  border: 1px solid #fff8eb59;
+  border-radius: 16px;
+  background: #1f342b;
+  touch-action: none;
+  cursor: grab;
+}
+#atlas:active {
+  cursor: grabbing;
+}
+.atlas div {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+}
+.aside {
+  margin: 10px 0 0;
+  font-size: 14px;
+  opacity: 0.8;
+}
+#visits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 15px;
+}
+#visits h3 {
+  width: 100%;
+  margin: 0;
+}
+/* The menu that calls a car. Nothing else is in sight behind it. */
+body:has(#cars[open]) :is(#welcome, #controls, #version, header) {
+  visibility: hidden;
+}
+#cars {
+  width: 940px;
+}
+#cars .title {
+  padding-bottom: 14px;
+}
+#fleet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+#fleet button {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  justify-items: start;
+  justify-content: stretch;
+  padding: 0 0 14px;
+  overflow: hidden;
+  border: 1px solid #fff8eb38;
+  border-radius: 16px;
+  background: #fff8eb0f;
+  text-align: left;
+}
+#fleet button:hover,
+#fleet button:focus-visible {
+  border-color: var(--accent);
+  background: #fff8eb1f;
+}
+/* Within the card, for the list cuts off what stands out above it. */
+#fleet button:focus-visible {
+  outline-offset: -3px;
+}
+#fleet button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#fleet img {
+  width: 100%;
+  height: auto;
+  margin-bottom: 9px;
+  background: #1f342b;
+}
+#fleet :is(b, span, small) {
+  padding: 0 16px;
+}
+#fleet b {
+  font-size: 1.08rem;
+}
+#fleet span {
+  font-size: 0.9rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
+#fleet small {
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+#fleet kbd {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #14201dd9;
 }
 #groups {
   display: grid;
@@ -505,42 +713,148 @@ h3 {
     display: none;
   }
 }
+/* Aside in the car, above the map, where they hide neither the road nor the dials. */
+@media not (pointer: coarse) {
+  [data-seated] :is(#act, #ride) {
+    left: max(var(--pad), env(safe-area-inset-left));
+    transform: none;
+  }
+  [data-seated] #act {
+    bottom: calc(var(--low) + var(--map) + 12px);
+  }
+  [data-seated] #ride {
+    bottom: calc(var(--low) + var(--map) + 68px);
+  }
+}
+/* Too narrow for the long hints beside the map. */
+@media (max-width: 850px) {
+  #hint {
+    bottom: calc(var(--edge) + 180px);
+  }
+}
 @media (pointer: coarse), (any-pointer: coarse) {
+  :root {
+    --map: clamp(84px, 27vmin, 150px);
+    --low: calc(var(--edge) + 154px);
+  }
   #stick,
   .touch-note {
     display: block;
   }
-  #sprint {
+  #sprint,
+  .pedal {
     display: flex;
   }
+  [data-driving] #sprint {
+    display: none;
+  }
   #hint {
-    bottom: calc(var(--edge) + 160px);
+    bottom: calc(var(--low) + var(--map) + 12px);
+  }
+  #gas,
+  #brake {
+    bottom: calc(var(--edge) + 12px);
+  }
+  #gas {
+    right: max(var(--pad), env(safe-area-inset-right));
+    height: 122px;
+  }
+  #brake {
+    right: calc(max(var(--pad), env(safe-area-inset-right)) + 76px);
+    height: 92px;
+  }
+  /* Beside the map, where no thumb rests. */
+  #camera,
+  #lamps {
+    right: auto;
+    left: calc(max(var(--pad), env(safe-area-inset-left)) + var(--map) + 10px);
+    bottom: var(--low);
+  }
+  #lamps {
+    left: calc(max(var(--pad), env(safe-area-inset-left)) + var(--map) + 68px);
+  }
+  #dash p {
+    top: calc(max(env(safe-area-inset-top), clamp(16px, 4vh, 42px)) + 54px);
+    bottom: auto;
+  }
+  [data-driving] #hint {
+    bottom: calc(var(--low) + var(--map) + 12px);
   }
 }
 @media (pointer: coarse) {
   .kbd,
-  #act kbd {
+  #act kbd,
+  #ride kbd,
+  #fleet kbd,
+  #call :is(kbd, span) {
     display: none;
   }
+  #call {
+    left: calc(max(var(--pad), env(safe-area-inset-left)) + var(--map) + 10px);
+    bottom: var(--low);
+    width: 46px;
+    padding: 0;
+  }
+  #call svg {
+    display: block;
+  }
   /* Within reach of the right thumb, above the run button. */
-  #act {
+  #act,
+  #ride {
     left: auto;
     right: max(var(--pad), env(safe-area-inset-right));
     bottom: calc(var(--edge) + 92px);
     transform: none;
     padding: 0 18px;
   }
-  #act:active {
+  #ride,
+  [data-driving] #act {
+    bottom: calc(var(--edge) + 148px);
+  }
+  [data-driving] #ride {
+    bottom: calc(var(--edge) + 204px);
+  }
+  #act:active,
+  #ride:active {
     transform: scale(0.98);
+  }
+}
+/* Held upright the words of a door reach far to the left, so the buttons of the car go above the map. */
+@media (pointer: coarse) and (max-width: 535px) {
+  /* Long words take two lines beside the stick. */
+  #act {
+    max-width: calc(100vw - 2 * var(--pad) - 140px);
+    white-space: normal;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  #camera,
+  #lamps {
+    left: max(var(--pad), env(safe-area-inset-left));
+    bottom: calc(var(--low) + var(--map) + 12px);
+  }
+  #lamps {
+    left: calc(max(var(--pad), env(safe-area-inset-left)) + 58px);
+  }
+  [data-driving] #hint {
+    bottom: calc(var(--low) + var(--map) + 70px);
   }
 }
 /* No room beside the joystick on the narrowest phones. */
 @media (pointer: coarse) and (max-width: 359px) {
   #act {
     bottom: calc(var(--edge) + 154px);
+    max-width: calc(100vw - 2 * var(--pad) - var(--map) - 10px);
+  }
+  #ride {
+    bottom: calc(var(--edge) + 210px);
+  }
+  #call {
+    left: max(var(--pad), env(safe-area-inset-left));
+    bottom: calc(var(--low) + var(--map) + 12px);
   }
   #hint {
-    bottom: calc(var(--edge) + 212px);
+    bottom: calc(var(--low) + var(--map) + 70px);
   }
 }
 @media (max-width: 535px) {
@@ -578,10 +892,59 @@ h3 {
   #groups button {
     font-size: 0.89rem;
   }
+  /* One below the other, the picture beside the words. */
+  #fleet {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  #fleet button {
+    grid-template-columns: 42% 1fr;
+    align-content: center;
+    padding: 0;
+  }
+  #fleet img {
+    grid-row: 1 / 5;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+  }
+  #fleet :is(b, span, small) {
+    padding: 0 12px;
+  }
+  #fleet b {
+    align-self: end;
+    padding-top: 10px;
+  }
+  #fleet small {
+    padding-bottom: 10px;
+  }
 }
 @media (max-height: 500px) {
   .title {
     padding-top: 14px;
+  }
+  #cars .title {
+    padding-bottom: 8px;
+  }
+  #fleet button {
+    padding-bottom: 9px;
+  }
+  /* One short row, so the map below it is seen at once. */
+  :is(#locations, #cars) h2 {
+    font-size: 26px;
+  }
+  .here {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 0;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .here button {
+    white-space: nowrap;
+  }
+  .atlas {
+    margin-top: 10px;
   }
   #welcome {
     bottom: calc(55px + var(--edge));
@@ -605,6 +968,33 @@ h3 {
   #hint {
     bottom: var(--edge);
     max-width: 44vw;
+  }
+}
+/* On a phone held sideways the speed stands beside the buttons at the top. */
+@media (pointer: coarse) and (max-height: 500px) {
+  #dash p {
+    top: max(env(safe-area-inset-top), clamp(16px, 4vh, 42px));
+    right: calc(max(var(--pad), env(safe-area-inset-right)) + 112px);
+  }
+  [data-driving] #hint {
+    bottom: calc(var(--edge) + 208px);
+  }
+}
+/* Three rows above the pedals do not fit on the lowest phones. */
+@media (pointer: coarse) and (max-height: 360px) {
+  :root {
+    --map: 72px;
+  }
+  [data-driving] #floor {
+    display: none;
+  }
+  [data-driving] #ride {
+    right: calc(max(var(--pad), env(safe-area-inset-right)) + 158px);
+    bottom: calc(var(--edge) + 12px);
+  }
+  [data-driving] #hint {
+    bottom: calc(var(--edge) + 72px);
+    max-width: 39vw;
   }
 }
 /* The installed app runs under the clock and the Dynamic Island, to every edge. Some iOS versions

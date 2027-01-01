@@ -27,7 +27,7 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, '1bbaac90f690005719ea7884c256f1c900a6611ef107f02d819a777ba72ac596')
+  assert.equal(lock.model.sha256, '8af236dbe42afc964a12d14047f72c1e6e89c62d51ecc1f6a9ebb46f50a62a0a')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
@@ -163,7 +163,6 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
     'Çardak eşyaları',
     'Mısır ve fasulye, ön',
     'Garaj düzeni',
-    'BMW 218i Gran Coupe',
     'garaj-kepenk',
     'kapi-sauna',
   ]) {
@@ -951,8 +950,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 37 dokuyu okuyabiliyor', asyn
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 861)
-  assert.equal(triangles, 3614557)
+  assert.equal(primitives, 867)
+  assert.equal(triangles, 3495503)
   // The samples of plants and cars stand at the origin of the plan. src/bitki.ts and
   // src/koy-esya.ts take them out.
   for (const o of gltf.scene.children.filter((o) => /^(Örnek|Eşya) \| /.test(o.userData.name)))
@@ -1096,7 +1095,6 @@ test('Three.js geometriyi, renkleri ve kullanılan 37 dokuyu okuyabiliyor', asyn
     ['Salatalık ve domates', -0.2],
     ['Salatalık, biber ve lahana', -0.2],
     ['Garaj düzeni', 1.3],
-    ['BMW 218i Gran Coupe', 1.3],
     // The floor of the sauna lies at -0.33.
     ['Sauna', 1.3, -0.28],
     ['Sauna eşyaları', 1.3, -0.28],

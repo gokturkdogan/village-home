@@ -8,7 +8,7 @@ const wanted = [
   /^index\.html$/,
   /^zirve\.svg$/,
   /^manifest\.webmanifest$/,
-  /^assets\/[\w-]+\.(js|css|jpg)$/,
+  /^assets\/[\w-]+\.(js|css|jpg|mp3)$/,
   /^assets\/\w+-latin(-ext)?-[\w-]+\.woff2$/,
 ]
 const lock = JSON.parse(readFileSync('world.lock.json', 'utf8'))

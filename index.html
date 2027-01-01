@@ -29,7 +29,13 @@
     </picture>
     <div class="shade"></div>
     <header>
-      <button id="spot" class="glass" aria-label="Konum seç" title="Konum seç (M)" disabled>
+      <button
+        id="spot"
+        class="glass"
+        aria-label="Harita ve konumlar"
+        title="Harita ve konumlar (M)"
+        disabled
+      >
         <svg viewBox="0 0 24 24">
           <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
           <circle cx="12" cy="10" r="2.8" />
@@ -73,7 +79,7 @@
         </button>
         <button id="choose" class="glass">
           <svg viewBox="0 0 24 24"><path d="M2 5 9 2l6 3 7-3v17l-7 3-6-3-7 3V5Zm7-3v17m6-14v17" /></svg
-          >Konum seç
+          >Harita
         </button>
         <button id="tune" class="glass">
           <svg viewBox="0 0 24 24">
@@ -89,7 +95,8 @@
       <div class="kbd">
         <span><kbd>W A S D</kbd> Yürü</span><span><kbd>Fare</kbd> Etrafa bak</span
         ><span><kbd>Shift</kbd> Koş</span><span><kbd>C</kbd> Eğil</span><span><kbd>E</kbd> Kapı</span
-        ><span><kbd>Esc</kbd> Menü</span>
+        ><span><kbd>F</kbd> Araba</span><span><kbd>G</kbd> Araba çağır</span
+        ><span><kbd>M</kbd> Harita</span><span><kbd>Esc</kbd> Menü</span>
       </div>
       <span class="touch-note"
         >Sol başparmağınla yürü, sağda sürükleyerek bak, sağ üstten duraklat.</span
@@ -98,6 +105,32 @@
     <div id="play" hidden>
       <div id="reticle"></div>
       <button id="act" class="glass" hidden><kbd>E</kbd><span id="actText"></span></button>
+      <button id="ride" class="glass" hidden><kbd>F</kbd><span id="rideText"></span></button>
+      <canvas id="map" role="img" aria-label="Çevrenin haritası"></canvas>
+      <button id="call" class="glass" aria-label="Araba çağır" title="Araba çağır (G)" hidden>
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M3 20v-4l2-5h10l2 5v4M3 16h14M5.5 20v1.5m9-1.5v1.5M17 3.5A5 5 0 0 1 20.5 7M17.5.5a8 8 0 0 1 6 6"
+          />
+        </svg>
+        <kbd>G</kbd><span>Araba çağır</span>
+      </button>
+      <div id="dash" hidden>
+        <p class="glass"><b id="speed">0</b> km/sa <i id="gear">D1</i></p>
+        <button id="camera" class="glass round" title="Kamera (V)" aria-label="Kamera">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 8h4l2-3h6l2 3h4v11H3Z" />
+            <circle cx="12" cy="13" r="3.6" />
+          </svg>
+        </button>
+        <button id="lamps" class="glass round" title="Farlar (L)" aria-label="Farlar">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 5c-6 0-9 3-9 7s3 7 9 7c2-4 2-10 0-14Zm4 2h5m-4 5h5m-6 5h5" />
+          </svg>
+        </button>
+        <button id="brake" class="pedal" aria-label="Fren ve geri"><span>Fren</span></button>
+        <button id="gas" class="pedal" aria-label="Gaz"><span>Gaz</span></button>
+      </div>
       <div id="stick" aria-label="Yürüyüş kolu"><div id="thumb"></div></div>
       <button id="sprint" class="glass round" aria-pressed="false" title="Koş" aria-label="Koş">
         <svg viewBox="0 0 24 24">
@@ -109,7 +142,7 @@
     </div>
     <dialog id="locations" aria-labelledby="locationsTitle">
       <div class="title">
-        <h2 id="locationsTitle">Konum seç</h2>
+        <h2 id="locationsTitle">Harita</h2>
         <button id="close" aria-label="Kapat" class="round">
           <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
         </button>
@@ -118,7 +151,40 @@
         <p id="here"></p>
         <button id="home" class="glass">Başlangıca dön</button>
       </div>
+      <div class="atlas">
+        <canvas
+          id="atlas"
+          role="img"
+          aria-label="Büyük harita. Bulunduğun yeri, arabaları ve konumları gösterir."
+        ></canvas>
+        <div>
+          <button id="closer" class="glass round" title="Yakınlaştır" aria-label="Yakınlaştır">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+          <button id="wider" class="glass round" title="Uzaklaştır" aria-label="Uzaklaştır">
+            <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+          </button>
+          <button id="centre" class="glass round" title="Bana dön" aria-label="Bana dön">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="6.5" />
+              <circle cx="12" cy="12" r="1.5" />
+              <path d="M12 2v3.5m0 13V22M2 12h3.5m13 0H22" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <p class="aside">Işınlanmak için haritadaki bir noktaya veya aşağıdan bir konuma bas.</p>
+      <section id="visits" hidden><h3>Arabaların yanı</h3></section>
       <div id="groups"></div>
+    </dialog>
+    <dialog id="cars" aria-labelledby="carsTitle">
+      <div class="title">
+        <h2 id="carsTitle">Araba çağır</h2>
+        <button id="carsClose" aria-label="Kapat" class="round">
+          <svg viewBox="0 0 24 24"><path d="M6 6 18 18M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <div id="fleet"></div>
     </dialog>
     <dialog id="settings" aria-labelledby="settingsTitle">
       <div class="title">
@@ -132,14 +198,40 @@
         <input id="sense" type="range" min="0.3" max="2.5" step="0.1" value="1" />
       </label>
       <label class="setting">
+        <span>Ses düzeyi</span><span id="volumeValue">%80</span>
+        <input id="volume" type="range" min="0" max="100" step="5" value="80" />
+      </label>
+      <label class="setting">
         <span>Yürüyüş sallantısı</span>
         <input id="sway" type="checkbox" />
       </label>
+      <div class="setting" id="garage" hidden>
+        <span>Arabalar</span>
+        <button id="fetch" class="glass">Yerlerine götür</button>
+      </div>
       <p class="credit">
         Aktaş köyünün planı: yollar ve adlar
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
           >© OpenStreetMap katkıcıları</a
         >, evler ve orman Esri World Imagery, yükseklik SRTM.
+      </p>
+      <p class="credit">
+        Ses kayıtları
+        <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a
+        >'tan kısaltılıp temizlendi: karatavuk Taka (<a
+          href="https://creativecommons.org/licenses/by/2.5/deed.tr"
+          target="_blank"
+          rel="noopener"
+          >CC BY 2.5</a
+        >). Kızılgerdan Amada44, guguk Σ64, ateş ve cırcır böcekleri Glaneur de sons, arılar reinsamba
+        (<a href="https://creativecommons.org/licenses/by/3.0/deed.tr" target="_blank" rel="noopener"
+          >CC BY 3.0</a
+        >). Baykuş W.carter (<a
+          href="https://creativecommons.org/licenses/by/4.0/deed.tr"
+          target="_blank"
+          rel="noopener"
+          >CC BY 4.0</a
+        >). Orman nille, çeşme aldor.
       </p>
     </dialog>
     <noscript>3B gezinti için JavaScript gerekiyor.</noscript>
