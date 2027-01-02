@@ -44,6 +44,7 @@ const titles: Record<string, string> = {
   [lock.raptor.source]: 'Raptor modeli',
   [lock.transit.source]: 'Transit modeli',
   [lock.egea.source]: 'Egea modeli',
+  [lock.hilux.source]: 'Hilux modeli',
   [lock.dog.source]: 'Köpek modeli',
 }
 const failed = (message: string) => (cause: unknown) => {
@@ -179,7 +180,7 @@ export function depths(x: number, y: number) {
 const CLEAR = 150,
   // From the air one looks at it, and nothing else is drawn whole.
   ALOFT = 700
-const TRIANGLES = 3794897
+const TRIANGLES = 3789345
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')

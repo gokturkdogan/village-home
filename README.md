@@ -1,74 +1,146 @@
-# Dağ Evi / Three.js
+<div align="center">
 
-Rize Pazar'ın Aktaş köyünde bir tepede duran üç katlı evde ve köyün yollarında serbest birinci şahıs gezinti için çalışan başlangıç kodu ve Claude Code geliştirme planı. Özgün GLB'den üretilen model yüklenir, yürüyüş zemini ayrı tutulur. Başlamak için [BASLA.md](BASLA.md) dosyasını oku.
+<a href="https://village-home.vercel.app/"><img src="docs/readme/acilis.webp" width="100%" alt="Xunar Köyü: Kaçkarların önünde dağ evi, havadan"></a>
 
-| Konu | Seçim |
-| --- | --- |
-| Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
-| Görüntü | Three.js r180, WebGL 2, GLTFLoader |
-| Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | `Dag-Evi-2.glb`, 240 düğüm, 3.495.503 üçgen, 44 malzeme, 39 gömülü resim, ayrı dağ ufku ve sürülebilir altı araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`) ve köpek (`Kopek.glb`) |
-| Uygulama verisi | Oturum belleği. Veritabanı, kullanıcı girişi ve API yok |
-| Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
+<a href="https://village-home.vercel.app/"><img src="docs/readme/oyna.svg" width="280" alt="Tarayıcıda oyna"></a>
 
-## Çalıştırma ve doğrulama
+**Rize'nin Aktaş köyü, tarayıcında.** Evi gez, köyde yürü, arabaya atla.
+
+<img src="docs/readme/sayilar.svg" width="100%" alt="3,8 milyon üçgen, 158 köy evi, 23 km yol, 28 ışınlanma noktası, 6 araba, 0 sunucu">
+
+</div>
+
+<br>
+
+<h2 align="center">Keşfet</h2>
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/readme/yuru.webp" width="100%" alt="Kapı açılıyor, evin içine yürünüyor"><br><b>Yürü</b></td>
+    <td width="50%" align="center"><img src="docs/readme/sur.webp" width="100%" alt="Çay bahçelerinin arasındaki yolda araba sürülüyor"><br><b>Sür</b></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/readme/cagir.webp" width="100%" alt="Menüden seçilen araba garajın önüne geliyor"><br><b>Araba çağır</b></td>
+    <td width="50%" align="center"><img src="docs/readme/isinlan.webp" width="100%" alt="Haritada cami avlusuna basılıyor ve oraya gidiliyor"><br><b>Işınlan</b></td>
+  </tr>
+</table>
+
+<br>
+
+<h2 align="center">Ev</h2>
+
+<img src="docs/readme/ev.webp" width="100%" alt="Evin odaları ve bahçesi: salon, mutfak, ebeveyn odası, çalışma odası, sinema, sıcak havuz ve sauna, ateş çukuru, kamelya">
+
+<br>
+
+<h2 align="center">Garaj</h2>
+
+<img src="docs/readme/garaj.webp" width="100%" alt="Altı araba: BMW 218i, Isuzu kamyonet, Mitsubishi L200, Ford F-150 Raptor, Ford Transit, Fiat Egea">
+
+<br>
+
+<h2 align="center">Kontroller</h2>
+
+<img src="docs/readme/tuslar.svg" width="100%" alt="W A S D yürü ve sür, Boşluk el freni, fare etrafa bak, Shift koş, C eğil, E kapıyı aç, F arabaya bin, G araba çağır, M menü ve harita, V kamera, L farlar">
+
+<p align="center"><sub>Telefonda aynı oyun ekrandaki kol ve düğmelerle oynanır.</sub></p>
+
+<br>
+
+<h2 align="center">Nasıl yapıldı</h2>
+
+<img src="docs/readme/nasil.svg" width="100%" alt="Gerçek köyün verisi, Node betikleri, tek GLB, Three.js, tarayıcı">
+
+<br>
+
+<h2 align="center">Teknolojiler</h2>
+
+<p align="center">
+  <a href="https://threejs.org"><img src="docs/readme/logo/threejs.svg" width="128" alt="Three.js"></a>
+  <a href="https://www.typescriptlang.org"><img src="docs/readme/logo/typescript.svg" width="128" alt="TypeScript"></a>
+  <a href="https://vite.dev"><img src="docs/readme/logo/vite.svg" width="128" alt="Vite"></a>
+  <a href="https://nodejs.org"><img src="docs/readme/logo/nodejs.svg" width="128" alt="Node.js"></a>
+  <a href="https://www.khronos.org/webgl/"><img src="docs/readme/logo/webgl.svg" width="128" alt="WebGL 2"></a>
+  <a href="https://www.khronos.org/gltf/"><img src="docs/readme/logo/gltf.svg" width="128" alt="glTF"></a>
+  <a href="https://developer.mozilla.org/docs/Web/API/Web_Audio_API"><img src="docs/readme/logo/webaudio.svg" width="128" alt="Web Audio"></a>
+  <a href="https://developer.mozilla.org/docs/Web/Progressive_web_apps"><img src="docs/readme/logo/pwa.svg" width="128" alt="PWA"></a>
+  <a href="https://developer.mozilla.org/docs/Web/HTML"><img src="docs/readme/logo/html5.svg" width="128" alt="HTML5"></a>
+  <a href="https://developer.mozilla.org/docs/Web/CSS"><img src="docs/readme/logo/css.svg" width="128" alt="CSS"></a>
+  <a href="https://vercel.com"><img src="docs/readme/logo/vercel.svg" width="128" alt="Vercel"></a>
+  <a href="https://www.npmjs.com"><img src="docs/readme/logo/npm.svg" width="128" alt="npm"></a>
+  <a href="https://chromedevtools.github.io/devtools-protocol/"><img src="docs/readme/logo/chrome.svg" width="128" alt="Chrome DevTools Protocol"></a>
+  <a href="https://prettier.io"><img src="docs/readme/logo/prettier.svg" width="128" alt="Prettier"></a>
+  <a href="https://www.python.org"><img src="docs/readme/logo/python.svg" width="128" alt="Python"></a>
+  <a href="https://numpy.org"><img src="docs/readme/logo/numpy.svg" width="128" alt="NumPy"></a>
+  <a href="https://ffmpeg.org"><img src="docs/readme/logo/ffmpeg.svg" width="128" alt="FFmpeg"></a>
+  <a href="https://www.blender.org"><img src="docs/readme/logo/blender.svg" width="128" alt="Blender"></a>
+  <a href="https://github.com/gokturkdogan/village-home"><img src="docs/readme/logo/github.svg" width="128" alt="GitHub"></a>
+  <a href="https://claude.com/claude-code"><img src="docs/readme/logo/claude.svg" width="128" alt="Claude Code"></a>
+  <a href="https://github.com/101arrowz/fflate"><img src="docs/readme/logo/fflate.svg" width="128" alt="fflate"></a>
+  <a href="https://github.com/jpeg-js/jpeg-js"><img src="docs/readme/logo/jpegjs.svg" width="128" alt="jpeg-js"></a>
+  <a href="https://fontsource.org/fonts/fraunces"><img src="docs/readme/logo/fraunces.svg" width="128" alt="Fraunces"></a>
+  <a href="https://fontsource.org/fonts/manrope"><img src="docs/readme/logo/manrope.svg" width="128" alt="Manrope"></a>
+</p>
+
+<br>
+
+<h2 align="center">Kaynaklar</h2>
+
+<p align="center">
+  <a href="https://www.openstreetmap.org/copyright"><img src="docs/readme/logo/openstreetmap.svg" width="194" alt="OpenStreetMap: yollar ve yer adları"></a>
+  <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9"><img src="docs/readme/logo/esri.svg" width="194" alt="Esri World Imagery: çatılar, orman ve çay"></a>
+  <a href="https://registry.opendata.aws/terrain-tiles/"><img src="docs/readme/logo/nasa.svg" width="194" alt="NASA SRTM: yamacın yüksekliği"></a>
+  <a href="https://commons.wikimedia.org"><img src="docs/readme/logo/wikimedia.svg" width="194" alt="Wikimedia Commons: kuş, ateş ve su sesleri"></a>
+  <a href="https://polyhaven.com"><img src="docs/readme/logo/polyhaven.svg" width="194" alt="Poly Haven: kaplama fotoğrafları"></a>
+  <a href="https://ambientcg.com"><img src="docs/readme/logo/ambientcg.svg" width="194" alt="ambientCG: çimen ve yapraklar"></a>
+  <a href="https://sketchfab.com"><img src="docs/readme/logo/sketchfab.svg" width="194" alt="Sketchfab: L200, Egea ve köpek"></a>
+  <a href="https://creativecommons.org"><img src="docs/readme/logo/creativecommons.svg" width="194" alt="Creative Commons: CC0, CC BY, CC BY-NC"></a>
+</p>
+
+<details>
+<summary><b>Emeği geçenler ve lisanslar</b></summary>
+
+<br>
+
+| | Eser | Sahibi | Lisans |
+| :-: | --- | --- | --- |
+| 🗺️ | Yollar ve yer adları | [© OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
+| 🛻 | [Mitsubishi L200 Double Cab](https://sketchfab.com/3d-models/mitsubishi-l200-double-cab-91514abc6abe4621abd7928af4e44e9b) | Nieve5677 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 🚗 | [Fiat Tipo / Egea](https://sketchfab.com/3d-models/fiat-tipo-egea-d08a2c634d814a3194265a7a733b76e7) | KOElkastasbers | [Sketchfab Standard](https://sketchfab.com/licenses) |
+| 🐕 | [Dog-Chihuahua](https://sketchfab.com/3d-models/dog-chihuahua-84a3f9020b3a4788986bc1d525324c4e) | thanatosforest | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| 🐦 | Karatavuk | Taka | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
+| 🐦 | Kızılgerdan | Amada44 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 🐦 | Guguk | Σ64 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 🦉 | Baykuş | W.carter | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| 🔥 | Ateş, cırcır böcekleri | Glaneur de sons | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 🐝 | Arılar | reinsamba | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| ⛲ | Çeşme, orman | aldor, nille | Kamu malı |
+| 🧱 | Kaplamalar | Poly Haven, ambientCG | CC0 |
+
+Modeller ve kayıtlar oyun için düzenlendi. Ayrıntılar: [docs/KAYNAKLAR.md](docs/KAYNAKLAR.md). Logolar sahiplerinin markasıdır.
+
+</details>
+
+<br>
+
+<h2 align="center">Çalıştır</h2>
 
 ```sh
+git clone https://github.com/gokturkdogan/village-home.git
+cd village-home
 npm ci
-npm run check
 npm run dev
 ```
 
-Üretim çıktısını denemek için `npm run build` ve `npm run preview` kullan. Hata ayıklamada yerel adresin sonuna `?stats=1` ekleyebilirsin. Bu mod kare sayısını ölçmek için oyunda sürekli çizim yapar. WebGL 2 açılmadığında uygulama açıklama ve yeniden deneme seçeneği sunar.
+<p align="center">
+  <sub>Node.js 24 gerekir</sub><br><br>
+  <a href="docs/GELISTIRME.md">Geliştirme</a> ·
+  <a href="docs/HARITA.md">Harita</a> ·
+  <a href="docs/KAYNAKLAR.md">Kaynaklar</a> ·
+  <a href="docs/VERCEL.md">Yayın</a> ·
+  <a href="docs/KABUL.md">Cihaz testleri</a>
+</p>
 
-| Girdi | İşlev |
-| --- | --- |
-| W A S D | Yürü ve yana geç |
-| Fare, sürükleme veya klavye okları | Etrafa bak |
-| Shift, C | Koş, basılı tutarak eğil |
-| M | Tam ekran menü: Harita, Işınlan (Ev, İnce mevkii), Kontroller, Ayarlar. Q ve E sayfa değiştirir, M yeniden basınca gezinti sürer |
-| Menüde haritaya tıkla veya Enter | Tam ekran harita: yerini ve arabaları gösterir. Sürüklenir, tekerlekle veya iki parmakla yakınlaştırılır, bir noktaya basınca oraya ışınlanırsın. Esc menüye döner, M gezintiyi sürdürür |
-| Esc | Oyunda yalnız fareyi serbest bırakır, sahneye tıklayınca fare yeniden kilitlenir. Tam ekran haritadan, ilk ekranın sayfalarından ve araba çağırma menüsünden geri döner |
-| G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet, Mitsubishi L200, Ford F-150 Raptor, Ford Transit veya Fiat Egea. Dokun, tıkla ya da 1, 2, 3, 4, 5, 6'ya bas, seçtiğin araba gelir. Raptor, Transit ve Egea yalnız çağırınca vardır |
-| E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
-| F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |
-| Arabada W S A D veya oklar | Gaz, fren ve geri, direksiyon |
-| Arabada Boşluk, V, L | El freni, iç ve dış kamera, farlar |
-| İlk ekranda veya menüde Ayarlar, Ses | Doğa, ev ve araba seslerini kıs veya kapat. Ses ilk basışta başlar, menüde susar |
-| Sol alttaki harita | Baktığın yön yukarıdadır. Köyün yollarını ve evlerini, arabaları ve uzaktayken evin yönünü gösterir |
-| Telefon | Solda hareket çubuğu, üstünde harita ve araba çağırma düğmesi, sağda sürükleme, koşma düğmesi. Arabada solda direksiyon, sağda gaz ve fren |
+<br>
 
-`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli, `npm run araba` verilen BMW 218i modelinden (SketchUp), `npm run kamyonet` verilen Isuzu modelinden, `npm run l200` verilen Mitsubishi L200 modelinden, `npm run raptor` verilen Raptor modelinden, `npm run transit` verilen Transit modelinden, `npm run egea` verilen Egea modelinden sürülebilir arabaları, `npm run kopek` verilen şivava modelinden kulübenin yanındaki köpeği üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
-
-## Sıra
-
-| Komut | İş |
-| --- | --- |
-| `/faz 00` | [Kurulum ve ilk doğrulama](phases/00-baslangic.md) |
-| `/faz 01` | [Sahne eşleşmesi](phases/01-sahne.md) |
-| `/faz 02` | [Kamera ve kontroller](phases/02-kamera.md) |
-| `/faz 03` | [Çarpışma ve kat geçişleri](phases/03-hareket.md) |
-| `/faz 04` | [Konum menüsü ve arayüz](phases/04-gezinti.md) |
-| `/faz 05` | [Mobil cihazlar](phases/05-dokunmatik.md) |
-| `/faz 06` | [İsteğe bağlı fotoğraf avı](phases/06-fotograf.md) |
-| `/faz 07` | [Performans](phases/07-performans.md) |
-| `/faz 08` | [Kabul testleri](phases/08-kabul.md) |
-| `/faz 09` | [Vercel önizleme](phases/09-vercel-preview.md) |
-| `/faz 10` | [Canlı yayın ve geri dönüş](phases/10-vercel-production.md) |
-
-## Dosyalar
-
-- [Haritanın koordinatları ve bütünlük kuralları](docs/HARITA.md)
-- [Gerçek cihaz test tablosu](docs/KABUL.md)
-- [Vercel hazırlığı](docs/VERCEL.md)
-- [Mevcut tasarımların kat planları ve 24 görsel](referanslar/Dag-Evi-Kat-Planlari.pdf)
-- [Durum takibi](phases/state.json) ve [rapor şablonu](reports/SABLON.md)
-- [Resmî teknik kaynaklar](docs/KAYNAKLAR.md)
-
-## Sınırlar
-
-Model dosyası önceki turdaki 3B kaynakla birebir aynıdır. PDF'deki ölçeksiz tasarımlarla bazı ayrıntılar farklıdır. Gerçek zamanlı görüntüde ışık ve renk modele işlenmiştir. Videodaki ışın izlemeli ayna ve yansımalar aynı biçimde hesaplanmaz. Mobilyalar statiktir. Yürüyüş 4 cm örnekli zemin ağı kullanır. Kapılar hareketli değildir. Fotoğraf avı istenirse 06'da geliştirilecektir.
-
-Güncel doğrulama durumu ve açık kalan cihaz testleri [phases/state.json](phases/state.json) ile `reports/` altındadır. `npm run phase` kısa listeyi yazar.
-
-Kaynakları özel depoda tutmak uygundur. Yayımlanan sayfaya erişebilenler evin 3B verisini de indirebilir. Projede uygulamaya gömülü parola veya sunucu tarafı yetkilendirme yoktur.
+<a href="https://github.com/gokturkdogan"><img src="docs/readme/gelistirici.svg" width="100%" alt="Geliştirici: Göktürk Doğan"></a>

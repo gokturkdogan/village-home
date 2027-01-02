@@ -15,6 +15,7 @@ import {
   poles,
   tea,
   things,
+  transit,
   turned,
   wood,
 } from '../src/koy.ts'
@@ -215,7 +216,10 @@ export function village(glb, nodes) {
     leaves = new Shape()
   // What stands around the valley, on the way down to it and on the way to our house are parts of
   // their own, so nobody draws them who does not see them.
-  things.forEach((thing, k) => loose(thing.name) || place(shapes.get(thing.at) ?? yards, thing, k + 71))
+  things.forEach(
+    (thing, k) =>
+      loose(thing.name) || thing === transit || place(shapes.get(thing.at) ?? yards, thing, k + 71),
+  )
   stream(valley)
   lines(wires, poles)
   masts(wires)

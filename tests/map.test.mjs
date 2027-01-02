@@ -27,13 +27,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'bb7c52b99a7a341d8311a480036f04825d6a15a18bf81f5f97640d81393e09eb')
+  assert.equal(lock.model.sha256, 'cd601bfd7ef04966c23a4fb67b49281bed366014ab35ae681f11250e2d00fb38')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 254)
-  assert.equal(json.nodes.length, 255)
+  assert.equal(json.meshes.length, 252)
+  assert.equal(json.nodes.length, 253)
   assert.equal(json.materials.length, 44)
   assert.equal(json.images.length, 39)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -950,8 +950,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 37 dokuyu okuyabiliyor', asyn
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 906)
-  assert.equal(triangles, 3794897)
+  assert.equal(primitives, 901)
+  assert.equal(triangles, 3789345)
   // The samples of plants and cars stand at the origin of the plan. src/bitki.ts and
   // src/koy-esya.ts take them out.
   for (const o of gltf.scene.children.filter((o) => /^(Örnek|Eşya) \| /.test(o.userData.name)))

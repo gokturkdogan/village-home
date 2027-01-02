@@ -25,6 +25,7 @@
     "raptor": "node scripts/raptor.mjs",
     "transit": "node scripts/transit.mjs",
     "egea": "node scripts/egea.mjs",
+    "hilux": "node scripts/hilux.mjs",
     "kopek": "node scripts/kopek.mjs",
     "simge": "node scripts/simge.mjs",
     "phase": "node scripts/phase.mjs",

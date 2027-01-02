@@ -1,6 +1,6 @@
 // The cars of the house and what makes each of them drive, sound and look like itself: the BMW in the
-// garage, the two pickups on the lane outside the garden, the Raptor, the Transit and the Egea that only
-// come when called. src/araba.ts moves them, src/motor.ts makes their sound, src/araba-model.ts draws
+// garage, the two pickups on the lane outside the garden, the Raptor, the Transit, the Egea and the Hilux
+// that only come when called. src/araba.ts moves them, src/motor.ts makes their sound, src/araba-model.ts draws
 // them. Sizes are metres, `side` counts toward the driver's left and `ahead` toward the nose, both from
 // the middle between the axles. Places and heights are plan centimetres, see docs/HARITA.md.
 
@@ -202,7 +202,7 @@ export const F44 = {
 }
 // A car without a `home` stands nowhere until somebody calls it.
 export type Kind = Omit<typeof F44, 'id' | 'home' | 'place'> & {
-  id: 'f44' | 'isuzu' | 'l200' | 'raptor' | 'transit' | 'egea'
+  id: 'f44' | 'isuzu' | 'l200' | 'raptor' | 'transit' | 'egea' | 'hilux'
   home?: Spot
   place?: string
 }
@@ -738,5 +738,111 @@ export const EGEA: Kind = {
     door: 1.04,
   },
 }
+// The Toyota Hilux of 2021 with the 2.4 D-4D: 400 Nm from 1600 to 2000 rpm, 110 kW at 3400. Six gears by
+// hand, all four wheels drive. It has no place of its own.
+export const HILUX: Kind = {
+  id: 'hilux',
+  name: 'Toyota Hilux',
+  about: '4×4 2.4 D-4D · 150 beygir',
+  it: 'Hilux',
+  wheelbase: 3.085,
+  track: 1.58,
+  radius: 0.383,
+  height: 179, // of its roof, the thin aerial reaches a little higher
+  mass: 2095,
+  inertia: 4700,
+  cg: 0.12 * (3.085 / 2),
+  tall: 0.7,
+  lock: 0.575, // 12.6 m from kerb to kerb
+  rim: 17,
+  torque: [
+    [700, 140],
+    [1200, 280],
+    [1600, 400],
+    [2000, 400],
+    [2500, 378],
+    [3000, 342],
+    [3400, 309],
+    [3800, 255],
+    [4200, 170],
+    [4500, 0],
+  ],
+  gears: [4.784, 2.423, 1.443, 1, 0.777, 0.643],
+  back: 4.066,
+  final: 3.583,
+  gain: 0.84,
+  idle: 750,
+  redline: 4100,
+  top: 170 / 3.6,
+  held: [],
+  most: 400,
+  backing: 300,
+  slip: 1050,
+  converter: 0.2,
+  shift: 0.38,
+  blow: [3.4, 11],
+  early: 1750,
+  share: [0.42, 0.58],
+  wind: 0.78,
+  brakes: 1.12,
+  hold: [0.87, 1.26],
+  bite: 0.86,
+  lean: [0.0048, 0.0078],
+  firm: 0.85,
+  box: { side: 0.929, half: 2.668, middle: -0.131 },
+  ends: [2.537, -2.8],
+  outline: around([
+    [0, 2.537],
+    [0.5, 2.5],
+    [0.7, 2.36],
+    [0.82, 2.24],
+    [0.89, 2.1],
+    [0.929, 1.8],
+    [0.929, 1.25],
+    [0.909, 1],
+    [0.909, -1],
+    [0.929, -1.3],
+    [0.929, -1.9],
+    [0.89, -2.35],
+    [0.885, -2.68],
+    [0.8, -2.79],
+    [0, -2.8],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [0.86, 1.02], 1.096, [0.375, 1.46, 0.05]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [0.86, 1.02], 1.096, [0.38, 1.46, 0.04]),
+    door('Door_RL', 'Sol arka kapıyı', 1, [0.865, -0.035], 0.916, [0.4, 1.45, -0.7]),
+    door('Door_RR', 'Sağ arka kapıyı', -1, [0.865, -0.035], 0.916, [0.4, 1.45, -0.7]),
+  ],
+  chase: [7.9, 1.3],
+  tint: '#e6d36a',
+  voice: {
+    idle: 750,
+    top: 4200,
+    crank: 210,
+    cranking: 0.74,
+    flare: 440,
+    strong: [1, 0.93, 1.04, 0.95],
+    skew: [0, 0.0022, -0.0016, 0.0021],
+    lope: 0.15,
+    pipes: [0.0064, 0.53, 1020, 0.0024, 0.4, 2200],
+    open: [370, 1420, 580],
+    drone: 75,
+    rest: 0.29,
+    loud: 0.95,
+    cabin: 0.95,
+    knock: 0.5,
+    ring: [610, 1330, 2180, 3450],
+    whine: 0.14,
+    fan: 0.5,
+    turbo: 1.8,
+    spin: 1950,
+    whistle: [3000, 7000],
+    valve: 0.42,
+    crackle: 0,
+    cut: [0.36, 0.08],
+    door: 0.9,
+  },
+}
 // In the order of the menu that calls them.
-export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200, RAPTOR, TRANSIT, EGEA]
+export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200, RAPTOR, TRANSIT, EGEA, HILUX]

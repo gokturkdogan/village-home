@@ -1,6 +1,7 @@
-// Two vans on the road around the valley: the long white one on the drive to the brick house and the
-// small grey one with windows all around on the wide edge before the last houses. They stand in the
-// model and get their paint like the cars of scripts/koy-arac.mjs, sizes and colours as there.
+// The van on the road around the valley: small, grey, with windows all around, on the wide edge before
+// the last houses. It stands in the model and gets its paint like the cars of scripts/koy-arac.mjs,
+// sizes and colours as there. The white Transit on the drive to the brick house is not part of the
+// model, src/araba-model.ts sets it down.
 import { paint } from './avlu-sekil.mjs'
 import { Arac, along } from './koy-arac.mjs'
 import { ROOMS, clamp, shade } from './koy-sekil.mjs'
@@ -16,45 +17,6 @@ const BLACK = paint(20, 20, 23),
 // `deck` is the upper line of the body from the tail to the foot of the bonnet, `nose` how far the
 // front reaches at each height, `glass` the windows of one side: [lower from, to, upper from, to].
 const TYPES = {
-  'panelvan uzun': {
-    long: 272,
-    wide: 101,
-    sill: 30,
-    belt: 138,
-    lean: 0.13,
-    axles: [176, -158],
-    tyre: 35,
-    round: 17,
-    deck: [
-      [-272, 226],
-      [-262, 240],
-      [-180, 248],
-      [40, 250],
-      [92, 242],
-      [118, 228],
-      [198, 142],
-      [239, 118],
-    ],
-    screen: [198, 118],
-    nose: [
-      [30, 262],
-      [42, 272],
-      [74, 274],
-      [80, 268],
-      [102, 265],
-      [118, 256],
-    ],
-    plastic: 78,
-    window: [142, 212],
-    glass: [
-      [72, 176, 72, 118],
-      [-30, 58, -30, 58],
-      [-132, -42, -132, -42],
-      [-250, -144, -250, -144],
-    ],
-    doors: [180, 65, -36],
-    face: longFace,
-  },
   'panelvan kısa': {
     long: 200,
     wide: 82,
@@ -414,59 +376,6 @@ function van(name) {
 }
 const g = ({ window: [a, b] }, h) => a + (b - a) * h
 
-// A wide dark grille in a bright frame, lamps that run up into the corners, a bumper of bare plastic.
-function longFace(k, patch, spot) {
-  const low = (c) => 70 + 10 * (Math.abs(c) / 0.57) ** 3,
-    high = (c) => 113 - 9 * (Math.abs(c) / 0.57) ** 4
-  patch(
-    [-0.6, 0.6],
-    (c) => low(c * 0.95) - 3.4,
-    (c) => high(c * 0.95) + 2.6,
-    0.5,
-    CHROME,
-    0.9,
-  )
-  patch([-0.565, 0.565], low, high, 1.2, BLACK, 0.1)
-  for (const w of [80, 90.5, 101]) patch([-0.52, 0.52], w, w + 2.2, 2, CHROME, 0.9)
-  patch([-0.11, 0.11], 87, 97, 2.6, CHROME, 0.9)
-  patch([-0.095, 0.095], 88.4, 95.6, 3, paint(44, 52, 96), 0.6)
-  for (const s of [-1, 1]) {
-    const q = (a, b) => (s > 0 ? [a, b] : [-b, -a]),
-      up = (c) => 104 + 20 * clamp((Math.abs(c) - 0.62) / 0.2, 0, 1),
-      down = (c) => 94 + 5 * clamp((Math.abs(c) - 0.62) / 0.3, 0, 1)
-    patch(q(0.62, 0.985), down, up, 1, TRIM, 0.4)
-    patch(
-      q(0.65, 0.97),
-      (c) => down(c) + 1.6,
-      (c) => up(c) - 1.8,
-      1.6,
-      CHROME,
-      1,
-    )
-    patch(
-      q(0.72, 0.84),
-      (c) => down(c) + 3,
-      (c) => up(c) - 5,
-      2.2,
-      LAMP,
-      0.9,
-    )
-    patch(
-      q(0.87, 0.94),
-      (c) => down(c) + 3,
-      (c) => up(c) - 3,
-      2.2,
-      LAMP,
-      0.7,
-    )
-    patch(q(0.68, 0.94), 52, 68, 0.8, BLACK, 0.1)
-    patch(q(0.72, 0.9), 55, 65, 1.4, CHROME, 0.9)
-    patch(q(0.76, 0.87), 57, 63, 1.9, LAMP, 0.7)
-  }
-  patch([-0.44, 0.44], 36, 48, 0.8, BLACK, 0.05)
-  for (const w of [39, 43.5]) patch([-0.42, 0.42], w, w + 1, 1.3, TRIM, 0.2)
-  k.plate('53 AK 055', 60, spot(0, 60)[1] + 1, 1)
-}
 // Round lamps drawn far back, a thin bright bar with the badge between them, grey plastic below.
 function shortFace(k, patch, spot) {
   patch([-0.5, 0.5], 68, 78, 0.6, BLACK, 0.1)

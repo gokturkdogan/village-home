@@ -553,6 +553,9 @@ export const things: Thing[] = [
   ),
   ...placed,
 ]
+// The white one on the drive to the brick house is the Transit of src/araclar.ts, with a file of its own.
+// src/araba-model.ts sets it down.
+export const transit = things.find(({ name }) => name === 'transit')!
 
 // How far outside the cars, stacks of wood and hives a place lies, at most 5 m.
 const yards = new Map<number, Thing[]>()

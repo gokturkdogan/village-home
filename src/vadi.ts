@@ -1132,8 +1132,8 @@ export const PIECES: Piece[] = [
   wall([-28091, -28553], [-28258, -28272], { look: 'briket', high: 78 }, 12),
   wall([-28258, -28272], [-28454, -28006], { look: 'briket', high: 78 }, 12),
   wall([-28454, -28006], [-28713, -27786], { look: 'briket', high: 78 }, 12),
-  // The drive to the brick house. A white van stands on it and looks toward the road.
-  { name: 'panelvan uzun', at: [-29890, -28490], a: -94, half: [124, 282], paint: 0xeceef0 },
+  // The drive to the brick house. A white Transit stands on it and looks toward the road.
+  { name: 'transit', at: [-29890, -28490], a: -94, half: [124, 282], paint: 0xeceef0 },
   { name: 'moloz', at: [-29150, -28890], a: 8, half: [120, 42] },
   { name: 'moloz', at: [-30600, -27960], a: -20, half: [70, 40] },
   // On the hill: a hut on stilts, a heap of dry grass beside the road.

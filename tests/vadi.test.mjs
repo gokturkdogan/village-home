@@ -77,7 +77,8 @@ test('Dört yoldan yolun sonuna her ev ve eşyanın çizimi vardır', () => {
     assert.equal(typeof DRAWN[look], 'function', look)
   }
   const models = vans()
-  for (const { name } of PIECES)
+  // The Transit has a file of its own, tests/transit.test.mjs looks at the parked one.
+  for (const { name } of PIECES.filter(({ name }) => name !== 'transit'))
     assert(loose(name) ? models[name] && models[name + ' uzaktan'] : (THINGS[name] ?? YARD[name]), name)
   // Numbers below 0 count the poles of the whole village, tests/koy.test.mjs looks at their wires.
   MASTS.forEach(({ to: wires }, n) => {
@@ -202,20 +203,20 @@ test('Yol sola dönüp dereye iner, dere altından geçer, yol sağa kıvrılıp
   // Both ends of the channel are walls one does not walk through.
   assert.equal(PIECES.filter(({ name }) => name === 'menfez').length, 2)
 })
-test('Beyaz minibüs kaba inşaata inen ayrımın üstünde durur', () => {
-  const van = PIECES.find(({ name }) => name === 'panelvan uzun'),
+test('Beyaz Transit kaba inşaata inen ayrımın üstünde durur', () => {
+  const van = PIECES.find(({ name }) => name === 'transit'),
     main = roads[road].line,
     // Distance to the middle of the main road: the van must not stand at its edge.
     far = Math.min(...main.map(([x, y]) => Math.hypot(x - van.at[0], y - van.at[1]))),
     on = Math.min(...drive.map(({ at }) => Math.hypot(at[0] - van.at[0], at[1] - van.at[1])))
-  assert(onRoad(...van.at) <= 0, 'minibüs betonda değil ' + onRoad(...van.at))
-  assert(on < 110 && far > 900, 'minibüs ayrımda değil ' + [on, far].map(Math.round))
+  assert(onRoad(...van.at) <= 0, 'Transit betonda değil ' + onRoad(...van.at))
+  assert(on < 110 && far > 900, 'Transit ayrımda değil ' + [on, far].map(Math.round))
   // It looks toward the road, its tail toward the house.
   const q = (van.a * Math.PI) / 180,
     front = [van.at[0] - 300 * Math.sin(q), van.at[1] + 300 * Math.cos(q)],
     house = houses.find(({ n }) => n === 159).at,
     gone = ([x, y]) => Math.hypot(x - house[0], y - house[1])
-  assert(gone(front) > gone(van.at) + 200, 'minibüs eve bakıyor')
+  assert(gone(front) > gone(van.at) + 200, 'Transit eve bakıyor')
   // The drive starts on the main road and ends before the house. One walks past the van.
   assert(onRoad(...drive[0].at) <= 0)
   const end = drive.at(-1).at
@@ -227,7 +228,7 @@ test('Beyaz minibüs kaba inşaata inen ayrımın üstünde durur', () => {
     )
     if (pass.length > drive.length * 0.9) return
   }
-  assert.fail('minibüsün yanından geçilmiyor')
+  assert.fail('Transit yanından geçirmiyor')
 })
 test('Rampa beyaz eve çıkar, avlu düz ve boş durur', () => {
   const up = RISES[1],

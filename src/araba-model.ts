@@ -1,5 +1,6 @@
 // The looks of the cars. Their models are the ones the user gave, made ready by scripts/araba.mjs,
-// scripts/kamyonet.mjs, scripts/l200.mjs, scripts/raptor.mjs, scripts/transit.mjs and scripts/egea.mjs.
+// scripts/kamyonet.mjs, scripts/l200.mjs, scripts/raptor.mjs, scripts/transit.mjs, scripts/egea.mjs and
+// scripts/hilux.mjs.
 // Unlike the house nothing is baked into them, for they drive about in the evening sun: they mirror the
 // room of the garage and the sky outside. Their dials show what they really do.
 import {
@@ -14,6 +15,7 @@ import {
   BackSide,
   Group,
   LinearFilter,
+  Material,
   MathUtils,
   Matrix4,
   Mesh,
@@ -36,11 +38,12 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { slid, type Car } from './araba.ts'
+import { parked, slid, type Car } from './araba.ts'
 import type { Kind } from './araclar.ts'
 import { screens } from './araba-ekran.ts'
 import { dials } from './kamyonet-ekran.ts'
 import { signs } from './l200-yazi.ts'
+import { transit } from './koy.ts'
 import { SKY } from './koy-isik.ts'
 import type { Ride } from './surus.ts'
 
@@ -80,8 +83,26 @@ type Look = {
   beams: Glow
   stops: Glow
   back: Glow
+  // Where the gear lever leans, ahead and aside in radians, and how far the lever of the parking brake
+  // is turned while it holds and while it does not.
+  gate?: (car: Car) => readonly [ahead: number, aside: number]
+  pull?: readonly [held: number, free: number]
+  // Needles that are parts of the model: how far they turn at the end of their dial, and where they stand.
+  sweep?: number
+  needles?: Record<string, (car: Car) => number>
 }
 const RED = [1, 0.004, 0.009],
+  // The gate of the L200, and that of the Hilux from the reverse gear at its left to the sixth.
+  GATE = { P: [0.199, 0.015], R: [0.07, 0.035], D: [-0.17, -0.025] } as const,
+  HAND = [
+    [0.11, -0.17],
+    [0.11, -0.085],
+    [-0.11, -0.085],
+    [0.11, 0],
+    [-0.11, 0],
+    [0.11, 0.085],
+    [-0.11, 0.085],
+  ] as const,
   LOOKS: Record<Kind['id'], Look> = {
     f44: {
       root: 'F44',
@@ -136,6 +157,8 @@ const RED = [1, 0.004, 0.009],
       beams: [0xfff1da, 0.46, 2.08, 1.06, 0.72],
       stops: [0xff1408, 0.6, -2.84, 1.17, 0.77],
       back: [0xe8f0ff, 0.3, -2.84, 1.005, 0.8],
+      gate: ({ parked, reverse }) => GATE[parked ? 'P' : reverse ? 'R' : 'D'],
+      pull: [-0.3, 0],
     },
     raptor: {
       root: 'Full',
@@ -199,10 +222,40 @@ const RED = [1, 0.004, 0.009],
       stops: [0xff1408, 0.6, -2.2, 0.86, 0.72],
       back: [0xe8f0ff, 0.28, -2.2, 0.89, 0.62],
     },
+    hilux: {
+      root: 'Full',
+      dials: 'Gauges',
+      glass: ['Glass', 'Windscreen'],
+      cabin: [0.8, 0.56, 1.15, -1.04],
+      roof: [1.765, -0.3, 0.55, 0.69],
+      rise: [0.6, 1.3, 1.18, 0.37],
+      under: [0.3, 0.55, 0.68, 0.9],
+      // The red bows of its tail lamps shine brighter when it brakes.
+      brake: ['Tail lamp', [1, 0.0021, 0.0048], 4],
+      third: ['Stop lamp', [1, 0.0021, 0.0048], 7],
+      backing: ['Reverse lamp', [0.91, 0.958, 1], 5],
+      low: [
+        ['Head lamp', [1, 0.96, 0.9], 9],
+        ['Day lamp', [0.86, 0.93, 1], 4],
+        ['Fog lamp', [1, 0.96, 0.9], 5],
+      ],
+      tail: [['Tail lamp', RED, 1.3]],
+      beams: [0xfff1da, 0.46, 2.3, 1.045, 0.63],
+      stops: [0xff1408, 0.6, -2.74, 1, 0.8],
+      back: [0xe8f0ff, 0.3, -2.74, 1.13, 0.74],
+      // Through the middle from one gear to the next, and there while nobody drives.
+      gate: ({ parked, reverse, gear, shifting, kind }) =>
+        parked || shifting > kind.shift * 0.5 ? [0, 0] : HAND[reverse ? 0 : gear],
+      // The file shows it pulled.
+      pull: [0, 0.26],
+      // From nothing at the lower left over the top to the right: 6000 revs, 200 km/h.
+      sweep: (211 * Math.PI) / 180,
+      needles: {
+        Needle_Rpm: ({ parked, rpm }) => (parked ? 0 : rpm / 6000),
+        Needle_Speed: ({ speed }) => (speed * 3.6) / 200,
+      },
+    },
   }
-// Where the lever of the L200 leans in its gate: ahead and aside, radians. Its handbrake rises so far.
-const GATE = { P: [0.199, 0.015], R: [0.07, 0.035], D: [-0.17, -0.025] },
-  PULLED = -0.3
 const PROBE = [(ROOM[0][0] + ROOM[1][0]) / 2, 0.9, (ROOM[0][2] + ROOM[1][2]) / 2] as const
 const vec = (v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(3)).join()})`
 
@@ -376,18 +429,66 @@ function halo() {
 
 const at = (x: number, y: number) => [(x - 470) / 100, (y - 425) / 100]
 type Light = { room: Texture; outside: Texture; halo: Texture }
-async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
+// The same car once more. Both share their shapes, each has its own paint, lamps and glass.
+function again(model: Group) {
+  const own = new Map<Material, Material>(),
+    copy = model.clone()
+  copy.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    if (!own.has(o.material)) own.set(o.material, o.material.clone())
+    o.material = own.get(o.material)
+  })
+  return copy
+}
+// The leather at the foot of a lever: below `low` it stays, above `high` it goes with the lever. Heights are
+// metres from where the lever turns.
+function skirt(model: Object3D, name: string, lever: Object3D, [low, high]: readonly [number, number]) {
+  const node = model.getObjectByName(name),
+    skins: { rest: Vector3[]; back: Matrix4; at: BufferAttribute }[] = [],
+    last = new Quaternion(),
+    v = new Vector3()
+  node?.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    const into = new Matrix4()
+    for (let up: Object3D = o; up !== node; up = up.parent!) {
+      up.updateMatrix()
+      into.premultiply(up.matrix)
+    }
+    const given = o.geometry.attributes.position,
+      rest = Array.from({ length: given.count }, (_, k) =>
+        new Vector3().fromBufferAttribute(given, k).applyMatrix4(into),
+      ),
+      at = new BufferAttribute(new Float32Array(given.count * 3), 3)
+    // The file keeps its points in small numbers, too coarse to move them a little.
+    for (let k = 0; k < given.count; k++) at.setXYZ(k, given.getX(k), given.getY(k), given.getZ(k))
+    o.geometry.setAttribute('position', at)
+    skins.push({ rest, back: into.invert(), at })
+  })
+  return () => {
+    if (last.angleTo(lever.quaternion) < 1e-4) return
+    last.copy(lever.quaternion)
+    for (const { rest, back, at } of skins) {
+      rest.forEach((p, k) => {
+        const t = MathUtils.smoothstep(p.y, low, high)
+        v.copy(p).applyQuaternion(last).lerp(p, 1 - t).applyMatrix4(back)
+        at.setXYZ(k, v.x, v.y, v.z)
+      })
+      at.needsUpdate = true
+    }
+  }
+}
+// One with a `paint` of its own stands in the village. Nobody gets in, so its dials stay dark.
+function createCar(car: Car, model: Group, light: Light, paint?: number) {
   const { kind } = car,
     look = LOOKS[kind.id],
-    gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, ''),
     find = (name: string) => {
-      const o = gltf.scene.getObjectByName(name)
+      const o = model.getObjectByName(name)
       if (!o) throw new Error(kind.name + ' modeli doğrulanamadı.')
       return o
     },
     root = find(look.root) as Group,
     far = find('Far'),
-    mid = gltf.scene.getObjectByName('Mid'),
+    mid = model.getObjectByName('Mid'),
     body = new Group(),
     doors = kind.doors.map(({ node }) => find(node)),
     rim = find('Steering_Wheel'),
@@ -409,7 +510,7 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
       uUnder: { value: look.under },
     },
     materials = new Map<string, MeshPhysicalMaterial>()
-  gltf.scene.traverse((o) => {
+  model.traverse((o) => {
     if (!(o instanceof Mesh)) return
     const m = o.material as MeshPhysicalMaterial
     if (materials.has(m.name)) return
@@ -442,11 +543,13 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
     third = look.third && lamp(look.third),
     backing = look.backing && lamp(look.backing)
   const cockpit = named(look.dials),
-    // The L200, the Transit and the Egea came without a picture of their dials.
+    // The L200, the Transit, the Egea and the Hilux came without a picture of their dials.
     picture = cockpit.map?.image as CanvasImageSource,
-    show = kind.id === 'f44' ? screens(picture) : dials[kind.id](picture)
+    show =
+      paint !== undefined ? undefined : kind.id === 'f44' ? screens(picture) : dials[kind.id](picture)
   let drawn: CanvasTexture | undefined
   function refresh() {
+    if (!show) return
     show.draw(car)
     if (!drawn) {
       drawn = new CanvasTexture(show.canvas)
@@ -461,6 +564,13 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
   }
   // Its shader has to know from the start that there will be one.
   if (!cockpit.map) refresh()
+  if (paint !== undefined) {
+    cockpit.emissiveIntensity = 0
+    const coat = named('Paint')
+    coat.color.set(paint)
+    coat.metalness = 0
+    coat.roughness = 0.3
+  }
   // The signs on the keys never change, so they are drawn once and may be seen smaller than they are.
   const keys = materials.get('Labels')
   if (keys) {
@@ -470,8 +580,18 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
     sheet.anisotropy = 8
     keys.map = keys.emissiveMap = sheet
   }
-  const lever = gltf.scene.getObjectByName('Shifter'),
-    handbrake = gltf.scene.getObjectByName('Handbrake')
+  const lever = model.getObjectByName('Shifter'),
+    handbrake = model.getObjectByName('Handbrake'),
+    boots = [
+      ...(lever ? [skirt(model, 'Shifter_Boot', lever, [0.02, 0.14])] : []),
+      ...(handbrake ? [skirt(model, 'Handbrake_Boot', handbrake, [-0.05, 0.02])] : []),
+    ],
+    needles = Object.entries(look.needles ?? {}).map(([name, value]) => {
+      const o = find(name)
+      return { o, tilt: o.quaternion.clone(), value }
+    }),
+    // Lamps among the dials that are there or not.
+    [held, lights] = ['Sign_Park', 'Sign_Lights'].map((name) => model.getObjectByName(name))
   const shadow = shade(kind.box),
     // That of the BMW lies right in the middle.
     { side: wide, half, middle } = kind.id === 'f44' ? { ...kind.box, middle: 0 } : kind.box
@@ -531,13 +651,20 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
       } else wheels[k].position.y = calipers[k - 2].position.y = up
     })
     rim.quaternion.copy(tilt).multiply(turn.setFromAxisAngle(axis, car.steer * kind.rim))
-    if (lever && handbrake) {
+    if (lever && handbrake && look.gate && look.pull) {
       const k = seated ? 1 - Math.exp(-9 * dt) : 1,
-        [ahead, aside] = GATE[car.parked ? 'P' : car.reverse ? 'R' : 'D']
+        [ahead, aside] = look.gate(car)
       lever.rotation.x += (ahead - lever.rotation.x) * k
       lever.rotation.z += (aside - lever.rotation.z) * k
-      handbrake.rotation.x += ((car.parked ? PULLED : 0) - handbrake.rotation.x) * k
+      handbrake.rotation.x += (look.pull[car.parked ? 0 : 1] - handbrake.rotation.x) * k
+      for (const bend of boots) bend()
     }
+    for (const { o, tilt, value } of needles)
+      o.quaternion
+        .copy(tilt)
+        .multiply(turn.setFromAxisAngle(axis, look.sweep! * MathUtils.clamp(value(car), 0, 1)))
+    if (held) held.visible = car.parked
+    if (lights) lights.visible = car.lamps
     kind.doors.forEach(({ side, hinge, way }, k) => {
       const { swing } = car.doors[k]
       if (way !== 'ray') {
@@ -606,7 +733,8 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
   return { car, all, root, body, mid, far, pose, follow }
 }
 
-// All cars that have arrived. They share one sun and the pictures of their surroundings.
+// All cars that have arrived, and the one that stands in the village. They share one sun and the pictures
+// of their surroundings.
 export function createCars(
   renderer: WebGLRenderer,
   scene: Scene,
@@ -614,7 +742,8 @@ export function createCars(
   sky: Texture,
   ride: Ride,
 ) {
-  const models: Awaited<ReturnType<typeof createCar>>[] = []
+  const models: ReturnType<typeof createCar>[] = [],
+    guest = parked()
   let light: Light | undefined
   async function add(car: Car, bytes: ArrayBuffer) {
     if (!light) {
@@ -624,13 +753,18 @@ export function createCars(
       sun.position.set(-8, 2.4, 5.6)
       scene.add(sun)
     }
-    const model = await createCar(car, bytes, light)
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, ''),
+      twin = car.kind === guest.kind ? again(gltf.scene) : undefined
+    await join(createCar(car, gltf.scene, light))
+    car.here = true
+    if (twin) await join(createCar(guest, twin, light, transit.paint))
+  }
+  async function join(model: (typeof models)[number]) {
     // Shaders are built before the car joins the scene, so nothing stutters then.
     await renderer.compileAsync(model.all, camera, scene).catch(() => {})
     model.pose(0, false)
     scene.add(model.all)
     models.push(model)
-    car.here = true
   }
   const pose = (dt: number) => {
     for (const model of models) model.pose(dt, ride.inside && !ride.behind && ride.car === model.car)

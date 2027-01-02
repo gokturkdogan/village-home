@@ -2,9 +2,9 @@
 // stands in src/araclar.ts. Nothing here draws, that is src/araba-model.ts. Sizes of the car are
 // metres, `side` counts toward the driver's left and `ahead` toward the nose, both from the middle
 // between the axles. Places and heights are plan centimetres like everywhere else, see docs/HARITA.md.
-import { F44, type Kind, type Spot } from './araclar.ts'
+import { F44, TRANSIT, type Kind, type Spot } from './araclar.ts'
 import { WALLS, land, meadow, outside } from './cevre.ts'
-import { paved, piecesNear, tea } from './koy.ts'
+import { paved, piecesNear, tea, transit } from './koy.ts'
 import { clamp, exp, type Walk } from './world.ts'
 import type { Gates } from './gates.ts'
 
@@ -612,4 +612,17 @@ export class Car {
         for (const w of [1.34, 1.55, 1.2]) yield this.at(s * (w + wide), a)
     for (const a of [tail - 2.8, nose + 2.7, tail - 3.3, nose + 3.2]) yield this.at(0, a)
   }
+}
+
+// The white Transit on the drive to the brick house. It belongs to the village, not to the cars of the
+// house: nobody calls it, gets in or opens it, and it never leaves. The box of src/koy.ts keeps its
+// place shut, its middle is the middle of the body.
+export function parked() {
+  const { at, a } = transit,
+    car = new Car({ free: () => true, height: land, kind: () => 'beton' }, TRANSIT),
+    yaw = ((a + 180) * Math.PI) / 180,
+    [x, y] = car.at(0, -TRANSIT.box.middle, { x: at[0], y: at[1], yaw })
+  car.place(x, y, yaw)
+  car.asleep = true
+  return car
 }

@@ -25,6 +25,7 @@ import {
   stands,
   tea,
   things,
+  transit,
   turned,
 } from '../src/koy.ts'
 import { OPEN as DESCENT } from '../src/inis.ts'
@@ -208,9 +209,8 @@ test('Yolların ortasında yürüyen hiçbir yerde takılmaz', () => {
         const h = meadow(x, y)
         // Cars are parked and sand is heaped up in the yards.
         if (h === NONE && yard(road) && fromThings(x, y) < 30) continue
-        // The white van stands on the drive to the brick house, tests/vadi.test.mjs walks past it.
-        const van = things.find(({ name }) => name === 'panelvan uzun')
-        if (h === NONE && outsideBox(van.at, van.a, van.half, x, y) < 30) continue
+        // The white Transit stands on the drive to the brick house, tests/vadi.test.mjs walks past it.
+        if (h === NONE && outsideBox(transit.at, transit.a, transit.half, x, y) < 30) continue
         assert(h !== NONE, kind + ' yolda engel ' + [x, y].map(Math.round))
         if (last && kind === 'beton' && Math.hypot(x - last[0], y - last[1]) > 20)
           steep = Math.max(steep, Math.abs(h - last[2]) / Math.hypot(x - last[0], y - last[1]))
@@ -339,7 +339,7 @@ test('Arabalar yolun kenarında dört tekerleğiyle durur, her parçası ışı�
       assert(Math.abs(gap) < 24, [name, 'tekerleği', gap.toFixed(1), thing.at].join(' '))
     }
   }
-  for (const name of ['şahin', 'toros', 'kamyonet', 'panelvan uzun', 'panelvan kısa', 'traktör']) {
+  for (const name of ['şahin', 'toros', 'kamyonet', 'panelvan kısa', 'traktör']) {
     const parts = sample(name),
       paint = parts.get('Köy parçası')
     assert(parts.has('Köy boyası') || name === 'traktör', name + ' boyasız')
@@ -359,7 +359,7 @@ test('Arabalar yolun kenarında dört tekerleğiyle durur, her parçası ışı�
   }
 })
 test('Plakalar soldan sağa okunur, mavi şerit okuyanın solundadır', () => {
-  for (const name of ['şahin', 'toros', 'kamyonet', 'panelvan uzun', 'panelvan kısa', 'traktör']) {
+  for (const name of ['şahin', 'toros', 'kamyonet', 'panelvan kısa', 'traktör']) {
     const { p, c } = sample(name).get('Köy parçası'),
       ends = new Set()
     for (let k = 0; k < p.length / 3; k++) {

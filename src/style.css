@@ -1088,14 +1088,14 @@ body:has(#cars[open]) header {
   visibility: hidden;
 }
 #cars {
-  width: 1480px;
+  width: 1180px;
 }
 #cars .title {
   padding-bottom: 14px;
 }
 #fleet {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
 }
 #fleet button {
@@ -1178,7 +1178,7 @@ body:has(#cars[open]) header {
     bottom: calc(var(--edge) + 180px);
   }
 }
-/* A tablet has the height for two rows. */
+/* A tablet has the height for three rows. */
 @media (max-width: 1080px) and (min-height: 501px) {
   #fleet {
     grid-template-columns: repeat(3, 1fr);
@@ -1383,7 +1383,7 @@ body:has(#cars[open]) header {
     max-width: 44vw;
   }
 }
-/* No room for five cards side by side: one below the other, the picture beside the words. A phone held
+/* No room for the cards side by side: one below the other, the picture beside the words. A phone held
 sideways takes two in a row. */
 @media (max-width: 535px), (max-width: 1080px) and (max-height: 500px) {
   #fleet {

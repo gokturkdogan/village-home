@@ -271,6 +271,19 @@ async function shutterWalk({ ok, note }) {
 // The cars come after the house, one by one. The state of the one in use as the visitor and the keys
 // meet it.
 const carHere = () => !!window.ev?.ride.cars.every((car) => car.here),
+  // Whether a white Transit is drawn on the drive to the brick house in İnce, src/vadi.ts.
+  whiteTransit = () => {
+    let white = false
+    window.ev.scene.traverse((o) => {
+      if (o.name !== 'Full' || !o.parent.visible) return
+      const { x, z } = o.position
+      if (Math.hypot(x * 100 + 470 + 29890, z * 100 + 425 + 28490) > 50) return
+      o.traverse(({ material: m }) => {
+        if (m?.name === 'Paint' && Math.min(m.color.r, m.color.g, m.color.b) > 0.75) white = true
+      })
+    })
+    return white
+  },
   carState = () => {
     const { ride, walker } = window.ev,
       { car } = ride,
@@ -1961,12 +1974,15 @@ const groups = {
     ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
     await p.click('#start')
     ok(!(await car('stands')), 'çağrılmadan duruyor')
+    // The white one in the village stands there all the time, whatever becomes of the other.
+    ok(await p.until(whiteTransit, [], 5000), 'köyde beyaz Transit yok')
     await p.eval(() => window.ev.walker.spawn(-1300, 2560, -49, -20, -8))
     await wait(150)
     await p.press('KeyG')
     await p.press('Digit5')
     await wait(300)
     ok(await car('stands'), 'çağrılınca gelmedi')
+    ok(await p.eval(whiteTransit), 'çağırınca köydeki Transit gitti')
     // On the level lane before the house, with free ground on all sides.
     await p.eval(() => window.ev.ride.cars[4].place(-1500, 2270, -Math.PI / 2))
     await stand(-2.1, -0.1, -90)
@@ -2052,6 +2068,7 @@ const groups = {
     await p.press('KeyM')
     await sendHome(p)
     ok(!(await car('stands')), 'geri götürülünce ortada kaldı')
+    ok(await p.eval(whiteTransit), 'geri götürünce köydeki Transit gitti')
     return p
   },
   // The Egea comes the same way. Its four doors open, the needles follow the engine, every lamp of its

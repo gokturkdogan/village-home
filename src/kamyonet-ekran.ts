@@ -1,9 +1,10 @@
-// The dials of the three pickups, the Transit and the Egea. Those of the Isuzu and the Raptor are drawn
+// The dials of the four pickups, the Transit and the Egea. Those of the Isuzu and the Raptor are drawn
 // over the pictures that came with their models: the needles, the letter of the gear and the lamp of the
 // parking brake. Places are points of those pictures. The others came without one, so theirs are drawn
-// whole: that of the L200 in src/l200-ekran.ts.
+// whole: that of the L200 in src/l200-ekran.ts, the screens of the Hilux in src/hilux-ekran.ts.
 import { village } from './araba-ekran.ts'
 import type { Car } from './araba.ts'
+import * as hilux from './hilux-ekran.ts'
 import * as l200 from './l200-ekran.ts'
 
 type Dial = { x: number; y: number; from: number; turn: number; reach: number; back: number }
@@ -170,6 +171,7 @@ export const dials = {
       },
     ),
   l200: () => panel(undefined, l200.size, 0.6, l200.clean, l200.paint),
+  hilux: () => panel(undefined, hilux.PANEL.size, 0.75, hilux.clean, hilux.paint),
   raptor: (picture: CanvasImageSource) =>
     panel(
       picture,

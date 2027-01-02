@@ -6,10 +6,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { HINGES, MIDDLE, RADIUS, SOURCE, TARGET, TRACK, WHEELBASE, build } from '../scripts/transit.mjs'
 import { PICTURE } from '../scripts/transit-ic.mjs'
-import { Car, WIDE, slid } from '../src/araba.ts'
+import { Car, WIDE, parked, slid } from '../src/araba.ts'
 import { TRANSIT as kind } from '../src/araclar.ts'
 import { Ride } from '../src/surus.ts'
 import { Gates } from '../src/gates.ts'
+import { land, meadow } from '../src/cevre.ts'
+import { into, outsideBox, transit } from '../src/koy.ts'
 import { Walk } from '../src/world.ts'
 import { patch } from '../src/nav-patches.ts'
 import { count, laid, read, size } from './arac-oku.mjs'
@@ -314,6 +316,57 @@ test('Transit göstergesi ve ekranı sürücüye bakar, resimleri düz durur', (
       assert(aside[0] < kind.doors[0].eye[0] && aside[1] > kind.doors[0].eye[0], name + ' ' + aside)
     else assert(Math.abs(aside[0] + aside[1]) < 0.02, name + ' ' + aside)
   }
+})
+test('Kaba inşaatın ayrımında hep beyaz bir Transit durur, çağrılanla ilgisi yoktur', () => {
+  const own = parked(),
+    { at: place, a, half, paint } = transit
+  assert(own.kind === kind && own.out && own.asleep && !own.lamps)
+  assert(
+    [16, 8, 0].every((n) => ((paint >> n) & 255) > 225),
+    'beyaz değil',
+  )
+  // All four wheels on the concrete, hardly leaning.
+  own.wheels.forEach((h, k) => {
+    const [x, y] = own.at(((k % 2 ? -1 : 1) * TRACK) / 2, ((k < 2 ? 1 : -1) * WHEELBASE) / 2)
+    assert(Math.abs(h - land(x, y)) < 1, 'tekerleği havada')
+  })
+  const { z, pitch, roll } = own.plane()
+  assert(Math.abs(pitch) < 0.2 && Math.abs(roll) < 0.1, 'yatık ' + [pitch, roll])
+  // It looks the way its box does and fills it, mirrors and all. Nobody walks into it.
+  const ahead = into(place, a, ...own.at(0, 2))
+  assert(Math.abs(ahead[0]) < 1 && ahead[1] > 190, 'ters duruyor ' + ahead)
+  let seen = 0
+  for (const { points } of solid)
+    for (const [side, up, far] of points) {
+      const [x, y] = own.at(side, far)
+      assert(outsideBox(place, a, half, x, y) < 3, 'kutusundan taşıyor ' + [side, up, far])
+      const high = z + up * 100 + Math.tan(pitch) * far * 100 + Math.tan(roll) * side * 100 - land(x, y)
+      if (high < 56 || high > 165) continue
+      seen++
+      assert(meadow(x, y) <= -1e6, 'içine girilir ' + [side, up, far])
+    }
+  assert(seen > 1000, 'bakılan nokta ' + seen)
+  // Calling the other one, or sending all home, leaves it where it is. It has no door for anybody.
+  const raw = readFileSync('assets/walk.bin'),
+    walker = new Walk(patch(new Int16Array(raw.buffer, raw.byteOffset, raw.length / 2))),
+    ride = new Ride(walker, new Gates()),
+    called = ride.cars.find((c) => c.kind === kind)
+  for (const c of ride.cars) c.here = true
+  assert(!called.out, 'çağrılmadan duruyor')
+  const [x, y] = own.at(1.9, 0.8)
+  walker.spawn(x, y, land(x, y), Math.atan2(own.x - x, y - own.y) * (180 / Math.PI), 0)
+  assert.equal(ride.offer(), undefined)
+  assert.equal(ride.free(), undefined)
+  const to = ride.call(called)
+  assert(to && outsideBox(place, a, half, to.x, to.y) > 100, 'üstüne geldi')
+  assert(
+    called.rim().every(([x, y]) => outsideBox(place, a, half, x, y) > 0),
+    'içine girdi',
+  )
+  ride.fetch()
+  assert(!called.out)
+  const now = parked()
+  assert.deepEqual([now.x, now.y, now.yaw], [own.x, own.y, own.yaw])
 })
 test('Transit sade hâlleri aynı yerde ve aynı boydadır', () => {
   const full = count(after)

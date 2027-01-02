@@ -13,12 +13,13 @@ import l200 from './cagir-l200.jpg'
 import raptor from './cagir-raptor.jpg'
 import transit from './cagir-transit.jpg'
 import egea from './cagir-egea.jpg'
+import hilux from './cagir-hilux.jpg'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = $<HTMLCanvasElement>('world'),
   fleet = $<HTMLDialogElement>('cars'),
   // The cars in the menu that calls them. Drawn by npm run simge.
-  pictures = { f44, isuzu, l200, raptor, transit, egea }
+  pictures = { f44, isuzu, l200, raptor, transit, egea, hilux }
 const expand = $('expand')
 let failed = false,
   release = () => {}

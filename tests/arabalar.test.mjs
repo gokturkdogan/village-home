@@ -1,11 +1,11 @@
-// The cars together: where they stand, how the three pickups, the Transit and the Egea drive, and that
-// each has an engine of its own. The last three stand nowhere until they are called. The BMW alone is
+// The cars together: where they stand, how the four pickups, the Transit and the Egea drive, and that each
+// has an engine of its own. The last four stand nowhere until they are called. The BMW alone is
 // tested in surus.test.mjs and ses.test.mjs.
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Car } from '../src/araba.ts'
-import { EGEA, F44, ISUZU, KINDS, L200, RAPTOR, TRANSIT } from '../src/araclar.ts'
+import { EGEA, F44, HILUX, ISUZU, KINDS, L200, RAPTOR, TRANSIT } from '../src/araclar.ts'
 import { outside } from '../src/cevre.ts'
 import { Gates } from '../src/gates.ts'
 import { Motor } from '../src/motor.ts'
@@ -68,7 +68,7 @@ test('Kamyonetler bahçenin dışındaki yolda park hâlinde, iki kapının ön�
   const { ride } = home()
   assert.deepEqual(
     ride.cars.map((c) => c.kind.id),
-    ['f44', 'isuzu', 'l200', 'raptor', 'transit', 'egea'],
+    ['f44', 'isuzu', 'l200', 'raptor', 'transit', 'egea', 'hilux'],
   )
   for (const car of ride.cars.slice(0, 3))
     assert.equal(blocked(car), 0, car.kind.name + ' bir şeyin içinde')
@@ -84,8 +84,8 @@ test('Kamyonetler bahçenin dışındaki yolda park hâlinde, iki kapının ön�
     assert(Math.abs(car.plane().pitch) < 0.03 && Math.abs(car.plane().roll) < 0.03, 'yan yatıyor')
   }
 })
-test('Raptor, Transit ve Egea çağrılana kadar hiçbir yerde değildir, yerlerine dönüşte yine kaybolur', () => {
-  for (const kind of [RAPTOR, TRANSIT, EGEA]) {
+test('Raptor, Transit, Egea ve Hilux çağrılana kadar hiçbir yerde değildir, yerlerine dönüşte yine kaybolur', () => {
+  for (const kind of [RAPTOR, TRANSIT, EGEA, HILUX]) {
     const { ride, walker, run } = home(),
       own = ride.cars.find((c) => c.kind === kind),
       unseen = (when) => {
@@ -194,7 +194,7 @@ test('Kamyonetler, Transit ve Egea kendi motorları gibi hızlanır, durur ve d�
       circle: (Math.max(...xs) - Math.min(...xs)) / 100,
     }
   }
-  const [a, b, c, d, e] = [ISUZU, L200, RAPTOR, TRANSIT, EGEA].map(run)
+  const [a, b, c, d, e, f] = [ISUZU, L200, RAPTOR, TRANSIT, EGEA, HILUX].map(run)
   // 59 kW against 1.4 tons, 131 kW against 2, 336 kW against 2.7, and 125 kW against 2.4 tons and the wind.
   assert(a.hundred > 15 && a.hundred < 21, 'Isuzu 0-100 ' + a.hundred)
   assert(b.hundred > 9 && b.hundred < 12, 'L200 0-100 ' + b.hundred)
@@ -214,13 +214,18 @@ test('Kamyonetler, Transit ve Egea kendi motorları gibi hızlanır, durur ve d�
   assert(Math.abs(e.top - 212) < 5, 'Egea son hız ' + e.top)
   assert(e.stop > 34 && e.stop < 40, 'Egea fren ' + e.stop)
   assert(Math.abs(e.circle - 10.9) < 0.3, 'Egea dönüş çapı ' + e.circle)
+  // 110 kW against 2.1 tons. The one with the short cabin is given with 13.2 seconds.
+  assert(Math.abs(f.hundred - 13) < 0.7, 'Hilux 0-100 ' + f.hundred)
+  assert(Math.abs(f.top - 170) < 4, 'Hilux son hız ' + f.top)
+  assert(f.stop > 37 && f.stop < 46, 'Hilux fren ' + f.stop)
+  assert(Math.abs(f.circle - 12.6) < 0.3, 'Hilux dönüş çapı ' + f.circle)
   for (const r of [a, b]) {
     assert(r.stop > 37 && r.stop < 46, 'fren ' + r.stop)
     assert(r.circle > 11 && r.circle < 12.4, 'dönüş çapı ' + r.circle)
   }
 })
 test('Kamyonetler, Transit ve Egea virajda devrilmeden döner, köyün en dik yolunu çıkar', () => {
-  for (const kind of [ISUZU, L200, RAPTOR, TRANSIT, EGEA]) {
+  for (const kind of [ISUZU, L200, RAPTOR, TRANSIT, EGEA, HILUX]) {
     for (const v of [50, 90]) {
       const car = plain(kind)
       while (car.ahead * 3.6 < v) car.drive(DT, pedals(0, 1), true)
@@ -242,7 +247,7 @@ test('Kamyonetler, Transit ve Egea virajda devrilmeden döner, köyün en dik yo
   }
 })
 test('Kare hızı öbür arabaların yolunu da değiştirmez, duran araba uyur', () => {
-  for (const kind of [ISUZU, L200, RAPTOR, TRANSIT, EGEA]) {
+  for (const kind of [ISUZU, L200, RAPTOR, TRANSIT, EGEA, HILUX]) {
     const ends = [1 / 30, 1 / 60, 1 / 120].map((h) => {
       const car = plain(kind)
       for (let k = 0; k < 8 / h; k++) car.drive(h, pedals(k * h > 4 ? 0.5 : 0, 1), true)
@@ -280,6 +285,7 @@ test('Her arabaya kendi kapısından binilir, bakılan kapı sunulur, inince yan
   ride.cars[3].place(-1700, 2290, -Math.PI / 2)
   ride.cars[4].place(-1040, 2270, -Math.PI / 2)
   ride.cars[5].place(1300, 2270, -Math.PI / 2)
+  ride.cars[6].place(-2400, 2300, -Math.PI / 2)
   ride.cars.slice(1).forEach((car) => {
     const turn = (car.yaw * 180) / Math.PI
     car.kind.doors.forEach(({ side, hinge, long, object, eye }, k) => {
@@ -371,10 +377,10 @@ test('Menüden istenen araba gelir, öbürleri yerinde kalır', () => {
     }
     // The yard holds one. The others wait on the lane, clear of the gate and of each other.
     for (const order of [
-      [0, 1, 2, 3, 4, 5],
-      [5, 4, 3, 2, 1, 0],
-      [1, 0, 4, 2, 5, 3],
-      [2, 3, 0, 5, 1, 4],
+      [0, 1, 2, 3, 4, 5, 6],
+      [6, 5, 4, 3, 2, 1, 0],
+      [1, 0, 4, 6, 2, 5, 3],
+      [2, 6, 3, 0, 5, 1, 4],
     ]) {
       ride.fetch()
       for (const [n, c] of order.entries()) {
