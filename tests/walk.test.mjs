@@ -192,7 +192,7 @@ run(
 test('Işınlan sayfasındaki her düğme var olan bir konuma götürür', () => {
   const page = readFileSync('index.html', 'utf8'),
     trips = [...page.matchAll(/data-stop="([^"]+)"/g)].map(([, name]) => name)
-  assert.deepEqual(trips, ['Salon', 'İnce mevkii'])
+  assert.deepEqual(trips, ['Salon', 'Koru'])
   for (const name of trips)
     assert(
       stops.some((stop) => stop[0] === name),

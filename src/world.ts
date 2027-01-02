@@ -37,7 +37,8 @@ export const stops: Stop[] = [
   ['Çalışma odası', 3, 112, 384, 612, 22, -10],
   ['Sinema odası', 3, 786, 692, 612, 0, -10],
   ['Çay bahçesi', 4, -20955, -15181, -4820, 126, 1],
-  ['İnce mevkii', 4, -23050, -30312, -6128, 320, 0],
+  // In the middle of the crossing of four roads in İnce.
+  ['Koru', 4, -28110, -33480, -6957, 155, 0],
   ['Cami avlusu', 4, -107200, -59700, -13646, 230, 4],
   ['Soğuksu mevkii', 4, -107200, -61500, -14030, 180, 4],
   ['Çiçekören mevkii', 4, -145941, 37851, -17967, 200, 0],

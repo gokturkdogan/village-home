@@ -3,24 +3,11 @@
 // file, scripts/vadi-evler-2.mjs. Nobody photographed their rear sides, those are kept plain. Places
 // and heights: src/vadi.ts.
 import { paint } from './avlu-sekil.mjs'
-import {
-  BOARD,
-  PALE,
-  blocks,
-  gap,
-  hollow,
-  leaf,
-  pane,
-  post,
-  rail,
-  skin,
-  solar,
-  stack,
-  strip,
-} from './ince-ortak.mjs'
+import { BOARD, PALE, gap, hollow, pane, post, rail, skin, solar, stack, strip } from './ince-ortak.mjs'
 import { four } from './koy-ev.mjs'
 import { dye, shade } from './koy-sekil.mjs'
 import { MORE } from './vadi-evler-2.mjs'
+import { terasEvi } from './vadi-teras.mjs'
 import { CONCRETE, pipe, saddle, slab, sloped } from './yamac-ortak.mjs'
 
 const BRICKS = paint(206, 106, 74),
@@ -470,49 +457,6 @@ function griApartman(k, house, ground, far) {
   // The flat panel of the sun near the crossing of the roofs.
   solar(k, far, [EU * 0.5, -EV * 0.42, main(EU * 0.5) + 6], { wide: 180, lift: 0.5 })
   k.dish([-U - 20, V - 250, 560], 4.2)
-}
-
-// One floor behind the wall of blocks: pale yellow plaster under a flat roof of concrete.
-function terasEvi(k, house, ground, far) {
-  const [U, V] = house.half,
-    SAND = paint(214, 184, 138),
-    TOP = 282,
-    all = four(k, [-U, U, -V, V]),
-    list = {
-      front: [gap(330, 90, 150, 126), gap(1080, 90, 150, 126)],
-      back: [gap(360, 100, 130, 110), gap(1000, 100, 130, 110)],
-      left: [gap(300, 96, 120, 118), gap(760, 96, 120, 118)],
-      right: [gap(300, 96, 120, 118), gap(760, 96, 120, 118)],
-    }
-  for (const [name, side] of Object.entries(all)) {
-    skin(k, far, side, [-90, TOP], 'Köy sıvası', SAND, {
-      open: far ? [] : list[name],
-      ground,
-      wear: 0.2,
-    })
-    for (const w of list[name]) pane(k, far, side, w, { frame: PALE, wall: SAND, lit: false })
-  }
-  leaf(k, far, all.front, gap(700, 2, 100, 206), paint(116, 70, 46))
-  slab(k, [-U - 60, U + 60, -V - 60, V + 90], [TOP, TOP + 20], shade(CONCRETE, 1.04), 0.5)
-  slab(k, [-U - 40, U + 40, -V - 40, V + 70], [TOP + 20, TOP + 21], shade(CONCRETE, 0.86), 0.8)
-  for (const u of [-U + 20, -U / 3, U / 3, U - 20]) {
-    if (far) continue
-    // Iron sticks out where the next floor should have gone.
-    for (const a of [-7, 7])
-      for (const b of [-7, 7])
-        k.bar(
-          [u + a, V - 20 + b, TOP + 20],
-          [u + a * 1.6, V - 20 + b, TOP + 84],
-          0.9,
-          paint(112, 66, 48),
-          'Renk',
-        )
-    slab(k, [u - 15, u + 15, V - 35, V - 5], [TOP + 20, TOP + 42])
-  }
-  // Firewood along the wall, a low parapet of blocks at the back.
-  const edge = k.side([U + 40, -V - 40], [-U - 40, -V - 40], [0, -1])
-  blocks(k, far, edge, [0, edge.long], [TOP + 20, TOP + 60], shade(CONCRETE, 1.02))
-  stack(k, far, [-U / 2, -40], [TOP + 20, TOP + 130], 22)
 }
 
 export const HOMES = {

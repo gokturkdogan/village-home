@@ -13,7 +13,6 @@ export const WIDER: { from: Point; to: Point; half: number }[] = [
   { from: [-35404, -43019], to: [-27990, -30131], half: 195 },
   // As far as the big laurels, src/tepe.ts goes on from there.
   { from: [-28290, -33130], to: [-20757, -24200], half: 190 },
-  { from: [-28200, -33690], to: [-33060, -35820], half: 168 },
 ]
 // Open concrete: before the graves at the fork, and the crossing of the four roads.
 export const OPEN: { half: number; line: Point[] }[] = [
@@ -48,9 +47,29 @@ export const OPEN: { half: number; line: Point[] }[] = [
     ],
   },
 ]
+// Concrete beside the road and level with it: before the old house it reaches up to the open hall.
+export const APRONS: { half: number; line: Point[] }[] = [
+  {
+    half: 110,
+    line: [
+      [-25000, -31550],
+      [-25280, -31575],
+      [-25530, -31605],
+    ],
+  },
+  {
+    half: 170,
+    line: [
+      [-25680, -31600],
+      [-25900, -31580],
+      [-26060, -31590],
+    ],
+  },
+]
 // Level ground that was filled up or dug out: its height, and how steep the bank around it is.
 // `cut` takes away what lies higher and leaves the rest.
 // `wall` marks ground that a wall holds right beside a road, the road itself keeps its height.
+// `tilt` is how much it rises along its first side, per centimetre from its middle.
 export type Pad = {
   at: Point
   a: number
@@ -59,20 +78,28 @@ export type Pad = {
   bank: number
   cut?: true
   wall?: true
+  tilt?: number
 }
 export const PADS: Pad[] = [
   // The brick house on top of the tea hill.
   { at: [-23970, -40900], a: 212, half: [470, 640], level: -6745, bank: 0.66 },
   // The graves at the fork.
   { at: [-32360, -45070], a: 8, half: [300, 170], level: -8692, bank: 0.9 },
-  // The garden with the palm, behind the block wall.
-  { at: [-25386, -32882], a: 119, half: [420, 340], level: -5010, bank: 1.1 },
-  // The yard of the white house, as deep as its lowest floor.
-  { at: [-27232, -33679], a: 119, half: [705, 460], level: -5618, bank: 1.2 },
-  // Its entrance lies lower than the road beside it.
-  { at: [-26651, -33088], a: 119, half: [480, 685], level: -5352, bank: 1.2, cut: true },
+  // The garden behind the white house. It falls gently to the road.
+  { at: [-25385, -32844], a: 119, half: [350, 330], level: -5030, bank: 0.3 },
+  // The yard of that house, as deep as its lowest floor.
+  { at: [-27232, -33679], a: 119, half: [705, 460], level: -5630, bank: 1.2 },
+  // Its entrance lies lower than the road beside it. A wall holds the garden back.
+  { at: [-26873, -33186], a: 119, half: [503, 467], level: -5352, bank: 1.2, cut: true },
+  { at: [-26231, -32906], a: 119, half: [435, 230], level: -5352, bank: 1.2, cut: true },
+  { at: [-25914, -32600], a: 81.4, half: [200, 100], level: -5300, bank: 5, cut: true },
   // Where a car stands before the old wooden house.
-  { at: [-25880, -31610], a: 14, half: [250, 130], level: -5085, bank: 0.7 },
+  { at: [-25880, -31610], a: 14, half: [250, 130], level: -5140, bank: 0.5 },
+  // The corner of its stone base stands lower than the road.
+  { at: [-26130, -31335], a: 180, half: [150, 145], level: -5150, bank: 0.34, cut: true },
+  // The land at its left end, higher than the floor of the house. A wall holds it at the road.
+  { at: [-24550, -30745], a: 180, half: [190, 305], level: -4753, bank: 0.55 },
+  { at: [-24665, -31140], a: 180, half: [55, 90], level: -4753, bank: 2.4, wall: true },
 ]
 
 // Houses by their number in src/aktas.ts. `z` is the height of the entrance floor, `more` are the
@@ -90,15 +117,22 @@ export const HOMES: Record<number, Own> = {
   // The white house at the crossing. From above its terraces looked like a second house, number 84.
   83: {
     look: 'beyaz ev',
-    at: [-26322, -33340],
+    at: [-26306, -33359],
     a: 119,
-    half: [550, 600],
+    half: [530, 625],
     z: -5330,
     more: [
-      [550, 850, -420, 840],
-      [-550, 550, 600, 1215],
-      [-550, 60, 1215, 1345],
-      [-110, 290, -965, -600],
+      // The tiled terrace with its rail and the bed of plants before it, the lower terraces, the
+      // veranda, the planks beside it, the room at the back with the slab before its door, a
+      // thick post and the young tree.
+      [530, 925, -211, 870],
+      [680, 805, -455, -205],
+      [-540, 530, 625, 870],
+      [-540, 366, 870, 1254],
+      [366, 515, 870, 1010],
+      [-108, 186, -1190, -625],
+      [366, 394, 1242, 1272],
+      [256, 332, -1083, -1007],
     ],
   },
   // Behind it, with white cladding, a terrace under a wooden roof and a white wall along the road.
@@ -116,15 +150,20 @@ export const HOMES: Record<number, Own> = {
   // The old one across the road, timber on stone, with a white room added to it.
   161: {
     look: 'eski ev',
-    at: [-25430, -30890],
+    at: [-25380, -30860],
     a: 180,
-    half: [525, 400],
-    z: -4915,
-    more: [[-525, -60, 400, 540]],
+    half: [625, 430],
+    z: -4985,
+    more: [
+      // The white room, the slab before the open hall, the wall of the terrace, the sheets, and the
+      // eave at the back that hangs low over the land.
+      [-520, -183, 430, 551],
+      [-500, 190, 430, 615],
+      [-744, -520, 406, 536],
+      [-930, -625, -620, 92],
+      [-660, -540, -530, -430],
+    ],
   },
-  65: { look: 'tuğla ev', a: 116, z: -5835 },
-  62: { look: 'beyaz alçak ev', more: [[-610, -500, -695, 300]] },
-  63: { look: 'pembe ev', more: [[-975, -630, -575, -260]] },
   169: {
     look: 'çaylık evi',
     at: [-23900, -41010],
@@ -166,10 +205,16 @@ export const GARDENS: Point[][] = [
     [-24110, -39199],
     [-25940, -36957],
     [-27242, -35280],
-    [-28000, -33900],
-    [-29434, -34198],
-    [-31024, -34903],
-    [-33060, -35820],
+    // The turned earth beside the lane to the north, see src/sirt.ts.
+    [-28073, -34726],
+    [-29055, -35102],
+    [-29468, -34409],
+    [-31550, -35290],
+    // Around the place to park before the tall house.
+    [-32319, -35626],
+    [-32038, -36267],
+    [-32581, -36549],
+    [-32452, -37191],
     [-32400, -38300],
     [-31000, -41800],
   ],
@@ -351,9 +396,10 @@ export const TREES: TreeSpot[] = [
   ['gürgen', -33150, -45050, 1180],
   ['gürgen', -33900, -44280, 1230],
   ['meyve', -33100, -43100, 480],
-  // Two old trees with moss on their bark where the tea begins.
-  ['ceviz', -28630, -44170, 1180],
-  ['ceviz', -28270, -44260, 1260],
+  // Two old trees with moss on their bark where the tea begins. Bare as the last photos show them, one
+  // sees the long house through them from the lane of src/sirt.ts.
+  ['çıplak', -28630, -44170, 1180],
+  ['çıplak', -28270, -44260, 1260],
   // The lonely one above the low tea.
   ['ceviz', -25480, -45010, 1120],
   // The alder wood before and behind the shed.
@@ -395,7 +441,7 @@ export const TREES: TreeSpot[] = [
   // Fruit trees along the road to our house.
   ['meyve', -26180, -31420, 420],
   ['meyve', -24650, -33550, 420],
-  ['meyve', -28900, -34700, 330],
+  ['meyve', -28548, -34989, 330],
   // Forest edge where the road reaches the top.
   ['ladin', -21450, -24800, 1150],
   ['ladin', -21900, -26600, 980],
@@ -421,10 +467,11 @@ export const MASTS: Mast[] = [
   { kind: 'ahşap', at: [-25880, -37470], h: 800, lamp: false, to: [6] },
   { kind: 'ahşap', at: [-26890, -36240], h: 800, lamp: false, to: [7] },
   { kind: 'beton', at: [-28440, -34180], h: 930, lamp: true, to: [8, 10, 11] },
-  { kind: 'ahşap', at: [-25300, -32180], h: 860, lamp: true, to: [9] },
+  { kind: 'ahşap', at: [-25109, -32188], h: 860, lamp: true, to: [9] },
   { kind: 'kafes', at: [-22960, -30660], h: 930, lamp: true, to: [12, 14] },
   { kind: 'ahşap', at: [-28300, -30900], h: 820, lamp: false, to: [] },
-  { kind: 'kafes', at: [-31090, -35160], h: 900, lamp: true, to: [] },
+  // In the tea beside the lane of src/sirt.ts, which leads its cable on.
+  { kind: 'kafes', at: [-31425, -35486], h: 760, lamp: true, to: [] },
   { kind: 'ahşap', at: [-21300, -28060], h: 820, lamp: false, to: [13] },
   { kind: 'beton', at: [-20830, -27060], h: 800, lamp: true, to: [] },
   { kind: 'ahşap', at: [-23564, -29481], h: 800, lamp: false, to: [] },
@@ -484,9 +531,10 @@ export const PIECES: Piece[] = [
   { name: 'konteyner', at: [-21180, -43640], a: 43, half: [70, 54] },
   { name: 'taflan', at: [-19980, -42950], a: 30, half: [30, 30] },
   { name: 'taflan', at: [-21650, -41330], a: 250, half: [34, 34] },
-  // The crossing and the way to our house.
-  { name: 'minibüs', at: [-32284, -35785], a: 114, half: [102, 275] },
-  { name: 'palmiye', at: [-25362, -32430], a: 0, half: [34, 34] },
-  wall([-26020, -32575], [-26098, -32418], { look: 'briket', top: -4985 }),
-  wall([-26070, -32380], [-25660, -32235], { look: 'briket', top: -5000 }),
+  // The crossing and the way to our house. The stake stands on the bank where the lane of src/sirt.ts
+  // begins, as far as `high` around it the grass is dry.
+  { name: 'kuru ot', at: [-28568, -34321], a: 0, half: [5, 5], high: 210 },
+  { name: 'palmiye', at: [-24950, -32650], a: 0, half: [34, 34] },
+  wall([-25817, -32825], [-25754, -32413], { look: 'briket', top: [-5072, -5013] }),
+  wall([-25754, -32413], [-25696, -32292], { look: 'briket', top: [-5024, -5100] }),
 ]

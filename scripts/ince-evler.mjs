@@ -1,8 +1,9 @@
 // The houses along the road through İnce, each after the photos that show it: what it is built of,
 // which wall has which windows, what was added later. Nobody photographed their rear sides, those are
-// kept plain. The white one at the crossing has its own file. Places and heights: src/ince.ts.
+// kept plain. The two at the crossing have their own files. Places and heights: src/ince.ts.
 import { mix, paint } from './avlu-sekil.mjs'
 import { beyaz } from './ince-beyaz.mjs'
+import { eski } from './ince-eski.mjs'
 import {
   BOARD,
   BROWN,
@@ -10,14 +11,12 @@ import {
   PALE,
   RAW,
   SLATE,
-  blocks,
   cover,
   gables,
   gap,
   hollow,
   joints,
   leaf,
-  lean,
   pane,
   post,
   rail,
@@ -32,15 +31,8 @@ import { four } from './koy-ev.mjs'
 import { dye, shade } from './koy-sekil.mjs'
 
 const CONCRETE = paint(166, 162, 152),
-  // Brick that waits for its plaster, and the fields of sheet metal nailed over its windows.
+  // Brick that waits for its plaster.
   BRICKS = paint(196, 104, 70),
-  TIN = paint(150, 154, 156),
-  // A window someone closed with corrugated sheet metal.
-  tin = (k, far, side, [s0, s1, w0, w1], tint = TIN) => {
-    strip(k, side, [s0, s1], [w0, w1], 4, tint, 'Köy sacı', { dirt: 0.3 })
-    if (!far)
-      strip(k, side, [s0 - 4, s1 + 4], [w0 + (w1 - w0) * 0.5, w0 + (w1 - w0) * 0.5 + 7], 7, BOARD)
-  },
   pipe = (k, side, s, [w0, w1], tint = PALE) => strip(k, side, [s - 4, s + 4], [w0, w1], 9, tint)
 
 // White boards, dark frames, a terrace under a wooden roof, and a wall along the road.
@@ -290,307 +282,6 @@ function kapli(k, house, ground, far) {
   for (const s of [g0 - 8, g1 + 10])
     for (let j = 0; j < 3; j++)
       k.bar(line.at(s + 5 * j, -110, 8), line.at(s + 12 * (k.rand() - 0.5), 190, 2), 1.4, dry, 'Renk')
-}
-
-// The old house: timber gone grey and brown on a low wall, and a white room added in front.
-function eski(k, house, ground, far) {
-  const [U, V] = house.half,
-    TOP = 470,
-    OLD = paint(136, 134, 134),
-    EARTH = paint(112, 78, 54),
-    LOW = paint(150, 148, 144),
-    sides = four(k, [-U, U, -V, V])
-  // The side toward the crossing: grey boards, four white windows and a row of small ones above.
-  const wins = [
-      ...[112, 300, 486, 672].map((s) => gap(s, 176, 96, 138)),
-      ...[112, 300, 486, 672].map((s) => gap(s, 378, 112, 44)),
-    ],
-    white = { frame: PALE, wall: OLD, lit: false }
-  skin(k, far, sides.right, [-330, 118], 'Köy sıvası', LOW, { ground, wear: 0.5 })
-  skin(k, far, sides.right, [118, TOP], 'Köy tahtası', OLD, { open: wins, wear: 0.3 })
-  wins.forEach((o, n) => pane(k, far, sides.right, o, { ...white, cross: n < 4 ? 1 : 0 }))
-  // Upright boards someone nailed over the door to the stable.
-  for (let s = 440, n = 0; s < 590; s += 15, n++)
-    strip(
-      k,
-      sides.right,
-      [s, s + 14],
-      [-120, 168 + 12 * k.rand()],
-      4,
-      shade(paint(176, 164, 144), 0.82 + 0.3 * k.rand()),
-    )
-  const stable = gap(190, -70, 92, 84)
-  hollow(k, far, sides.right, stable, LOW)
-  // The long side with the brown corner, the open hall in the middle and the white room.
-  const f = sides.front,
-    [hall, brown] = [
-      [462, 640],
-      [640, 2 * U],
-    ],
-    shutters = [gap(742, 150, 92, 168), gap(930, 150, 92, 168)]
-  skin(k, far, f, [-330, 6], 'Kuru taş', paint(128, 124, 116), { ground })
-  const part = k.side(f.at(brown[0], 0).slice(0, 2), f.at(brown[1], 0).slice(0, 2), [0, 1])
-  skin(k, far, part, [6, 372], 'Köy tahtası', EARTH, { wear: 0.2 })
-  skin(k, far, f, [372, TOP], 'Köy tahtası', shade(EARTH, 0.72), { wear: 0.4 })
-  for (const o of shutters) {
-    strip(k, f, [o[0] - 7, o[1] + 7], [o[2] - 7, o[3] + 7], 4, shade(EARTH, 0.7))
-    strip(k, f, [o[0], (o[0] + o[1]) / 2 - 1], [o[2], o[3]], 7, shade(EARTH, 1.25), 'Köy tahtası')
-    strip(k, f, [(o[0] + o[1]) / 2 + 1, o[1]], [o[2], o[3]], 7, shade(EARTH, 1.15), 'Köy tahtası')
-  }
-  hollow(k, far, f, [hall[0], hall[1], 6, 372], shade(EARTH, 0.8))
-  if (!far) {
-    k.bar(
-      f.at(hall[0] - 20, 330, 14),
-      f.at(hall[1] + 30, 366, 14),
-      [8, 11],
-      shade(OLD, 0.75),
-      'Köy tahtası',
-    )
-    leaf(k, far, { ...f, at: (s, w, o) => f.at(s, w, o - 23) }, gap(560, 6, 92, 200), paint(96, 46, 34))
-    for (const s of [0, 210, brown[0], 2 * U - 14])
-      strip(k, f, [s, s + 14], [s < hall[0] ? 262 : 6, TOP], 6, shade(EARTH, 0.55))
-  }
-  for (const name of ['left', 'back']) {
-    skin(k, far, sides[name], [-330, 40], 'Kuru taş', paint(128, 124, 116), { ground })
-    const open = [0.25, 0.7].map((s) => gap(sides[name].long * s, 170, 96, 130))
-    skin(k, far, sides[name], [40, TOP], 'Köy tahtası', shade(OLD, 0.9), { open, wear: 0.4 })
-    for (const o of open) pane(k, far, sides[name], o, { ...white, cross: 1 })
-  }
-  // The white room with its flat slab.
-  const room = four(k, [-U, -62, V, 540]),
-    CREAM = paint(236, 232, 218),
-    o = gap(150, 62, 172, 136)
-  skin(k, far, room.front, [-320, 246], 'Köy sıvası', CREAM, { ground, open: [o], wear: 0.05 })
-  pane(k, far, room.front, o, {
-    frame: paint(64, 48, 42),
-    wall: CREAM,
-    halves: 2,
-    cross: 1,
-    lit: false,
-  })
-  const way = gap(74, 0, 86, 204)
-  for (const name of ['left', 'right'])
-    skin(k, far, room[name], [-320, 246], 'Köy sıvası', CREAM, { ground, wear: 0.1 })
-  leaf(k, far, room.right, way, paint(70, 46, 38))
-  k.box('Köy sıvası', [-U - 24, -40], [V, 584], [246, 260], dye('Köy sıvası', CREAM), { fade: 1 })
-  strip(k, room.front, [395, 407], [176, 190], 1.5, paint(44, 82, 160))
-  // Low and wide lies the roof of dark tiles over all of it.
-  cover(k, far, [-U - 120, U + 110], [-V - 100, V + 118], TOP, 0.2, {
-    tiles: 'Köy kiremidi',
-    tint: paint(92, 84, 80),
-    wood: paint(150, 142, 130),
-    gutter: paint(226, 222, 212),
-    moss: 0.5,
-  })
-  stack(k, far, [-120, -40], [TOP + 40, TOP + 150], 18, SLATE, 'Köy sıvası')
-  k.dish([-U + 8, V + 150, 236], 1.2)
-}
-
-// Red brick on two levels, and stairs of concrete outside that lead up to the door.
-function tugla(k, house, ground, far) {
-  const near = [-400, 595, -890, -300],
-    wide = [-595, 595, -300, 890],
-    TOP = 274,
-    ROOF = paint(170, 30, 42),
-    wall = (side, span, tint = BRICKS, open = []) =>
-      skin(k, far, side, span, 'Köy tuğlası', tint, { ground, open, wear: 0.05, splash: 0.3 }),
-    band = (side, s = [0, side.long]) => strip(k, side, s, [-34, -4], 3, CONCRETE, 'Köy sıvası')
-  const a = four(k, near),
-    b = four(k, wide)
-  const grey = { frame: paint(196, 196, 192), wall: BRICKS },
-    lone = gap(200, 70, 130, 130)
-  // What looks at the crossing: one big window closed with sheet metal.
-  for (const side of [a.back, a.left, a.right]) {
-    wall(side, [-900, TOP], BRICKS, side === a.right ? [lone] : [])
-    band(side)
-    strip(k, side, [0, side.long], [TOP - 24, TOP], 3, CONCRETE, 'Köy sıvası')
-  }
-  tin(k, far, a.back, gap(470, 62, 300, 168))
-  tin(k, far, a.left, gap(220, 66, 110, 160), paint(128, 136, 136))
-  pane(k, far, a.right, lone, grey)
-  const rows = row(wide[3] - wide[2], 4, 70, 130, 130, [0.28, 1]),
-    lower = row(wide[3] - wide[2], 4, -236, 120, 120, [0.24, 1])
-  wall(b.left, [-900, -4], BRICKS, lower)
-  wall(b.left, [-4, TOP], BRICKS, [[24, 290, 96, 250], ...rows])
-  for (const o of rows) pane(k, far, b.left, o, { ...grey, frame: PALE })
-  for (const o of lower) pane(k, far, b.left, o, { ...grey, lit: false })
-  band(b.left)
-  // The landing behind red panels, closed with old boards toward the back.
-  hollow(k, far, b.left, [24, 290, 96, 250], BRICKS)
-  strip(k, b.left, [-4, 300], [0, 96], 9, paint(190, 34, 42))
-  if (!far) {
-    for (const s of [96, 196]) strip(k, b.left, [s, s + 4], [2, 94], 10, shade(paint(190, 34, 42), 0.7))
-    strip(k, b.left, [24, 110], [96, 250], 4, paint(126, 110, 92), 'Köy tahtası')
-  }
-  for (const side of [b.front, b.right]) {
-    const o = row(side.long, 4, 70, 130, 130)
-    wall(side, [-1000, TOP], BRICKS, o)
-    for (const w of o) pane(k, far, side, w, grey)
-    band(side)
-  }
-  // Between the two parts the door stands at the end of the stairs.
-  const step = k.side([-400, -300], [-595, -300], [0, -1])
-  wall(step, [-900, TOP])
-  leaf(k, far, step, gap(112, 0, 96, 210), paint(140, 62, 44), paint(92, 44, 34))
-  const n = far ? 3 : 13,
-    foot = ground(-500, -800),
-    high = 0 - foot
-  for (let j = 0; j < n; j++) {
-    const v0 = -790 + (390 * j) / n
-    k.box(
-      'Köy sıvası',
-      [-588, -462],
-      [v0, -300],
-      [foot + (high * j) / n - (j ? 0 : 60), foot + (high * (j + 1)) / n],
-      dye('Köy sıvası', shade(CONCRETE, 0.92)),
-      {
-        skip: 'e',
-        fade: 1,
-        dirt: 0.5,
-      },
-    )
-  }
-  for (const side of [a.back, b.left]) for (const s of [6, side.long - 6]) pipe(k, side, s, [-300, TOP])
-  cover(k, far, [-660, 660], [-380, 955], TOP, 0.3, { tint: ROOF, gutter: PALE, wood: PALE })
-  cover(k, far, [-466, 660], [-956, 60], TOP, 0.3, { tint: ROOF, gutter: PALE, wood: PALE })
-  solar(k, far, [110, -560, TOP + 142], { lift: 1.15 })
-  stack(k, far, [-380, -20], [TOP + 40, TOP + 190], 17, PALE, 'Köy sıvası')
-  if (!far) {
-    // Poles and sticks lean in the corner beside the stairs.
-    for (let j = 0; j < 12; j++)
-      k.bar(
-        [-412 - 30 * k.rand(), -610 + 22 * j, foot - 10],
-        [-404, -600 + 20 * j, foot + 120 + 90 * k.rand()],
-        2,
-        shade(BOARD, 0.55 + 0.4 * k.rand()),
-        'Renk',
-      )
-  }
-}
-
-// White, low, with its gable toward the crossing, and a blue shed on the side of the road.
-function alcak(k, house, ground, far) {
-  const [U, V] = house.half,
-    WALL = paint(236, 236, 234),
-    main = [-U + 250, U, -V, V],
-    TOP = 486,
-    o = { frame: paint(232, 232, 228) }
-  storey(
-    k,
-    far,
-    main,
-    [-420, TOP],
-    'Köy sıvası',
-    WALL,
-    {
-      back: {
-        windows: [
-          [gap(300, 330, 110, 90), o],
-          [gap(620, 330, 110, 90), o],
-        ],
-      },
-      left: { windows: row(2 * V, 4, 320, 120, 120).map((w) => [w, o]) },
-      front: {
-        windows: [...row(U * 2 - 250, 3, 300, 130, 130), ...row(U * 2 - 250, 3, -60, 130, 130)].map(
-          (w) => [w, o],
-        ),
-      },
-      right: { windows: row(2 * V, 4, 300, 120, 120).map((w) => [w, o]) },
-    },
-    { ground, wear: 0.05 },
-  )
-  cover(k, far, [main[0] - 60, U + 60], [-V - 60, V + 60], TOP, 0.46, {
-    tint: paint(168, 34, 44),
-    hip: false,
-    across: true,
-    gutter: PALE,
-    wood: PALE,
-  })
-  gables(k, far, [main[0], U], [-V, V], TOP, 0.46, 'Köy sıvası', WALL, { across: true })
-  const BLUE = paint(52, 104, 160),
-    shed = four(k, [-U, main[0], -V + 60, 260])
-  for (const name of ['left', 'front', 'back'])
-    skin(k, far, shed[name], [-300, 380], 'Köy sıvası', BLUE, { ground, wear: 0.15 })
-  leaf(k, far, shed.left, gap(560, 120, 110, 200), paint(214, 214, 210))
-  lean(k, far, k.side([main[0], -V + 30], [main[0], 290], [-1, 0]), [0, 940], [0, 300], [470, 372], {
-    tint: paint(168, 34, 44),
-  })
-}
-
-// Two floors in grey and dusty pink between white corner stones, below a red roof.
-function pembe(k, house, ground, far) {
-  const [U, V] = house.half,
-    PINK = paint(196, 176, 170),
-    ASH = paint(160, 158, 158),
-    [E, TOP] = [284, 566],
-    side = { frame: PALE },
-    quoin = (s, at) => {
-      if (far) return strip(k, s, [at, at + 22], [0, TOP], 4, PALE)
-      for (let w = 0, n = 0; w < TOP - 4; w += 25, n++)
-        strip(k, s, [at - (n % 2 ? 0 : 4), at + 22 + (n % 2 ? 0 : 4)], [w, w + 23], 4, PALE)
-    }
-  // The middle of the side toward the crossing stands out a little.
-  const all = storey(
-    k,
-    far,
-    [-U, U, -V + 70, V],
-    [-620, TOP],
-    'Köy sıvası',
-    ASH,
-    {
-      back: { skip: false },
-      left: {
-        windows: [...row(2 * V - 70, 3, 92, 130, 130), ...row(2 * V - 70, 3, E + 86, 130, 130)].map(
-          (w) => [w, side],
-        ),
-      },
-      right: {
-        windows: [...row(2 * V - 70, 3, 92, 130, 130), ...row(2 * V - 70, 3, E + 86, 130, 130)].map(
-          (w) => [w, side],
-        ),
-      },
-      front: {
-        windows: [...row(2 * U, 4, 92, 130, 130), ...row(2 * U, 4, E + 86, 130, 130)].map((w) => [
-          w,
-          side,
-        ]),
-      },
-    },
-    { ground },
-  )
-  const mid = four(k, [-90, 300, -V, -V + 70]),
-    glass = gap(150, 20, 190, 190)
-  for (const name of ['back', 'left', 'right'])
-    skin(k, far, mid[name], [-300, TOP], 'Köy sıvası', PINK, {
-      ground,
-      open: name === 'back' ? [glass, gap(100, E + 130, 76, 84)] : [],
-    })
-  pane(k, far, mid.back, glass, { ...side, halves: 4, wall: PINK, sill: false })
-  pane(k, far, mid.back, gap(100, E + 130, 76, 84), { ...side, halves: 1, wall: PINK })
-  for (const s of [0, mid.back.long - 22]) quoin(mid.back, s)
-  for (const name of ['back', 'left', 'right', 'front'])
-    for (const s of [0, all[name].long - 22]) quoin(all[name], s)
-  strip(k, mid.back, [0, mid.back.long], [E - 12, E + 8], 5, PALE)
-  cover(k, far, [-U - 70, U + 70], [-V - 10, V + 70], TOP, 0.42, {
-    tint: paint(172, 34, 46),
-    gutter: PALE,
-    wood: PALE,
-  })
-  solar(k, far, [110, -V + 250, TOP + 96], { wide: 230, lift: 1.1 })
-  stack(k, far, [U - 90, 60], [TOP + 40, TOP + 250], 20, SLATE, 'Köy sıvası')
-  stack(k, far, [-U + 60, -60], [TOP + 20, TOP + 200], 18, SLATE, 'Köy sıvası')
-  // The red shed beside it.
-  const shed = [-960, -640, -560, -260],
-    low = Math.min(ground(-800, -560), ground(-800, -260)) - 40,
-    top = low + 300
-  for (const s of Object.values(four(k, shed)))
-    skin(k, far, s, [low, top], 'Köy sacı', paint(160, 34, 44), { wear: 0.1 })
-  cover(k, far, [-990, -610], [-590, -230], top, 0.5, {
-    tint: paint(168, 34, 46),
-    hip: false,
-    across: false,
-  })
-  gables(k, far, [-960, -640], [-560, -260], top, 0.5, 'Köy sacı', paint(160, 34, 44))
 }
 
 // The small brick house in the tea: a flat slab for a roof, and a shed under red sheets beside it.
@@ -976,9 +667,6 @@ export const HOMES = {
   'beyaz ev': beyaz,
   'kaplamalı ev': kapli,
   'eski ev': eski,
-  'tuğla ev': tugla,
-  'beyaz alçak ev': alcak,
-  'pembe ev': pembe,
   'çaylık evi': caylik,
   'kaba inşaat': kaba,
   'gri ev': gri,

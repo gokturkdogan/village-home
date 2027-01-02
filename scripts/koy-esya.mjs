@@ -6,7 +6,8 @@ import { Shape, mix, paint } from './avlu-sekil.mjs'
 import { AGED, HONEY, pot } from './koy-ev.mjs'
 import { DARK, IRON, LIT, WHITE, Yapi, clamp, dye, shade } from './koy-sekil.mjs'
 import { letters, table } from './koy-yapi.mjs'
-import { THINGS } from './tepe-esya.mjs'
+import { THINGS } from './sirt-esya.mjs'
+import { YARD } from './vadi-teras-avlu.mjs'
 
 const SILVER = paint(196, 198, 202)
 
@@ -252,6 +253,8 @@ const MAKE = {
   bank: bench,
   tabela: sign,
   ...THINGS,
+  // Around the house with the terrace.
+  ...YARD,
 }
 export function place(shape, thing, seed) {
   const { name, at, a } = thing

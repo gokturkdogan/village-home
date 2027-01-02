@@ -29,12 +29,14 @@ import {
   type Piece,
   type Point,
 } from './koy.ts'
+import { APRONS } from './ince.ts'
 import * as inis from './inis.ts'
+import * as sirt from './sirt.ts'
 import * as tepe from './tepe.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
-const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS, ...tepe.BANKS],
-  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES, ...tepe.RISES]
+const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS, ...sirt.BANKS, ...tepe.BANKS],
+  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES, ...sirt.RISES, ...tepe.RISES]
 const NONE = -1e6,
   FLAT = -49,
   // The level the map has for our garden. The land of the village runs toward it, our hill rises there.
@@ -148,7 +150,12 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
           const more = want - out[k],
             // Where the road around the valley leaves İnce.
             begins = one === climbs[yamac.RISES.length] && run[k] - way[0][0] < 10000,
-            reach = begins ? clamp(Math.abs(more) * 15, 2500, LIFT) : LIFT
+            reach = begins
+              ? clamp(Math.abs(more) * 15, 2500, LIFT)
+              : // The ridge below the lane to the north is narrow, beside it the tea falls steeply.
+                sirt.RISES.includes(marks)
+                ? clamp(2000 + Math.abs(more) * 2.5, 2400, 4200)
+                : LIFT
           lifts.push([line[k][0], line[k][1], more, reach])
         }
       }
@@ -165,7 +172,7 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
 // The height of each road along its line, in the points of the line: the slope below it, evened out
 // over 50 m and never too steep. Where a road meets an earlier one it takes the height of that.
 const levels: Float64Array[] = [],
-  YARDS = yamac.OPEN.length + vadi.OPEN.length + inis.OPEN.length + tepe.OPEN.length
+  YARDS = [yamac, vadi, inis, sirt, tepe].reduce((sum, { OPEN }) => sum + OPEN.length, APRONS.length)
 {
   const onEarlier = (n: number, [x, y]: Point, far = 200) => {
     let best = [Infinity, 0]
@@ -235,7 +242,7 @@ const levels: Float64Array[] = [],
       }
     }
     // The yards along the photos lie level with the road they open onto and with the place they lead to.
-    if (n >= roads.length - (kind === 'beton' ? YARDS : tepe.OPEN.length))
+    if (n >= roads.length - (kind === 'beton' ? YARDS : tepe.OPEN.length + APRONS.length))
       line.forEach((at, k) => {
         const pad = PADS.find((p) => outsideBox(p.at, p.a, p.half, ...at) < 100)
         out[k] = onEarlier(n, at, 320) ?? pad?.level ?? out[k]
@@ -386,6 +393,9 @@ function heap(x: number, y: number, e: number) {
     far = nearestOn(FOOT, x, y)[0]
   return Math.max(0, softer((e - 75 - washed) * WALL, top * ease(far / (far + off || 1))))
 }
+// How much higher than its middle a filled up place is here, where it slopes along its first side.
+const padRise = ({ at, a, half, tilt = 0 }: (typeof PADS)[number], x: number, y: number) =>
+  clamp(into(at, a, x, y)[0], -half[0], half[0]) * tilt
 // Roads are cut into the slope and stand on banks above it, with a level verge 2 m wide on both
 // sides: the squares of the net that cross the edge of a road lie level then. The net below follows this within half a
 // metre, good enough for whatever is seen from far away.
@@ -453,8 +463,9 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
     if (Math.abs(x - pad.at[0]) > 2400 || Math.abs(y - pad.at[1]) > 2400) continue
     const d = Math.max(0, outsideBox(pad.at, pad.a, pad.half, x, y))
     if (d >= 1700) continue
-    if (!pad.cut) h = Math.max(h, pad.level - d * pad.bank)
-    h = Math.min(h, pad.level + d * pad.bank)
+    const level = pad.level + (pad.tilt ? padRise(pad, x, y) : 0)
+    if (!pad.cut) h = Math.max(h, level - d * pad.bank)
+    h = Math.min(h, level + d * pad.bank)
     if (pad.wall) h = Math.max(least, Math.min(most, h))
   }
   const water = brook(x, y)
@@ -481,8 +492,8 @@ export type Leaf = { i: number; j: number; n: number }
 type Cell = Leaf & { near: Piece[]; kids?: Cell[] | null }
 const gravel = new Set(tepe.BANKS.map(({ from, to }) => stretch(from, to).road))
 const seen = [
-  ...[[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN, ...inis.SEEN].map(([a, b]) =>
-    stretch([a[0], a[1]], [b[0], b[1]]),
+  ...[[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN, ...inis.SEEN, ...sirt.SEEN].map(
+    ([a, b]) => stretch([a[0], a[1]], [b[0], b[1]]),
   ),
   ...tepe.SEEN.map(({ from, to }) => stretch(from, to)),
 ]

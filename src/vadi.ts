@@ -174,6 +174,24 @@ export const DALE: {
   ],
   fall: 0.52,
 }
+// The bend below the house with the terrace. The map cuts it short by two metres, there the wall, the
+// pillar and the drive would stand on the road.
+export const BEND: { from: Point; to: Point; line: Point[] } = {
+  from: [-31774, -20618],
+  to: [-30360, -19041],
+  line: [
+    [-31723, -20441],
+    [-31679, -20283],
+    [-31624, -20126],
+    [-31560, -19980],
+    [-31471, -19835],
+    [-31352, -19692],
+    [-31194, -19571],
+    [-31015, -19432],
+    [-30818, -19314],
+    [-30600, -19187],
+  ],
+}
 // Ways whose course the photos know better, by their number in src/aktas.ts. Here the road forks off to
 // the right, a drive of concrete leads down to the brick house nobody has finished yet.
 export const COURSE: Record<number, Point[]> = {
@@ -263,11 +281,16 @@ export const RISES: [x: number, y: number, z: number][][] = [
     [-30500, -28260, -5314],
     [-31100, -28040, -5320],
   ],
+  // The drive climbs 3.6 m to the yard behind the wall of blocks.
   [
-    [-30634, -19269, -4992],
-    [-30345, -19459, -4965],
-    [-30330, -20120, -4880],
-    [-30290, -20800, -4795],
+    [-31165, -19904, -5000],
+    [-31186, -20093, -4980],
+    [-31209, -20302, -4955],
+    [-31255, -20720, -4894],
+    [-31305, -21218, -4810],
+    [-31380, -21784, -4730],
+    [-31455, -22361, -4660],
+    [-31488, -22729, -4642],
   ],
 ]
 // The road, the ramp and the yards: here the ground is as fine as the concrete on it.
@@ -331,6 +354,19 @@ export const WIDER: { from: Point; to: Point; half: number }[] = [
   { from: [-28230, -28610], to: [-31100, -28040], half: 190 },
   { from: [-52431, -13024], to: [-55140, -10580], half: 165 },
 ]
+// Two tracks of setts lead up between the wall of river stones and the road, see scripts/vadi-tas.mjs.
+export const SETTS: Point[] = [
+  [-31165, -19904],
+  [-31186, -20093],
+  [-31209, -20302],
+  [-31255, -20720],
+  [-31305, -21218],
+  [-31380, -21784],
+  [-31455, -22361],
+  [-31488, -22729],
+]
+// Moss and grass cover what lies between them.
+export const mossy = (x: number, y: number) => x > -31900 && x < -30800 && y > -23100 && y < -19700
 // The yard at the end, its corner below the second wall, and the drive beside the block wall.
 export const OPEN: { kind?: 'beton' | 'toprak'; half: number; line: Point[] }[] = [
   {
@@ -353,19 +389,27 @@ export const OPEN: { kind?: 'beton' | 'toprak'; half: number; line: Point[] }[] 
       [-55050, -13130],
     ],
   },
+  // Concrete at the mouth of the drive to the house with the terrace, its two tracks of setts above.
   {
-    half: 150,
+    half: 175,
     line: [
-      [-30634, -19269],
-      [-30345, -19459],
-      [-30330, -20120],
-      [-30290, -20800],
+      [-31186, -19602],
+      [-31161, -19764],
+      [-31165, -19904],
     ],
   },
+  { kind: 'toprak', half: 145, line: SETTS },
 ]
 export const PADS: Pad[] = [
-  // The terrace behind the wall of blocks.
-  { at: [-30930, -22560], a: 86, half: [1060, 880], level: -4786, bank: 0.9, wall: true },
+  // Behind the wall of blocks, above it where the drive ends, below the house with the terrace.
+  { at: [-31742, -22463], a: 86.5, half: [1150, 170], level: -4750, bank: 0.9, wall: true },
+  { at: [-30500, -23130], a: 86.5, half: [540, 850], level: -4645, bank: 0.55 },
+  { at: [-30411, -21994], a: 86.5, half: [600, 730], level: -4610, bank: 0.9, wall: true },
+  // The bed along its side and the tea above the drive. The wall of river stones holds them.
+  { at: [-30484, -21228], a: -3.5, half: [400, 130], level: -4460, bank: 0.9, wall: true, tilt: 0.19 },
+  { at: [-30334, -20415], a: 86.5, half: [520, 250], level: -4590, bank: 0.55, wall: true, tilt: -0.1 },
+  // The foot of that wall lies level with the drive.
+  { at: [-31036, -20543], a: 86.5, half: [650, 58], level: -4915, bank: 5, cut: true, tilt: -0.155 },
   // Before the unfinished house and under it.
   { at: [-31330, -27700], a: 122, half: [560, 170], level: -5325, bank: 0.9 },
   // The wide edge where the grey car stands.
@@ -382,8 +426,17 @@ export const HOMES: Record<number, Own> = {
   // The unfinished brick house at the end of the drive and the grey block of flats behind it.
   159: { look: 'dört katlı kaba inşaat', half: [525, 700], z: -5310, roof: 'sac' },
   158: { look: 'gri apartman', z: -5772, roof: 'sac' },
-  // Behind the wall of blocks: one floor under a flat roof, the wooden pavilion stands before it.
-  157: { look: 'teras evi', at: [-30740, -22580], a: 86, half: [700, 520], z: -4774 },
+  // Above the bend with the pillar: two storeys nobody has finished, before them a terrace on a wall of
+  // river stones. Its height is that of the terrace.
+  157: {
+    look: 'teras evi',
+    at: [-30346, -21922],
+    a: 86.5,
+    half: [575, 630],
+    z: -4590,
+    more: [[-605, 655, 300, 852]],
+    roof: 'sac',
+  },
   // At the end: the long house under its maroon roof, the two below it and the white one above the ramp.
   48: { look: 'uzun çatılı ev', at: [-54400, -15120], a: 194, half: [465, 950], z: -3457, roof: 'sac' },
   49: { look: 'aşağıdaki ev', z: -4330, roof: 'sac' },
@@ -529,7 +582,16 @@ export const GARDENS: Point[][] = [
     [-25000, -15200],
     [-26300, -16900],
   ],
-  // Beside the graves over the drive.
+  // Above the wall of the drive, around the two graves, and on the hill behind them.
+  [
+    [-30826, -20926],
+    [-29968, -20979],
+    [-29743, -20582],
+    [-29691, -19733],
+    [-30184, -19603],
+    [-30633, -19565],
+    [-30780, -19837],
+  ],
   [
     [-29982, -19051],
     [-29667, -18814],
@@ -769,6 +831,16 @@ export const PRUNED: Point[][] = [
 // No wild tree stands nearer to these lines than the number before them. What grows there is listed.
 export const BARE: [reach: number, line: Point[]][] = [
   [190, BROOK.line.map(([x, y]): Point => [x, y])],
+  // Around the house with the terrace grows only what the photos show.
+  [
+    500,
+    [
+      [-31761, -23264],
+      [-31439, -21279],
+      [-30655, -19925],
+      [-29968, -20167],
+    ],
+  ],
   // The view from the terrace down to the grey flats.
   [
     700,
@@ -876,10 +948,10 @@ export const TREES: TreeSpot[] = [
   // Lemons behind the hedge on the other side.
   ['meyve', -32476, -21122, 350],
   ['meyve', -32853, -23756, 330],
-  // On the terrace, and the conifers around the graves.
-  ['ceviz', -31456, -22322, 520],
-  ['meyve', -31447, -21788, 430],
-  ['ladin', -30918, -18934, 1180],
+  // Conifers and an evergreen above the tea with the two graves, and the conifers behind them.
+  ['ladin', -30120, -19950, 1050],
+  ['meyve', -29900, -19420, 620],
+  ['ladin', -29700, -20250, 880],
   ['ladin', -28781, -19780, 900],
   ['ladin', -28652, -19432, 1120],
   ['ladin', -28686, -19031, 800],
@@ -996,7 +1068,7 @@ export const MASTS: Mast[] = [
   // Lattice poles with a lamp along the bends.
   { kind: 'kafes', at: [-32381, -25037], h: 930, lamp: true, to: [2] },
   { kind: 'kafes', at: [-32355, -21586], h: 930, lamp: true, to: [3] },
-  { kind: 'kafes', at: [-30149, -18500], h: 900, lamp: true, to: [4] },
+  { kind: 'kafes', at: [-31270, -19001], h: 900, lamp: true, to: [4] },
   // From there the cable hangs across the valley to the lamp at the gully.
   { kind: 'ahşap', at: [-32400, -11240], h: 760, lamp: true, to: [5] },
   // Up to the top, where a lamp stands over the sea.
@@ -1026,6 +1098,28 @@ const wall = (
   half: [Math.hypot(to[0] - from[0], to[1] - from[1]) / 2, thick],
   ...size,
 })
+// What later photos showed. It comes after everything else in the village, so nothing there changes its
+// shape: each thing is drawn with a number of its own.
+export const LATER: Piece[] = [
+  // The end of the wall below the pavilion.
+  { name: 'teras duvarı', at: [-31747, -23690], a: 176.5, half: [245, 20], top: -4725, high: 50 },
+  // A green fence before the pavilion. Behind the wall a persimmon, a vine, red rods, a laurel, two
+  // yellow shrubs.
+  { name: 'yeşil çit', at: [-31844, -23228], a: -3.5, half: [75, 4] },
+  { name: 'budanmış hurma', at: [-31774, -21840], a: 0, half: [20, 20] },
+  { name: 'kuru asma', at: [-31739, -21672], a: 0, half: [18, 18] },
+  { name: 'kızıl çalı', at: [-31764, -22076], a: 0, half: [60, 60], high: 260 },
+  { name: 'yol defnesi', at: [-31795, -22350], a: 40, half: [36, 36], high: 430 },
+  { name: 'altuni çalı', at: [-31433, -20672], a: 0, half: [40, 40], high: 170 },
+  { name: 'altuni çalı', at: [-31465, -20877], a: 0, half: [40, 40], high: 150 },
+  // The bed along the house above the drive: a few courses of blocks, canes, a net.
+  { name: 'briket set', at: [-30706, -21040], a: 6, half: [213, 12], top: [-4515, -4440] },
+  { name: 'bahçe sırıkları', at: [-30664, -21151], a: -3.5, half: [260, 45] },
+  { name: 'bahçe ağı', at: [-30188, -21046], a: -3.5, half: [300, 12] },
+  // At the mouth of the drive, and on the other side of the bend.
+  { name: 'kazıklı fidan', at: [-30970, -19755], a: 0, half: [14, 14] },
+  { name: 'sugi', at: [-31747, -19928], a: 0, half: [30, 30], high: 930 },
+]
 export const PIECES: Piece[] = [
   // The first bend: a pole that fell over, a white sheet and red earth that slid down the slope.
   { name: 'eğik direk', at: [-26760, -28350], a: 20, half: [14, 14], high: 420 },
@@ -1056,28 +1150,30 @@ export const PIECES: Piece[] = [
   { name: 'mandalina', at: [-32788, -22170], a: 70, half: [32, 32], high: 380, paint: 0xe8c832 },
   // A grave with a balustrade of white stone behind the hedge.
   { name: 'beyaz mezar', at: [-32877, -24397], a: 94.9, half: [210, 150] },
-  // The terrace: blocks with a cap of concrete and a rail, the pavilion over its corner.
-  { name: 'teras duvarı', at: [-31975, -23532], a: 90.9, half: [155, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31978, -23230], a: 90, half: [155, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31974, -22929], a: 88.5, half: [154, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31961, -22632], a: 86.5, half: [152, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31936, -22337], a: 84, half: [151, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31898, -22046], a: 81.1, half: [150, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31846, -21757], a: 78.3, half: [152, 55], top: -4770 },
-  { name: 'teras duvarı', at: [-31779, -21469], a: 75.5, half: [152, 55], top: -4770 },
-  { name: 'çardak', at: [-31740, -23270], a: 86, half: [205, 190] },
-  wall([-31757, -21322], [-31663, -21014], { look: 'kuru taş', high: 82, ivy: 0.5 }, 16),
-  wall([-31663, -21014], [-31553, -20721], { look: 'kuru taş', high: 82, ivy: 0.5 }, 16),
-  wall([-31553, -20721], [-31414, -20453], { look: 'kuru taş', high: 82, ivy: 0.5 }, 16),
-  wall([-31414, -20453], [-31238, -20196], { look: 'kuru taş', high: 82, ivy: 0.5 }, 16),
-  wall([-31238, -20196], [-31040, -19956], { look: 'kuru taş', high: 82, ivy: 0.5 }, 16),
-  wall([-31040, -19956], [-30816, -19733], { look: 'kuru taş', high: 82, ivy: 0.5 }, 16),
-  // The gate without a gate: a pillar with an animal on it, stones beside the drive.
-  { name: 'heykelli direk', at: [-30683, -19650], a: -47.8, half: [24, 24] },
-  wall([-30671, -19619], [-30602, -19549], { look: 'kuru taş', high: 58 }, 20),
-  // Dark blocks hold the tea on the other side of the drive, two graves lie above it.
-  { name: 'basamaklı duvar', at: [-30030, -19445], a: -51.1, half: [300, 16] },
-  { name: 'ikiz mezar', at: [-29326, -19453], a: -21.6, half: [190, 120] },
+  // The wall of blocks along the road, the pavilion over its corner.
+  { name: 'teras duvarı', at: [-31975, -23532], a: 90.9, half: [155, 55], top: -4725, high: 50 },
+  { name: 'teras duvarı', at: [-31978, -23230], a: 90, half: [155, 55], top: -4725, high: 50 },
+  { name: 'teras duvarı', at: [-31974, -22929], a: 88.5, half: [154, 55], top: -4725 },
+  { name: 'teras duvarı', at: [-31961, -22632], a: 86.5, half: [152, 55], top: -4725 },
+  { name: 'teras duvarı', at: [-31936, -22337], a: 84, half: [151, 55], top: -4725 },
+  { name: 'teras duvarı', at: [-31898, -22046], a: 81.1, half: [150, 55], top: -4725 },
+  { name: 'teras duvarı', at: [-31846, -21757], a: 78.3, half: [152, 55], top: -4725 },
+  { name: 'teras duvarı', at: [-31779, -21469], a: 75.5, half: [152, 55], top: -4730 },
+  { name: 'çardak', at: [-31814, -23471], a: 86.5, half: [205, 190] },
+  // River stones go on from it as far as the pillar, its cap falls with the road.
+  { name: 'yol duvarı', at: [-31695, -21164], a: 72.2, half: [188, 30], top: [-4752, -4810] },
+  { name: 'yol duvarı', at: [-31586, -20838], a: 70.7, half: [156, 30], top: [-4810, -4863], ivy: 0.5 },
+  { name: 'yol duvarı', at: [-31503, -20586], a: 73.1, half: [108, 30], top: [-4863, -4900], ivy: 1 },
+  // The wall above the drive, old blocks at its end.
+  { name: 'rampa duvarı', at: [-30951, -21038], a: 86.5, half: [189, 32], top: [-4628, -4675] },
+  { name: 'rampa duvarı', at: [-30926, -20630], a: 86.5, half: [220, 32], top: [-4675, -4735] },
+  { name: 'rampa duvarı', at: [-30900, -20205], a: 86.5, half: [205, 32], top: [-4735, -4783] },
+  // The gate without a gate: a pillar with an animal on it, boulders beside the drive.
+  { name: 'heykelli direk', at: [-31477, -20426], a: 86.5, half: [23, 23] },
+  { name: 'iri taşlar', at: [-31408, -20189], a: 82, half: [205, 45] },
+  // Two graves lie in the tea above it.
+  { name: 'duvar', at: [-30883, -19921], a: 86.5, half: [80, 32], top: -4785, look: 'briket' },
+  { name: 'ikiz mezar', at: [-30545, -19771], a: -3.5, half: [190, 120] },
   wall([-30199, -19204], [-29923, -18988], { look: 'briket', high: 130, ivy: 0.9 }, 12),
   wall([-29923, -18988], [-29641, -18778], { look: 'briket', high: 130, ivy: 0.9 }, 12),
   wall([-29641, -18778], [-29354, -18574], { look: 'briket', high: 130, ivy: 0.9 }, 12),

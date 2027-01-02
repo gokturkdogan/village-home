@@ -6,6 +6,7 @@ import { MASTS, onRoad } from '../src/koy.ts'
 import { paint, random, unit } from './avlu-sekil.mjs'
 import { BOARD, GREY, PALE, blocks, joints, lean, strip } from './ince-ortak.mjs'
 import { leafy } from './koy-agac.mjs'
+import { CELLS } from './koy-doku.mjs'
 import { four } from './koy-ev.mjs'
 import { IRON, LIT, ROOMS, Yapi, clamp, dye, shade } from './koy-sekil.mjs'
 import { letters } from './koy-yapi.mjs'
@@ -788,6 +789,26 @@ export function duvar(k, { half: [U, V], high, top, look }) {
   }
 }
 
+// A stake cut off short in the grass of last summer, straw and brown between what is green again.
+function kuruOt(k, { high: R }) {
+  const g = under(k)
+  stick(k, [0, 0, g(0, 0) - 10], [2, 1, g(0, 0) + 24], 4.5, shade(OLD, 0.8))
+  for (let n = 0; n < R * 0.34; n++) {
+    const q = n * 2.39996,
+      r = 12 + (R - 12) * Math.sqrt(k.rand()),
+      [u, v] = [r * Math.cos(q), r * Math.sin(q)],
+      dry = k.rand()
+    k.tuft(
+      [u, v, g(u, v) - 3],
+      34 + 22 * k.rand(),
+      12 + 17 * k.rand(),
+      dry < 0.2 ? CELLS.başak : CELLS.ot,
+      shade(dry < 0.72 ? [226, 178, 122] : [150, 148, 84], 0.66 + 0.4 * k.rand()),
+      2,
+    )
+  }
+}
+
 export const THINGS = {
   kulübe: kulube,
   'kapı ayağı': ayak,
@@ -799,6 +820,7 @@ export const THINGS = {
   taflan,
   palmiye,
   duvar,
+  'kuru ot': kuruOt,
 }
 
 // A transmitter: three legs that close toward the top, flat irons crossing between them, dishes and

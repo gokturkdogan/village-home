@@ -588,7 +588,7 @@ function yosunlu(k, { half: [U, V], high }) {
   }
 }
 // One dry stalk: two thin strips that cross.
-function straw(k, p, q, r, tint) {
+export function straw(k, p, q, r, tint) {
   const way = unit(q.map((v, i) => v - p[i])),
     a = unit(cross(way, [0, 0, 1])),
     b = cross(way, a)

@@ -36,6 +36,7 @@ import {
 } from '../src/vadi.ts'
 import { HOMES as DRAWN } from '../scripts/vadi-evler.mjs'
 import { THINGS } from '../scripts/vadi-esya.mjs'
+import { YARD } from '../scripts/vadi-teras-avlu.mjs'
 import { vans } from '../scripts/vadi-arac.mjs'
 import { cover } from '../scripts/yamac-ortu.mjs'
 
@@ -77,7 +78,7 @@ test('Dört yoldan yolun sonuna her ev ve eşyanın çizimi vardır', () => {
   }
   const models = vans()
   for (const { name } of PIECES)
-    assert(loose(name) ? models[name] && models[name + ' uzaktan'] : THINGS[name], name)
+    assert(loose(name) ? models[name] && models[name + ' uzaktan'] : (THINGS[name] ?? YARD[name]), name)
   // Numbers below 0 count the poles of the whole village, tests/koy.test.mjs looks at their wires.
   MASTS.forEach(({ to: wires }, n) => {
     for (const k of wires) assert(k < 0 || (MASTS[k] && k !== n), 'tel ' + [n, k])

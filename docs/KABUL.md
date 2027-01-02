@@ -9,7 +9,7 @@
 | V03 | Ön patika, garaj, atölye, hol arasında yürü | Araç ve çalışma tezgâhı engel. Kapı geçişleri açık |
 | V04 | Alt kat ve üst katın iki U merdivenini iki yönde geç | Kafa tavandan geçmez, sahanlıkta kat atlamaz |
 | V05 | Büyük haritadaki iğneleri dene, üst katların iğneleri için o kata çık | Zemin doğru, menü kapanıyor, görüş mobilya içinde başlamıyor |
-| V06 | M ile menüyü aç ve kapat, oyunda Esc, menünün dört sayfası, Işınlan'daki Ev ve İnce mevkii, tarayıcı sekmesi değişimi ve on defa devam et | Esc menü açmaz, yalnız fareyi bırakır. Odak kaybolunca tuşlar serbest, fare kilidi yalnız kullanıcı eylemiyle |
+| V06 | M ile menüyü aç ve kapat, oyunda Esc, menünün dört sayfası, Işınlan'daki Ev ve Koru, tarayıcı sekmesi değişimi ve on defa devam et | Esc menü açmaz, yalnız fareyi bırakır. Odak kaybolunca tuşlar serbest, fare kilidi yalnız kullanıcı eylemiyle |
 | V07 | 390×844 ile 844×390 kullan | Dokunmatik alanlar ayrık. Dönüş sonrası zıplama ve taşma yok |
 | V08 | İki parmakla ileri git ve dön | Ayrı parmaklar farklı eksenleri kontrol eder. Bırakınca durur |
 | V09 | Model erişimini yerelde kes ve geri getir | Anlaşılır mesaj ve yeniden deneme vardır. Yanlış başarı veya boş ekran yok |

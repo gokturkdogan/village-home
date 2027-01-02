@@ -883,7 +883,8 @@ export const MASTS: Mast[] = [
   { kind: 'kafes', at: [-33322, -44223], h: 900, lamp: true, to: [-1] },
   // The line of high voltage crosses the road over the third place for tea.
   { kind: 'pilon', at: [-43128, -41013], h: 1150, lamp: false, to: [21, 22] },
-  { kind: 'pilon', at: [-35150, -36120], h: 1150, lamp: false, to: [] },
+  // Hidden behind the houses for whoever walks the lane of src/sirt.ts.
+  { kind: 'pilon', at: [-36141, -34877], h: 1150, lamp: false, to: [] },
   { kind: 'pilon', at: [-47600, -45600], h: 1150, lamp: false, to: [] },
 ]
 const wall = (

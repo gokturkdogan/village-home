@@ -17,7 +17,7 @@ const BARK = paint(138, 118, 98),
   BLUE = paint(28, 92, 196)
 
 // A spruce by its branches: each a card from the trunk outward, the lower ones hang.
-function spruce(k, { high, from, wide, n, tint, trunk, foot = [0, 0], form = 0.72 }) {
+export function spruce(k, { high, from, wide, n, tint, trunk, foot = [0, 0], form = 0.72 }) {
   const BROWN = paint(112, 96, 84)
   k.turn(
     'Renk',

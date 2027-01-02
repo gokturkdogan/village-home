@@ -500,7 +500,7 @@ test('Köyün ışığı bütün malzemelere bağlanır', () => {
 test('Köyün yapıları, durakları ve yer adları yerindedir', () => {
   const kinds = {}
   for (const { type } of houses) kinds[type] = (kinds[type] ?? 0) + 1
-  assert.deepEqual(kinds, { ev: 157, ek: 29, cami: 1, indra: 4 })
+  assert.deepEqual(kinds, { ev: 158, ek: 29, cami: 1, indra: 4 })
   assert.deepEqual(
     things.filter(({ name }) => name === 'tabela').map(({ text }) => text[1]),
     ['SOĞUKSU MEVKİİ', 'ÇİÇEKÖREN MEVKİİ', 'İNCE MEVKİİ'],

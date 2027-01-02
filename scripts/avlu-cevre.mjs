@@ -20,7 +20,7 @@ import {
 } from '../src/koy.ts'
 import { LEAVES as SLOPE, ours as down } from '../src/inis.ts'
 import { LEAVES as EDGES, MUD as EARTH, WET as PUDDLES, ours as gravelled } from '../src/tepe.ts'
-import { LEAVES, MUD, WET as VALLEY } from '../src/vadi.ts'
+import { LEAVES, MUD, WET as VALLEY, mossy } from '../src/vadi.ts'
 import { WET } from '../src/yamac.ts'
 import { far } from './aktas-uzak.mjs'
 import { every, split } from './ev-parca.mjs'
@@ -268,6 +268,9 @@ function ground(edge) {
       c = mix(c, paint(200, 152, 116), 0.8 * clamp(earth(x, y) + 0.3 * noise, 0, 1))
       last = 246 * clamp(-f[2] / 190, 0, 1) * (1 - 0.85 * fallen(x, y))
       c = mix(c, [c[1] * 0.62, c[1], c[1] * 1.24], wet(x, y))
+    } else if (name === 'toprak' && mossy(x, y)) {
+      // Moss and short grass between the setts on the drive below the terrace.
+      c = mix(paint(108, 124, 62), paint(124, 112, 78), 0.5 + 0.3 * noise + 0.3 * patch(x * 4, y * 4))
     } else if (name === 'toprak') {
       c = (ours(x, y) ? paint(196, 180, 152) : paint(206, 176, 136)).map((v) => v * (1 + 0.07 * noise))
       // Grass grows between the two tracks.

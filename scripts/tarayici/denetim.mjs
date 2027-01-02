@@ -706,15 +706,15 @@ const groups = {
     await p.eval(() => (window.ev.ride.seat = 0))
     await p.press('KeyM')
     await p.click('#tripTab')
-    await p.click('#tripPage [data-stop="İnce mevkii"]')
+    await p.click('#tripPage [data-stop="Koru"]')
     await wait(200)
     s = await look()
     ok(
-      s.place === 'Aktaş köyü · İnce mevkii' && s.state === 'playing' && !s.page && s.lock,
-      'İnce mevkiine ışınlanmadı ' + JSON.stringify(s),
+      s.place === 'Aktaş köyü · Koru' && s.state === 'playing' && !s.page && s.lock,
+      'Koruya ışınlanmadı ' + JSON.stringify(s),
     )
     ok(!(await p.eval(() => window.ev.ride.inside)), 'ışınlanınca arabada kaldı')
-    if (photo) await p.photo('isinlan-ince')
+    if (photo) await p.photo('isinlan-koru')
     for (const key of ['KeyM', 'KeyE', 'ArrowDown', 'Enter']) await p.press(key)
     await wait(200)
     s = await look()
@@ -1264,11 +1264,11 @@ const groups = {
     // The page of places, by touch.
     await q.tap('#pause')
     await q.tap('#tripTab')
-    await q.tap('#tripPage [data-stop="İnce mevkii"]')
+    await q.tap('#tripPage [data-stop="Koru"]')
     await wait(150)
     s = await q.state()
     ok(
-      s.place === 'Aktaş köyü · İnce mevkii' && s.state === 'playing' && !s.lock,
+      s.place === 'Aktaş köyü · Koru' && s.state === 'playing' && !s.lock,
       'telefon: ışınlanmadı ' + JSON.stringify(s),
     )
     return q

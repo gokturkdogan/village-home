@@ -18,7 +18,7 @@ import {
   turned,
   wood,
 } from '../src/koy.ts'
-import { PIECES as AROUND } from '../src/vadi.ts'
+import { LATER, PIECES as AROUND } from '../src/vadi.ts'
 import { Shape, random } from './avlu-sekil.mjs'
 import { masts } from './ince-esya.mjs'
 import { HOMES } from './ince-evler.mjs'
@@ -28,15 +28,28 @@ import { bina, cami, ek, indra, minare } from './koy-bina.mjs'
 import { above, foliage, map, photo, portraits } from './koy-doku.mjs'
 import { cars } from './koy-arac.mjs'
 import { lines, place, stores } from './koy-esya.mjs'
+import { mark, unseen } from './koy-gizli.mjs'
 import { Yapi } from './koy-sekil.mjs'
 import { vans } from './vadi-arac.mjs'
 import { stream } from './vadi-dere.mjs'
 import { HOMES as VALLEY } from './vadi-evler.mjs'
+import { HOMES as RIDGE } from './sirt-evler.mjs'
 import { HOMES as UPHILL } from './tepe-esya.mjs'
 import { HOMES as SLOPE } from './yamac-evler.mjs'
 import { cover } from './yamac-ortu.mjs'
 
-const DRAW = { ev: bina, ek, indra, cami, ...HOMES, ...SLOPE, ...VALLEY, ...DOWN, ...UPHILL }
+const DRAW = {
+  ev: bina,
+  ek,
+  indra,
+  cami,
+  ...HOMES,
+  ...SLOPE,
+  ...VALLEY,
+  ...DOWN,
+  ...RIDGE,
+  ...UPHILL,
+}
 // The far trees: three upright pictures through one axis, 1 m high.
 function screens({ wide, high }, n, count) {
   const s = new Bitki(),
@@ -173,8 +186,10 @@ export function village(glb, nodes) {
       ground = (u, v) => land(...turned(house.at, house.a, u, v)) - z
     squares.get(id).forEach((shape, far) => {
       const tools = (place) => Object.assign(new Yapi(shape, place), { far: !!far })
-      const draw = DRAW[house.look || house.type]
+      const draw = DRAW[house.look || house.type],
+        before = mark(shape)
       draw(tools({ at: house.at, a: house.a, z, seed: seed + 11 }), house, ground, !!far)
+      if (!far) unseen(shape, before, land)
       if (house === mosque) minare(tools({ ...minaret, z: land(...minaret.at) }), !!far)
     })
   })
@@ -191,6 +206,7 @@ export function village(glb, nodes) {
     shapes = new Map(
       [
         [AROUND, valley],
+        [LATER, valley],
         [DESCENT, bend],
         [HILL, hill],
       ].flatMap(([pieces, shape]) => pieces.map(({ at }) => [at, shape])),

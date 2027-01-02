@@ -1,7 +1,15 @@
 // Reads a GLB into plain parts in plan coordinates and writes such parts back. Pictures and
 // materials keep their bytes.
 const kinds = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array },
-  width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
+  width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 },
+  // The shortest way to write a number of four bytes that reads back as the same one.
+  brief = (v) => {
+    for (let digits = 1; digits < 9; digits++) {
+      const s = Number(v.toPrecision(digits))
+      if (Math.fround(s) === v) return s
+    }
+    return v
+  }
 
 // Each part: p (plan centimetres), t (texture), c (four colour bytes per point), i (triangles).
 // What shines, the cars of the village, also has n (the direction each point faces).
@@ -50,7 +58,9 @@ export function open(glb) {
           t:
             q.attributes.TEXCOORD_0 === undefined
               ? new Float64Array((at.length / 3) * 2)
-              : read(q.attributes.TEXCOORD_0),
+              : json.accessors[q.attributes.TEXCOORD_0].normalized
+                ? Float64Array.from(read(q.attributes.TEXCOORD_0), (v) => v / 65535)
+                : read(q.attributes.TEXCOORD_0),
           c: read(q.attributes.COLOR_0),
           i: read(q.indices),
           ...(up && { n: up.map((_, k) => up[k - (k % 3) + [0, 2, 1][k % 3]]) }),
@@ -126,9 +136,17 @@ export function save({ json: old, bin }, nodes) {
       s.input = accessor(s.input)
       s.output = accessor(s.output)
     }
-  const data = (array, type, target, extra = {}) =>
+  // Which points belong to each triangle. Many surfaces begin with the same numbers, see below.
+  const orders = [],
+    order = (i) => {
+      const array = Uint16Array.from(i),
+        one = { componentType: 5123, count: i.length, type: 'SCALAR' }
+      orders.push([Buffer.from(array.buffer), one])
+      return accessors.push(one) - 1
+    }
+  const data = (array, type, extra = {}) =>
     accessors.push({
-      bufferView: add(Buffer.from(array.buffer, array.byteOffset, array.byteLength), { target }),
+      bufferView: add(Buffer.from(array.buffer, array.byteOffset, array.byteLength)),
       componentType: +Object.keys(kinds).find((k) => kinds[k] === array.constructor),
       count: array.length / width[type],
       type,
@@ -149,7 +167,10 @@ export function save({ json: old, bin }, nodes) {
       const flat =
           !json.materials[id].pbrMetallicRoughness?.baseColorTexture &&
           !(part.n && part.t.some(Boolean)),
-        whole = weld(flat ? { ...part, t: new Float32Array(part.t.length) } : part)
+        // Where the picture never repeats, each place in it lies between 0 and 1 and fits into two
+        // bytes, a thirtieth of a dot wide at most.
+        small = part.t.every((v) => v >= 0 && v <= 1),
+        whole = weld(solid(flat ? { ...part, t: new Float32Array(part.t.length) } : part))
       for (const { p, t, c, i, n } of short(whole)) {
         const position = new Float32Array(p.length)
         for (let k = 0; k < p.length; k += 3) {
@@ -165,18 +186,25 @@ export function save({ json: old, bin }, nodes) {
         }
         primitives.push({
           attributes: {
-            POSITION: data(position, 'VEC3', 34962, { min, max }),
-            ...(!flat && { TEXCOORD_0: data(Float32Array.from(t), 'VEC2', 34962) }),
-            COLOR_0: data(Uint8Array.from(c), 'VEC4', 34962, { normalized: true }),
+            POSITION: data(position, 'VEC3', { min: min.map(brief), max: max.map(brief) }),
+            ...(!flat && {
+              TEXCOORD_0: small
+                ? data(
+                    Uint16Array.from(t, (v) => Math.round(v * 65535)),
+                    'VEC2',
+                    { normalized: true },
+                  )
+                : data(Float32Array.from(t), 'VEC2'),
+            }),
+            COLOR_0: data(Uint8Array.from(c), 'VEC4', { normalized: true }),
             ...(n && {
               NORMAL: data(
                 Float32Array.from(n, (_, k) => n[k - (k % 3) + [0, 2, 1][k % 3]]),
                 'VEC3',
-                34962,
               ),
             }),
           },
-          indices: data(Uint16Array.from(i), 'SCALAR', 34963),
+          indices: order(i),
           material: id,
           mode: 4,
         })
@@ -213,7 +241,6 @@ export function save({ json: old, bin }, nodes) {
                   copies.flatMap(([, , , , , r, g, b]) => [r, g, b, 255].map(Math.round)),
                 ),
                 'VEC4',
-                undefined,
                 { normalized: true },
               ),
             },
@@ -221,6 +248,12 @@ export function save({ json: old, bin }, nodes) {
         },
       }),
     })
+  }
+  // A list of numbers that another one begins with needs no bytes of its own.
+  let view, longer
+  for (const [bytes, one] of orders.sort(([a], [b]) => Buffer.compare(b, a))) {
+    if (!longer?.subarray(0, bytes.length).equals(bytes)) view = add((longer = bytes))
+    one.bufferView = view
   }
   // The tour camera of the original file stays, with its animation.
   const camera = json.nodes.push(...rest) - 1
@@ -271,8 +304,37 @@ function short(part) {
   return pieces
 }
 
-// Drops points that no triangle uses and joins equal ones. The points stand in a table by a number
-// made of all their values, equal ones are found there without writing keys.
+// Leaves out triangles that nobody sees: those with no area, as at the pole of a ball, and those drawn
+// a second time in the same place.
+function solid(part) {
+  const { p, c, t, n } = part,
+    f = Math.fround,
+    d = (a, b, q) => f(p[a * 3 + q]) - f(p[b * 3 + q]),
+    seen = new Map(),
+    same = (a, b) =>
+      a === b ||
+      ([0, 1, 2].every((q) => d(a, b, q) === 0 && (!n || n[a * 3 + q] === n[b * 3 + q])) &&
+        [0, 1].every((q) => t[a * 2 + q] === t[b * 2 + q]) &&
+        [0, 1, 2, 3].every((q) => c[a * 4 + q] === c[b * 4 + q])),
+    i = []
+  for (let k = 0; k < part.i.length; k += 3) {
+    const [x, y, z] = [part.i[k], part.i[k + 1], part.i[k + 2]],
+      [a, b, e] = [d(y, x, 0), d(y, x, 1), d(y, x, 2)],
+      [g, h, j] = [d(z, x, 0), d(z, x, 1), d(z, x, 2)]
+    if (b * j === e * h && e * g === a * j && a * h === b * g) continue
+    const key = [0, 1, 2].map((q) => f(p[x * 3 + q] + p[y * 3 + q] + p[z * 3 + q])).join(),
+      others = seen.get(key)
+    if (others?.some((o) => [0, 1, 2].some((q) => [x, y, z].every((v, m) => same(v, o[(m + q) % 3])))))
+      continue
+    others ? others.push([x, y, z]) : seen.set(key, [[x, y, z]])
+    i.push(x, y, z)
+  }
+  return { ...part, i }
+}
+
+// Drops points that no triangle uses and joins equal ones, those less than a hundredth of a millimetre
+// apart too. The points stand in a table by a number made of all their values, equal ones are found
+// there without writing keys.
 function weld({ p, t, c, i, n }) {
   const known = new Int32Array(p.length / 3).fill(-1),
     out = { p: [], t: [], c: [], i: new Array(i.length), ...(n && { n: [] }) },
@@ -289,12 +351,9 @@ function weld({ p, t, c, i, n }) {
       out.i[k] = known[v]
       continue
     }
-    f[0] = p[v * 3]
-    f[1] = p[v * 3 + 1]
-    f[2] = p[v * 3 + 2]
-    f[3] = t[v * 2]
-    f[4] = t[v * 2 + 1]
-    for (let q = 0; n && q < 3; q++) f[5 + q] = n[v * 3 + q]
+    for (let q = 0; q < 3; q++) f[q] = Math.round(p[v * 3 + q] * 1e3) + 0
+    for (let q = 0; q < 2; q++) f[3 + q] = Math.round(t[v * 2 + q] * 1e5) + 0
+    for (let q = 0; n && q < 3; q++) f[5 + q] = Math.round(n[v * 3 + q] * 1e4) + 0
     now[words - 1] = c[v * 4] | (c[v * 4 + 1] << 8) | (c[v * 4 + 2] << 16) | (c[v * 4 + 3] << 24)
     let h = 2166136261
     for (let q = 0; q < words; q++) {

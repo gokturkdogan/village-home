@@ -502,8 +502,8 @@ export const BARE: [reach: number, line: Point[]][] = [
 ]
 export const TREES: TreeSpot[] = [
   // The two tall alders at the top of the way down, more on the ridge above the bend.
-  ['gürgen', -29560, -44860, 1180],
-  ['gürgen', -29320, -44990, 1260],
+  ['çıplak', -29560, -44860, 1180],
+  ['çıplak', -29320, -44990, 1260],
   ['gürgen', -26650, -46500, 980],
   ['gürgen', -26250, -47250, 1100],
   ['gürgen', -25950, -47750, 1050],
