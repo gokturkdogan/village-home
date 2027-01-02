@@ -33,6 +33,7 @@ import {
   garden,
   housesNear,
   into,
+  onMound,
   onRoad,
   ours,
   planted,
@@ -512,7 +513,8 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
               (short ? 0.86 : 1.04) + 0.16 * s,
               (short ? 0.5 : hedge ? 1.16 : 0.92) + 0.2 * p + 0.22 * Math.min(steep, 1.7),
               // The leaves of the photos are dark and a little brown.
-              sun * (1.05 + 0.26 * q) * (mine && !short ? 0.6 : 1),
+              // Those of the mound go on into the bright fields behind it.
+              sun * (1.05 + 0.26 * q) * (mine && !short && !onMound(x, y) ? 0.6 : 1),
               0.3 + 0.5 * s + (mine ? 0.3 : 0),
               short,
             ]

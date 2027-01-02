@@ -15,6 +15,7 @@ import {
   minaret,
   nearestOn,
   onMound,
+  onTop,
   onPiece,
   outsideBox,
   piecesNear,
@@ -364,23 +365,26 @@ function hill(x: number, y: number): [low: number, high: number] | undefined {
     d = Math.max(0, far + ragged)
   return [edge - d * steep, edge + d]
 }
-// The mound beside the gravel: how far the ground rises there above the road. Toward the road, `e` from
-// its edge, stands a wall of earth, washed out here and there, toward its far foot it falls more gently.
-const { foot: FOOT, high: HIGH, wall: WALL, back: BACK } = tepe.MOUND,
+// The mound beside the gravel: how far the ground rises there above the road. Toward the road and the
+// wide place, `e` from their edge, stands a wall of earth, washed out here and there. On all other sides
+// it falls evenly from the edge of its top to its foot, so behind it the slope runs out into the fields.
+const { foot: FOOT, high: HIGH, wall: WALL } = tepe.MOUND,
   ROUND = frameOf(tepe.ON_MOUND),
   BESIDE = stretch(tepe.UP.spot(130), tepe.UP.spot(174)).road,
-  FRONT = Array.from({ length: 15 }, (_, k) => tepe.UP.spot(131 + 3 * k, 290)),
+  BAY = stretch(tepe.MOUND.bay[0], tepe.MOUND.bay.at(-1)!).road,
+  SUMMIT = [...tepe.TOP, tepe.TOP[0]],
+  FRONT = Array.from({ length: Math.floor(tepe.RIM.long) }, (_, k) => tepe.RIM.spot(k, -105)),
   softer = (a: number, b: number) => -26 * Math.log(Math.exp(-a / 26) + Math.exp(-b / 26))
 function heap(x: number, y: number, e: number) {
-  if (e < 75 || !onMound(x, y)) return 0
-  const far = nearestOn(FOOT, x, y)[0],
-    washed = 22 + 15 * Math.sin(y / 97 + 1.4 * Math.sin(y / 61)) + 7 * Math.sin(y / 37),
+  if (e < 75) return 0
+  const washed = 22 + 15 * Math.sin(y / 97 + 1.4 * Math.sin(y / 61)) + 7 * Math.sin(y / 37),
     top =
       HIGH +
-      25 * ease(far / 800) +
       14 * Math.sin(x / 210 + Math.sin(y / 260)) +
-      13 * Math.sin(y / 118 + 1.2 * Math.sin(y / 205))
-  return Math.max(0, softer(softer((e - 75 - washed) * WALL, far * BACK), top))
+      13 * Math.sin(y / 118 + 1.2 * Math.sin(y / 205)),
+    off = onTop(x, y) ? 0 : nearestOn(SUMMIT, x, y)[0],
+    far = nearestOn(FOOT, x, y)[0]
+  return Math.max(0, softer((e - 75 - washed) * WALL, top * ease(far / (far + off || 1))))
 }
 // Roads are cut into the slope and stand on banks above it, with a level verge 2 m wide on both
 // sides: the squares of the net that cross the edge of a road lie level then. The net below follows this within half a
@@ -434,9 +438,16 @@ export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
   // A bank never spills over onto a second road.
   for (const top of dug.values()) h = Math.max(h, Math.min(top, most))
   if (mound) h = Math.max(h, Math.min(mound[0], most))
-  const beside = best.get(BESIDE),
-    rise = beside ? heap(x, y, beside[0]) : 0
-  if (rise) h = Math.max(h, h + (beside![1] - h) * ease(rise / 200) + rise)
+  if (onMound(x, y)) {
+    // Its back reaches farther than the roads are asked for.
+    const { line, half } = roads[BESIDE],
+      [d, , , t] = nearestOn(line, x, y),
+      k = Math.min(line.length - 2, Math.floor(t)),
+      level = levels[BESIDE][k] + (levels[BESIDE][k + 1] - levels[BESIDE][k]) * (t - k),
+      e = Math.min(best.get(BESIDE)?.[0] ?? d - half, best.get(BAY)?.[0] ?? Infinity),
+      rise = heap(x, y, e)
+    h = Math.max(h, h + (level - h) * Math.min(1, rise / HIGH) + rise)
+  }
   // Places that people filled up or dug out. The roads beside them keep their height.
   for (const pad of PADS) {
     if (Math.abs(x - pad.at[0]) > 2400 || Math.abs(y - pad.at[1]) > 2400) continue
@@ -501,7 +512,7 @@ const wanted = (x: number, y: number, size: number, near: Piece[]) => {
   if (away(CREST, x, y) < 1500) ask(nearestOn(STEEP, x, y)[0] - 330, 85)
   if (away(ROUND, x, y) < 1500) {
     ask(nearestOn(FRONT, x, y)[0] - 130, 85)
-    ask(nearestOn(FOOT, x, y)[0] - 330, 170)
+    if (onMound(x, y)) ask(0, 340)
   }
   const lawn = away(LAWN, x, y)
   ask(lawn - 300, lawn === 0 && r < 340 ? 680 : 340)

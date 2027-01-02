@@ -161,39 +161,47 @@ test('Ev yolu köy yolunun solundan, çataldan epey ileride ayrılır', () => {
     assert(r > 330, 'dar viraj ' + [b.map(Math.round), Math.round(r)])
   }
 })
-test('Çakılın başındaki tepe üç araba yüksekliğindedir, yanı toprak, üstü çay ve çalıdır', () => {
-  const { foot } = tepe.MOUND,
+test('Çakılın başındaki tepe üç araba yüksekliğindedir, yola bakan yanı toprak, üstü ve arkası çaydır', () => {
+  const { RIM } = tepe,
     above = (m, off) => land(...UP.spot(m, off)) - land(...UP.spot(m))
-  for (let m = 138; m <= 168; m += 2) {
-    const crest = Math.max(...[420, 460, 500].map((off) => above(m, off)))
-    assert(crest > 400 && crest < 530, 'yükseklik ' + [m, Math.round(crest)])
-    // A wall of earth toward the road, which itself stays level.
-    assert(above(m, 230) < 120, 'duvar yola taşıyor ' + [m, Math.round(above(m, 230))])
-    for (const off of [-150, 150]) assert(Math.abs(above(m, off)) < 12, 'yol eğik ' + [m, off])
-    for (const off of [260, 300, 340]) {
-      const at = UP.spot(m, off)
+  // All along its edge it is as high, and below that stands a wall of earth.
+  for (let m = 3; m < RIM.long - 2; m++) {
+    const foot = land(...RIM.spot(m, -290)),
+      crest = land(...RIM.spot(m, 40)) - foot
+    assert(crest > 385 && crest < 530, 'yükseklik ' + [m, Math.round(crest)])
+    for (const off of [-160, -110, -70]) {
+      const at = RIM.spot(m, off)
       assert(flank(...at) && tea(...at) <= 0, 'duvar toprak değil ' + [m, off])
     }
   }
-  // It ends where it was drawn on the map: beyond its foot the land is as flat as before.
-  foot.slice(4, -4).forEach(([x, y], k) => {
-    const [a, b] = [foot[k + 3], foot[k + 5]],
-      long = gap(a, b),
-      beside = (by) => [x + ((b[1] - a[1]) * by) / long, y - ((b[0] - a[0]) * by) / long]
-    assert(Math.abs(land(...beside(-150)) - land(...beside(-400))) < 45, 'çizginin dışında ' + [x, y])
-    assert(land(...beside(330)) - land(...beside(-150)) > 300, 'çizginin içinde alçak ' + [x, y])
-  })
-  // Tea on top, bushes along the edge above the road.
-  let bushes = 0
-  for (let m = 140; m < 168; m++)
-    for (let off = 600; off < 1000; off += 100) bushes += tea(...UP.spot(m, off)) > 0
-  assert(bushes > 85, 'çay ' + bushes)
-  const edge = planted.filter(
-    ({ kind, at }) => (kind === 'gül' || kind === 'defne') && onMound(...at) && !flank(...at),
-  )
-  assert(edge.length > 14, 'çalı ' + edge.length)
-  // Nobody has to stay below.
-  walked(Array.from({ length: 19 }, (_, k) => UP.spot(148.9, 60 * k)))
+  for (let m = 130; m <= 178; m += 2)
+    for (const off of [-150, 150])
+      assert(Math.abs(above(m, off)) < 12, 'yol eğik ' + [m, off, above(m, off)])
+  // The wide place is as wide on the right as on the left, level, and the tyres and the gravel lie in it.
+  for (let m = 153; m <= 165; m += 2)
+    for (const off of [-400, -300, 300, 400]) {
+      assert(onRoad(...UP.spot(m, off)) < 0, 'genişlik eksik ' + [m, off])
+      assert(Math.abs(above(m, off)) < 15, 'genişlik eğik ' + [m, off])
+    }
+  for (const name of ['çakıl yığını', 'lastik yığını']) {
+    const { at } = PIECES.find((thing) => thing.name === name)
+    assert(onRoad(...at) < 0 && onMound(...at), name + ' genişliğin dışında')
+    assert(Math.abs(land(...at) - land(...UP.spot(160))) < 40, name + ' yamaçta')
+  }
+  // Behind its top it falls gently and without a step until it is the field behind it, full of tea.
+  for (let m = 138; m <= 168; m += 3) {
+    let bushes = 0
+    for (let off = 1150; off < 3300; off += 50) {
+      const fall = (above(m, off) - above(m, off + 50)) / 50
+      assert(fall > -0.25 && fall < 0.75, 'arkası eğri ' + [m, off, fall])
+      bushes += tea(...UP.spot(m, off)) > 0
+    }
+    assert(bushes > 38, 'arkasında çay az ' + [m, bushes])
+  }
+  const edge = planted.filter(({ kind, at }) => (kind === 'gül' || kind === 'defne') && onMound(...at))
+  assert(edge.length > 18, 'çalı ' + edge.length)
+  // One may climb it from behind, from the fields.
+  walked(Array.from({ length: 37 }, (_, k) => UP.spot(145.3, 3300 - 75 * k)))
 })
 test('Köyün yukarı giden yolu eskisi gibi kalır', () => {
   // Measured before the hill was built, counted from the old place of the lawn.

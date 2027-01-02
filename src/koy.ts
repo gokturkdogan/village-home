@@ -671,13 +671,13 @@ export const garden = within([
   soil = within([...inis.SOIL, ...tepe.SOIL]),
   // Tea cut back to its brown wood.
   pruned = within(vadi.PRUNED)
-// The steep sides of the mound beside the gravel, bare earth all around.
-export const onMound = within([tepe.ON_MOUND])
-const top = within([tepe.TOP])
-export const flank = (x: number, y: number) => onMound(x, y) && !top(x, y)
+// The mound beside the gravel, and its wall of bare earth toward the road.
+export const onMound = within([tepe.ON_MOUND]),
+  onTop = within([tepe.TOP]),
+  flank = within([tepe.FACE])
 // The wood on the ground: ferns, leaves and moss. None where the photos show tea or a yard.
 export const wood = (x: number, y: number) =>
-  garden(x, y) || flank(x, y) || PADS.some((p) => outsideBox(p.at, p.a, p.half, x, y) < 200)
+  garden(x, y) || onMound(x, y) || PADS.some((p) => outsideBox(p.at, p.a, p.half, x, y) < 200)
     ? 0
     : wild(x, y)
       ? 1
@@ -685,6 +685,7 @@ export const wood = (x: number, y: number) =>
 
 // Tea grows on the open green, but not right beside houses, roads and our lawn. Below 0 none grows.
 export function tea(x: number, y: number) {
+  if (flank(x, y)) return -1
   // Through İnce the road runs between hedges of it.
   if (garden(x, y))
     return Math.min(
@@ -694,7 +695,7 @@ export function tea(x: number, y: number) {
       (fromThings(x, y) - 75) / 60,
     )
   const open = share(0, x, y)
-  if (open < 0.2 || wild(x, y) || flank(x, y)) return -1
+  if (open < 0.2 || wild(x, y)) return -1
   const meadow = Math.sin(x / 5200 + 1.3 * Math.sin(y / 7100)) * Math.sin(y / 6100 + 1)
   return Math.min(
     (open - 0.62) * 3,
