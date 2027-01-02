@@ -416,7 +416,14 @@ test('Çağrılan arabanın nerede beklediği söylenir', () => {
   walker.spawn(560, 540, 0, 0, 0)
   assert.deepEqual(
     ride.cars.map((car) => where(car, walker)),
-    ['Garajda · 10 m', 'Evin önünde · 18 m', 'Evin önünde · 17 m', 'Çağırınca gelir'],
+    [
+      'Garajda · 10 m',
+      'Evin önünde · 18 m',
+      'Evin önünde · 17 m',
+      'Çağırınca gelir',
+      'Çağırınca gelir',
+      'Çağırınca gelir',
+    ],
   )
   ride.cars[1].place(-3000, 2330, 0)
   assert.equal(where(ride.cars[1], walker), '40 m uzakta')

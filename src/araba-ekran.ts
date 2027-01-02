@@ -15,6 +15,86 @@ const SIZE = [1200, 940] as const,
   MAP = { wide: 2048, x: 1024, y: 380, scale: 0.07 } // dots for a plan centimetre
 const font = (size: number, weight = 700) => `${weight} ${size}px Arial, 'Helvetica Neue', sans-serif`
 
+// The roads and houses around a car, on a screen that fills a picture of that width from `top` down. The
+// car is at the place `x`, `y` of 2048 dots across.
+export function village(
+  g: CanvasRenderingContext2D,
+  car: Car,
+  [across, tall]: readonly [number, number],
+  top: number,
+  [x, y]: readonly [number, number],
+) {
+  const { wide, scale } = MAP,
+    high = (tall * wide) / across,
+    reach = 17000
+  g.save()
+  g.translate(0, top)
+  g.scale(across / wide, across / wide)
+  g.beginPath()
+  g.rect(0, 0, wide, high)
+  g.clip()
+  g.fillStyle = '#1d2a2b'
+  g.fillRect(0, 0, wide, high)
+  g.save()
+  const place = (px: number, py: number) =>
+    [x + (px - car.x) * scale, y + (py - car.y) * scale] as const
+  g.fillStyle = '#35444c'
+  for (const { at, a, half } of houses) {
+    if (Math.abs(at[0] - car.x) > reach || Math.abs(at[1] - car.y) > reach / 2) continue
+    g.beginPath()
+    for (const [u, v] of [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ])
+      g.lineTo(...place(...turned(at, a, u * half[0], v * half[1])))
+    g.fill()
+  }
+  const near = piecesNear(car.x, car.y, reach)
+  g.lineCap = 'round'
+  for (const [grow, tint] of [
+    [12, '#101a20'],
+    [0, '#8b979e'],
+  ] as const)
+    for (const { a, b, kind, half } of near) {
+      g.beginPath()
+      g.moveTo(...place(...a))
+      g.lineTo(...place(...b))
+      g.lineWidth = (kind === 'toprak' ? 13 : half > 200 ? 34 : 22) + grow
+      g.strokeStyle = grow ? tint : kind === 'toprak' ? '#77694f' : tint
+      g.stroke()
+    }
+  // The car itself.
+  g.translate(x, y)
+  g.beginPath()
+  g.arc(0, 0, 42, 0, 7)
+  g.fillStyle = '#1c78d2'
+  g.fill()
+  g.lineWidth = 5
+  g.strokeStyle = '#e8f6ff'
+  g.stroke()
+  g.rotate(car.yaw)
+  g.beginPath()
+  for (const [u, v] of [
+    [0, -31],
+    [21, 23],
+    [0, 11],
+    [-21, 23],
+  ])
+    g.lineTo(u, v)
+  g.fillStyle = '#fff'
+  g.fill()
+  g.restore()
+  g.fillStyle = '#0b1820'
+  g.beginPath()
+  g.roundRect(30, high - 108, 375, 78, 12)
+  g.fill()
+  g.fillStyle = '#e9eef2'
+  g.font = font(33, 400)
+  g.fillText('Aktaş köyü', 217, high - 68)
+  g.restore()
+}
 export function screens(picture: CanvasImageSource) {
   const canvas = document.createElement('canvas'),
     base = document.createElement('canvas')
@@ -101,78 +181,6 @@ export function screens(picture: CanvasImageSource) {
     g.fillStyle = '#17181a'
     g.fill()
   }
-  function map(car: Car) {
-    const { wide, x, y, scale } = MAP,
-      high = ((SIZE[1] - SCREEN) * wide) / SIZE[0],
-      reach = 17000
-    g.save()
-    g.translate(0, SCREEN)
-    g.scale(SIZE[0] / wide, SIZE[0] / wide)
-    g.beginPath()
-    g.rect(0, 0, wide, high)
-    g.clip()
-    g.fillStyle = '#1d2a2b'
-    g.fillRect(0, 0, wide, high)
-    g.save()
-    const place = (px: number, py: number) =>
-      [x + (px - car.x) * scale, y + (py - car.y) * scale] as const
-    g.fillStyle = '#35444c'
-    for (const { at, a, half } of houses) {
-      if (Math.abs(at[0] - car.x) > reach || Math.abs(at[1] - car.y) > reach / 2) continue
-      g.beginPath()
-      for (const [u, v] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ])
-        g.lineTo(...place(...turned(at, a, u * half[0], v * half[1])))
-      g.fill()
-    }
-    const near = piecesNear(car.x, car.y, reach)
-    g.lineCap = 'round'
-    for (const [grow, tint] of [
-      [12, '#101a20'],
-      [0, '#8b979e'],
-    ] as const)
-      for (const { a, b, kind, half } of near) {
-        g.beginPath()
-        g.moveTo(...place(...a))
-        g.lineTo(...place(...b))
-        g.lineWidth = (kind === 'toprak' ? 13 : half > 200 ? 34 : 22) + grow
-        g.strokeStyle = grow ? tint : kind === 'toprak' ? '#77694f' : tint
-        g.stroke()
-      }
-    // The car itself.
-    g.translate(x, y)
-    g.beginPath()
-    g.arc(0, 0, 42, 0, 7)
-    g.fillStyle = '#1c78d2'
-    g.fill()
-    g.lineWidth = 5
-    g.strokeStyle = '#e8f6ff'
-    g.stroke()
-    g.rotate(car.yaw)
-    g.beginPath()
-    for (const [u, v] of [
-      [0, -31],
-      [21, 23],
-      [0, 11],
-      [-21, 23],
-    ])
-      g.lineTo(u, v)
-    g.fillStyle = '#fff'
-    g.fill()
-    g.restore()
-    g.fillStyle = '#0b1820'
-    g.beginPath()
-    g.roundRect(30, high - 108, 375, 78, 12)
-    g.fill()
-    g.fillStyle = '#e9eef2'
-    g.font = font(33, 400)
-    g.fillText('Aktaş köyü', 217, high - 68)
-    g.restore()
-  }
   function draw(car: Car) {
     g.drawImage(base, 0, 0)
     const kmh = Math.round(car.speed * 3.6),
@@ -186,7 +194,7 @@ export function screens(picture: CanvasImageSource) {
     g.fillStyle = '#9fb6c6'
     g.font = font(66)
     g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, middle, 310)
-    map(car)
+    village(g, car, [SIZE[0], SIZE[1] - SCREEN], SCREEN, [MAP.x, MAP.y])
   }
   return { canvas, draw }
 }

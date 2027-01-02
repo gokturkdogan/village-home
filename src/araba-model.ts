@@ -1,7 +1,7 @@
 // The looks of the cars. Their models are the ones the user gave, made ready by scripts/araba.mjs,
-// scripts/kamyonet.mjs, scripts/l200.mjs and scripts/raptor.mjs. Unlike the house nothing is baked into
-// them, for they drive about in the evening sun: they mirror the room of the garage and the sky outside.
-// Their dials show what they really do.
+// scripts/kamyonet.mjs, scripts/l200.mjs, scripts/raptor.mjs, scripts/transit.mjs and scripts/egea.mjs.
+// Unlike the house nothing is baked into them, for they drive about in the evening sun: they mirror the
+// room of the garage and the sky outside. Their dials show what they really do.
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -36,10 +36,11 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import type { Car } from './araba.ts'
+import { slid, type Car } from './araba.ts'
 import type { Kind } from './araclar.ts'
 import { screens } from './araba-ekran.ts'
 import { dials } from './kamyonet-ekran.ts'
+import { signs } from './l200-yazi.ts'
 import { SKY } from './koy-isik.ts'
 import type { Ride } from './surus.ts'
 
@@ -72,6 +73,7 @@ type Look = {
   rise: [dark: number, light: number, belt: number, lean: number]
   under: [low: number, high: number, inner: number, outer: number]
   brake: Lamp
+  third?: Lamp // a brake lamp of its own, high on the tail
   backing?: Lamp
   low: Lamp[]
   tail: Lamp[]
@@ -154,7 +156,53 @@ const RED = [1, 0.004, 0.009],
       stops: [0xff1408, 0.66, -3.06, 1.12, 0.88],
       back: [0xe8f0ff, 0.3, -3.08, 1.05, 0.86],
     },
+    transit: {
+      root: 'Full',
+      dials: 'Gauges',
+      glass: ['Glass', 'Windscreen'],
+      cabin: [0.9, 0.55, 1.95, -2.62],
+      roof: [2.44, -0.9, 1.15, 0.27],
+      rise: [0.65, 1.7, 1.45, 0.11],
+      under: [0.32, 0.6, 0.76, 0.98],
+      // One lens for the tail and the brake lamps, as on the real one.
+      brake: ['Tail lamp', [1, 0.0021, 0.0048], 5],
+      third: ['Stop lamp', [1, 0.0021, 0.0048], 6],
+      backing: ['Reverse lamp', [0.91, 0.958, 1], 7],
+      low: [
+        ['Head lamp', [1, 0.96, 0.9], 9],
+        ['Day lamp', [0.86, 0.93, 1], 2.6],
+        ['Fog lamp', [1, 0.96, 0.9], 6],
+      ],
+      tail: [['Tail lamp', RED, 1.2]],
+      beams: [0xfff1da, 0.5, 2.42, 1.07, 0.745],
+      stops: [0xff1408, 0.62, -2.72, 1.22, 0.93],
+      back: [0xe8f0ff, 0.28, -2.7, 1, 0.88],
+    },
+    egea: {
+      root: 'Full',
+      dials: 'Gauges',
+      glass: ['Glass', 'Windscreen'],
+      cabin: [0.8, 0.2, 0.95, -1.9],
+      roof: [1.43, -0.45, 0.62, 0.62],
+      rise: [0.3, 1.05, 0.98, 0.42],
+      under: [0.14, 0.3, 0.72, 0.93],
+      brake: ['Tail lamp', [1, 0.0021, 0.0048], 2.2],
+      third: ['Stop lamp', [1, 0.0021, 0.0048], 6],
+      backing: ['Reverse lamp', [0.91, 0.958, 1], 5],
+      low: [
+        ['Head lamp', [1, 0.96, 0.9], 9],
+        ['Day lamp', [0.86, 0.93, 1], 3],
+        ['Fog lamp', [1, 0.96, 0.9], 5],
+      ],
+      tail: [['Tail lamp', RED, 1.1]],
+      beams: [0xfff1da, 0.46, 2.02, 0.69, 0.68],
+      stops: [0xff1408, 0.6, -2.2, 0.86, 0.72],
+      back: [0xe8f0ff, 0.28, -2.2, 0.89, 0.62],
+    },
   }
+// Where the lever of the L200 leans in its gate: ahead and aside, radians. Its handbrake rises so far.
+const GATE = { P: [0.199, 0.015], R: [0.07, 0.035], D: [-0.17, -0.025] },
+  PULLED = -0.3
 const PROBE = [(ROOM[0][0] + ROOM[1][0]) / 2, 0.9, (ROOM[0][2] + ROOM[1][2]) / 2] as const
 const vec = (v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(3)).join()})`
 
@@ -391,9 +439,10 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
     lamps = [...look.low, ...look.tail].map(lamp),
     brake = lamp(look.brake),
     both = look.tail.some(([part]) => part === look.brake[0]),
+    third = look.third && lamp(look.third),
     backing = look.backing && lamp(look.backing)
   const cockpit = named(look.dials),
-    // The L200 came without a picture of its dials.
+    // The L200, the Transit and the Egea came without a picture of their dials.
     picture = cockpit.map?.image as CanvasImageSource,
     show = kind.id === 'f44' ? screens(picture) : dials[kind.id](picture)
   let drawn: CanvasTexture | undefined
@@ -412,6 +461,17 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
   }
   // Its shader has to know from the start that there will be one.
   if (!cockpit.map) refresh()
+  // The signs on the keys never change, so they are drawn once and may be seen smaller than they are.
+  const keys = materials.get('Labels')
+  if (keys) {
+    const sheet = new CanvasTexture(signs())
+    sheet.colorSpace = SRGBColorSpace
+    sheet.flipY = false
+    sheet.anisotropy = 8
+    keys.map = keys.emissiveMap = sheet
+  }
+  const lever = gltf.scene.getObjectByName('Shifter'),
+    handbrake = gltf.scene.getObjectByName('Handbrake')
   const shadow = shade(kind.box),
     // That of the BMW lies right in the middle.
     { side: wide, half, middle } = kind.id === 'f44' ? { ...kind.box, middle: 0 } : kind.box
@@ -471,13 +531,30 @@ async function createCar(car: Car, bytes: ArrayBuffer, light: Light) {
       } else wheels[k].position.y = calipers[k - 2].position.y = up
     })
     rim.quaternion.copy(tilt).multiply(turn.setFromAxisAngle(axis, car.steer * kind.rim))
-    kind.doors.forEach(({ side }, k) => (doors[k].rotation.y = -side * car.doors[k].swing))
+    if (lever && handbrake) {
+      const k = seated ? 1 - Math.exp(-9 * dt) : 1,
+        [ahead, aside] = GATE[car.parked ? 'P' : car.reverse ? 'R' : 'D']
+      lever.rotation.x += (ahead - lever.rotation.x) * k
+      lever.rotation.z += (aside - lever.rotation.z) * k
+      handbrake.rotation.x += ((car.parked ? PULLED : 0) - handbrake.rotation.x) * k
+    }
+    kind.doors.forEach(({ side, hinge, way }, k) => {
+      const { swing } = car.doors[k]
+      if (way !== 'ray') {
+        doors[k].rotation.y = -side * swing
+        return
+      }
+      const [out, back] = slid(swing)
+      doors[k].position.x = hinge[0] + side * out
+      doors[k].position.z = hinge[1] - back
+    })
     for (const [o, ahead] of plain) {
       o.rotation.copy(root.rotation)
       o.position.set(0, 0, ahead).applyEuler(root.rotation).add(root.position)
     }
     for (const turnOn of lamps) turnOn(car.lamps)
     if (car.slowing || !both) brake(car.slowing)
+    third?.(car.slowing)
     backing?.(car.reverse && !car.parked)
     for (const o of beams) o.visible = car.lamps
     for (const o of stops) {

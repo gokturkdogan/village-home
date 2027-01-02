@@ -449,6 +449,15 @@ export const single = {
     latch(x, r, 0.012, 0.28, 1350)
     return [peak(x, 0.85)]
   },
+  // The sliding door of a van: rollers in their rail, slower toward its end.
+  sürgü: () => {
+    const r = dice(210),
+      x = empty(1)
+    add(x, burst(r, 300, 0.7, 0.19, 0.12), 0.02, 1)
+    add(x, burst(r, 1150, 1.1, 0.17, 0.1), 0.03, 0.5)
+    for (let k = 0; k < 9; k++) add(x, burst(r, 800 + 500 * r(), 2, 0.006), 0.05 + 0.09 * k, 0.3 * r())
+    return [peak(x, 0.5)]
+  },
   // Sheet metal and plastic.
   çarpma: () => {
     const r = dice(209),

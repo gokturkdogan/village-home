@@ -19,6 +19,7 @@ import {
 } from '../scripts/l200.mjs'
 import { WIDE } from '../src/araba.ts'
 import { L200 as kind } from '../src/araclar.ts'
+import { PANEL, PLACES, SHEET } from '../src/l200-yazi.ts'
 import { count, laid, read, size } from './arac-oku.mjs'
 
 const given = readFileSync(SOURCE.file),
@@ -182,17 +183,114 @@ test('L200 kapıları dışarı döner ve içeri yol açar, direksiyonu kendi or
   assert(Math.abs(2 * Math.asin(rotation[0]) - LEAN) < 1e-6, 'direksiyonun eğimi')
   assert(Math.abs(x - kind.doors[0].eye[0]) < 0.01, 'sürücü direksiyonun karşısında değil')
 })
-test('L200 göstergesi sürücüye bakan tek yüzeydir ve resmi düz durur', () => {
-  const [face, ...more] = after.filter((q) => q.material === 'Gauges')
-  assert(!more.length && face.name === 'Coachwork')
-  const [aside, up] = [size([face], 0), size([face], 1)]
-  // src/kamyonet-ekran.ts draws 2048 × 802 points on it.
-  const high = (up[1] - up[0]) / 0.9184
-  assert(
-    Math.abs((aside[1] - aside[0]) / high - 2048 / 802) < 0.03,
-    'oranı ' + (aside[1] - aside[0]) / high,
+// Every flat picture of a material: its triangles, and how its points run on the picture.
+const pictures = (material, [wide, high]) =>
+  after
+    .filter((q) => q.material === material)
+    .flatMap(({ name, points, t, i }) =>
+      Array.from({ length: i.length / 3 }, (_, f) => {
+        const [a, b, c] = [0, 1, 2].map((k) => i[f * 3 + k]),
+          [u, v, way] = [new Vector3(), new Vector3(), new Vector3()],
+          at = (q) => [t[q * 2] * wide, t[q * 2 + 1] * high],
+          [[ax, ay], [bx, by], [cx, cy]] = [a, b, c].map(at),
+          area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay),
+          [ab, ac] = [b, c].map((q) => new Vector3(...points[q]).sub(new Vector3(...points[a])))
+        // One point of the picture to the right, and one down, in metres.
+        u.addScaledVector(ab, (cy - ay) / area).addScaledVector(ac, -(by - ay) / area)
+        v.addScaledVector(ac, (bx - ax) / area).addScaledVector(ab, -(cx - ax) / area)
+        way.crossVectors(ab, ac).normalize()
+        return {
+          name,
+          spot: [(ax + bx + cx) / 3, (ay + by + cy) / 3],
+          points: [a, b, c].map((q) => points[q]),
+          area: Math.abs(area),
+          u,
+          v,
+          way,
+        }
+      }),
+    )
+test('L200 göstergeleri, ekranı ve kliması sürücüye düz ve bozulmadan görünür', () => {
+  const all = pictures('Gauges', [PANEL.wide, PANEL.high]),
+    within = ([x, y], [left, top, wide, high]) =>
+      x > left && x < left + wide && y > top && y < top + high,
+    eye = new Vector3(...kind.doors[0].eye)
+  let seen = 0
+  for (const name of ['dials', 'screen', 'climate']) {
+    const own = all.filter(({ spot }) => within(spot, PANEL[name]))
+    assert(own.length, name + ' yok')
+    seen += own.length
+    for (const { name: node, points, way } of own) {
+      assert.equal(node, 'Coachwork')
+      assert(way.dot(eye.clone().sub(new Vector3(...points[0]))) > 0, name + ' sürücüye bakmıyor')
+    }
+    // Small triangles at round corners are as crooked as the packing makes them, so size counts.
+    const [u, v] = ['u', 'v'].map((k) =>
+      own.reduce((s, q) => s.addScaledVector(q[k], q.area), new Vector3()),
+    )
+    // To the right on the picture is to the right of the driver, and a circle stays a circle.
+    assert(-u.x > 0.98 * u.length() && v.y < 0, name + ' yan duruyor')
+    assert(Math.abs(u.length() / v.length() - 1) < 0.03, name + ' oranı ' + u.length() / v.length())
+    assert(Math.abs(u.dot(v)) < 0.01 * u.length() * v.length(), name + ' eğri')
+  }
+  assert.equal(seen, all.length, 'resmin boş yerini gösteren yüzey')
+  const [left, right] = size(
+    all.filter(({ spot }) => within(spot, PANEL.dials)),
+    0,
   )
-  assert(aside[0] < kind.doors[0].eye[0] && aside[1] > kind.doors[0].eye[0])
+  assert(left < eye.x && right > eye.x, 'göstergeler direksiyonun arkasında değil')
+})
+test('L200 düğmelerinin yazıları ters değil, hepsi kabinin içinde', () => {
+  const all = pictures('Labels', SHEET),
+    used = new Set()
+  for (const {
+    spot: [x, y],
+    points,
+    u,
+    v,
+    way,
+  } of all) {
+    const name = Object.keys(PLACES).find((name) => {
+      const [left, top, wide, high] = PLACES[name]
+      return x > left && x < left + wide && y > top && y < top + high
+    })
+    assert(name, 'yazısız yüzey ' + points[0])
+    used.add(name)
+    // Mirrored writing would turn the other way round than its surface.
+    assert(u.clone().cross(v).dot(way) < 0, name + ' ters')
+    assert(Math.abs(u.length() / v.length() - 1) < 0.1, name + ' oranı ' + u.length() / v.length())
+  }
+  assert.deepEqual(
+    Object.keys(PLACES).filter((name) => !used.has(name)),
+    [],
+    'kullanılmayan yazı',
+  )
+  // Nothing that was drawn for the cabin comes out of it.
+  const cabin = after.filter(
+      ({ name, material }) =>
+        /^(Coachwork|Shifter|Handbrake)$/.test(name) &&
+        ['Labels', 'Thread', 'Belt', 'Buckle', 'Suede', 'Satin', 'Brushed', 'Dome'].includes(material),
+    ),
+    [aside, up, ahead] = [0, 1, 2].map((k) => size(cabin, k))
+  assert(aside[0] > -0.84 && aside[1] < 0.84, 'en ' + aside)
+  assert(up[0] > 0.55 && up[1] < 1.77, 'yükseklik ' + up)
+  assert(ahead[0] > -1.3 && ahead[1] < 1.05, 'boy ' + ahead)
+})
+test('L200 vites kolu ve el freni iki koltuğun arasında, kendi yerinden döner', () => {
+  for (const [name, tall] of [
+    ['Shifter', [0.9, 1.15]],
+    ['Handbrake', [0.85, 1.0]],
+  ]) {
+    const own = after.filter((q) => q.name === name),
+      [x, y, z] = at(name),
+      top = size(own, 1)[1]
+    assert(own.length, name + ' yok')
+    assert(Math.abs(x) < 0.1, name + ' yeri ' + x)
+    assert(top > tall[0] && top < tall[1], name + ' boyu ' + top)
+    assert(y < top && z > size(own, 2)[0] - 0.02, name + ' ekseni ' + [y, z])
+    const [left, right] = size(own, 0)
+    assert(left > -0.12 && right < 0.14, name + ' koltuğa giriyor ' + [left, right])
+  }
 })
 test('L200 sade hâlleri aynı yerde ve aynı boydadır', () => {
   const full = count(after)

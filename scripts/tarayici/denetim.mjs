@@ -457,16 +457,25 @@ const groups = {
       buttons: [...document.querySelectorAll('button, a, input')]
         .filter((b) => b.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
         .map((b) => b.id),
-      words: [...document.querySelectorAll('h1, h2, p, kbd, output')]
+      words: [...document.querySelectorAll('h1:not(#brand), h2, p, kbd, output')]
         .filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
         .map((e) => e.textContent)
         .join(' | '),
+      // The emblem and the name, drawn and above the button.
+      brand: [...document.querySelectorAll('#brand img')].map((i) => {
+        const { width, bottom } = i.getBoundingClientRect(),
+          start = document.getElementById('start').getBoundingClientRect()
+        return [i.alt, i.naturalWidth > 0 && width > 80 && bottom < start.top].join()
+      }),
+      dark: +getComputedStyle(document.querySelector('.shade'), '::after').opacity,
       text: document.getElementById('start').textContent,
       size: document.getElementById('start').getBoundingClientRect().height,
     }))
     ok(
       seen.buttons.join() === 'start,tuneOpen,aboutOpen,creditOpen' &&
-        /^Sürüm \d+\.\d+\.\d+$/.test(seen.words) &&
+        /^Pazar · Rize \| Sürüm \d+\.\d+\.\d+$/.test(seen.words) &&
+        seen.brand.join(' ') === ',true Xunar Köyü,true' &&
+        seen.dark > 0.5 &&
         seen.text === 'Oyuna başla' &&
         seen.size >= 44,
       'ilk ekranda başka bir şey var ' + JSON.stringify(seen),
@@ -490,7 +499,7 @@ const groups = {
     for (const [id, title, pages, words] of [
       ['tuneOpen', 'Ayarlar', 'viewSet,soundSet', /Ses düzeyi/],
       ['aboutOpen', 'Hakkında', 'about', /Geliştirici\s+Göktürk Doğan[^]*Sürüm\s+\d+\.\d+\.\d+/],
-      ['creditOpen', 'Kaynaklar', 'credits', /OpenStreetMap[^]*Wikimedia[^]*L200/],
+      ['creditOpen', 'Kaynaklar', 'credits', /OpenStreetMap[^]*Wikimedia[^]*L200[^]*thanatosforest/],
     ]) {
       await p.click('#' + id)
       for (const key of ['KeyM', 'KeyE', 'KeyQ']) await p.press(key)
@@ -1558,18 +1567,20 @@ const groups = {
     await p.click('#start')
     await wait(250)
     const before = await p.eval(places)
-    ok(before.join(' ') === '-482,589 -70,2190 600,2220 yok', 'ilk yerleri ' + before)
+    ok(before.join(' ') === '-482,589 -70,2190 600,2220 yok yok yok', 'ilk yerleri ' + before)
     await p.press('KeyG')
     let s = await p.state()
     ok(s.dialog === 'cars' && s.state === 'menu' && !s.lock, 'G açmadı ' + JSON.stringify(s))
     ok(!s.page && !(await p.eval(visible, 'welcome')), 'arkada ana menü duruyor')
     const list = await p.eval(cards)
     ok(
-      list.length === 4 &&
+      list.length === 6 &&
         /^1 BMW 218i .*Garajda · \d+ m$/.test(list[0].text) &&
         /^2 Isuzu kamyonet .*Evin önünde · \d+ m$/.test(list[1].text) &&
         /^3 Mitsubishi L200 .*Evin önünde · \d+ m$/.test(list[2].text) &&
         /^4 Ford F-150 Raptor .*Çağırınca gelir$/.test(list[3].text) &&
+        /^5 Ford Transit .*Çağırınca gelir$/.test(list[4].text) &&
+        /^6 Fiat Egea .*Çağırınca gelir$/.test(list[5].text) &&
         list.every((c) => !c.off && c.picture === 640),
       'kartlar ' + JSON.stringify(list),
     )
@@ -1596,6 +1607,8 @@ const groups = {
       [2, () => p.click('#fleet button:nth-child(3)'), /^L200 (yanında\.|en yakın yolda|geldi)/],
       [0, () => p.press('Enter'), /^BMW (yanında\.|en yakın yolda|geldi)/],
       [3, () => p.press('Digit4'), /^Raptor (yanında\.|en yakın yolda|geldi)/],
+      [4, () => p.press('Digit5'), /^Transit (yanında\.|en yakın yolda|geldi)/],
+      [5, () => p.press('Digit6'), /^Egea (yanında\.|en yakın yolda|geldi)/],
     ]) {
       await p.press('KeyG')
       if (!k) await p.eval(() => document.querySelector('#fleet button').focus())
@@ -1621,7 +1634,7 @@ const groups = {
     })
     ok(apart > 0.9, 'arabalar iç içe ' + apart)
     if (photo) await p.photo('cagir-koy')
-    // All of them go back from the settings, the Raptor to nowhere.
+    // All of them go back from the settings, the last three to nowhere.
     await p.press('Escape')
     await sendHome(p)
     ok((await p.eval(places)).join() === before.join(), 'yerlerine dönmediler')
@@ -1650,7 +1663,36 @@ const groups = {
     )
     ok(!q.errors.length, q.errors.join(' | '))
     await q.close()
-    note('tuş, fare, parmak · dört çıkış · dört araba')
+    note('tuş, fare, parmak · dört çıkış · altı araba')
+  },
+  async 'cagir-ekran'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] })
+    ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
+    await p.click('#start')
+    await wait(200)
+    // On every screen a card shows all its words, and the list needs no second direction to scroll.
+    for (const size of [
+      [1280, 720],
+      [1024, 768],
+      [768, 1024],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await p.resize(...size)
+      await p.press('KeyG')
+      await wait(200)
+      const cut = await p.eval(() =>
+        [...document.querySelectorAll('#fleet, #fleet :is(button, b, span, small)')]
+          .filter((o) => o.scrollWidth > o.clientWidth + 1 && o.clientWidth)
+          .map((o) => o.textContent),
+      )
+      ok(!cut.length, size.join('×') + ' sığmıyor: ' + cut.join(' | '))
+      if (photo) await p.photo('cagir-' + size.join('x'))
+      await p.press('Escape')
+      await wait(100)
+    }
+    note('altı araba beş ekranda')
+    return p
   },
   // Each pickup: walked to, opened, driven through the gate to the lane, left there.
   async 'surus-kamyonet'({ ok, note }) {
@@ -1663,7 +1705,18 @@ const groups = {
       [1, 'isuzu', 0, 0],
       [2, 'l200', 1200, 700],
     ]) {
-      const car = (f) => p.eval((k, f) => window.ev.ride.cars[k][f], k, f)
+      const car = (f) => p.eval((k, f) => window.ev.ride.cars[k][f], k, f),
+        // Only the L200 has a lever and a handbrake that move.
+        levers = (ahead, up) =>
+          p.until(
+            (ahead, up) =>
+              ['Shifter', 'Handbrake'].every((name, n) => {
+                const { rotation } = window.ev.scene.getObjectByName(name)
+                return Math.abs(rotation.x - [ahead, up][n]) < 0.02
+              }),
+            [ahead, up],
+            3000,
+          )
       await p.eval((k) => {
         const { ride, walker } = window.ev,
           c = ride.cars[k],
@@ -1679,6 +1732,7 @@ const groups = {
         name + ' kapısı açılmadı',
       )
       if (photo) await p.photo('kamyonet-kapi-' + name)
+      if (k === 2) ok(await levers(0.199, -0.3), 'l200 vites kolu P yerinde, el freni çekili değil')
       await p.press('KeyF')
       ok(await p.until(() => window.ev.ride.drives, [], 4000), name + ' binilemedi')
       ok(await p.eval((k) => window.ev.ride.car === window.ev.ride.cars[k], k), 'başka arabaya bindi')
@@ -1712,6 +1766,7 @@ const groups = {
       }
       ok((await car('x')) < -850, name + ' yola çıkamadı ' + [await car('x'), await car('y')])
       ok(!(await car('knock')), name + ' çarptı')
+      if (k === 2) ok(await levers(-0.17, 0), 'l200 vites kolu D yerinde, el freni inik değil')
       await p.key('up', 'KeyW')
       await p.key('down', 'Space')
       ok(await p.until((k) => window.ev.ride.cars[k].speed < 0.2, [k], 6000), name + ' durmadı')
@@ -1811,6 +1866,264 @@ const groups = {
     ok(!(await car('stands')) && (await drawn()) === before, 'geri götürülünce ortada kaldı')
     return p
   },
+  // The Transit comes the same way. All five of its doors open: one slides, two are in its tail. One may
+  // sit behind the driver too, and behind the wheel its dials and its map are alive.
+  async 'surus-transit'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      car = (f) => p.eval((f) => window.ev.ride.cars[4][f], f),
+      stand = async (side, ahead, turn, pitch = -6) => {
+        await p.eval(
+          (side, ahead, turn, pitch) => {
+            const { ride, walker } = window.ev,
+              c = ride.cars[4],
+              [x, y] = c.at(side, ahead)
+            walker.spawn(x, y, c.z, (c.yaw * 180) / Math.PI + turn, pitch)
+          },
+          side,
+          ahead,
+          turn,
+          pitch,
+        )
+        await wait(150)
+      },
+      swung = (k, far) =>
+        p.until((k, far) => window.ev.ride.cars[4].doors[k].swing > far, [k, far], 4000)
+    ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
+    await p.click('#start')
+    ok(!(await car('stands')), 'çağrılmadan duruyor')
+    await p.eval(() => window.ev.walker.spawn(-1300, 2560, -49, -20, -8))
+    await wait(150)
+    await p.press('KeyG')
+    await p.press('Digit5')
+    await wait(300)
+    ok(await car('stands'), 'çağrılınca gelmedi')
+    // On the level lane before the house, with free ground on all sides.
+    await p.eval(() => window.ev.ride.cars[4].place(-1500, 2270, -Math.PI / 2))
+    await stand(-2.1, -0.1, -90)
+    let g = await p.eval(carState)
+    ok(
+      g.act === 'E Sürgülü kapıyı aç' && g.ride === 'F Arabaya otur',
+      'sürgülü kapıda ' + JSON.stringify(g),
+    )
+    await p.press('KeyE')
+    ok(await swung(2, 1), 'sürgülü kapı açılmadı')
+    const slides = await p.eval(() => {
+      const model = window.ev.scene.getObjectByName('Door_TL').parent,
+        { position, rotation } = model.getObjectByName('Door_RR')
+      return [position.x, position.z, rotation.y]
+    })
+    ok(slides[0] < -1.1 && slides[1] < -0.7 && !slides[2], 'kapı kaymadı ' + slides)
+    if (photo) await p.photo('transit-surgulu')
+    for (const [k, side, name] of [
+      [3, 0.45, 'Bagajın sol kapısını'],
+      [4, -0.45, 'Bagajın sağ kapısını'],
+    ]) {
+      await stand(side, -3.75, 0)
+      g = await p.eval(carState)
+      ok(g.act === 'E ' + name + ' aç' && !g.ride, 'bagajda ' + JSON.stringify(g))
+      await p.press('KeyE')
+      ok(await swung(k, 1.7), name + ' açılmadı')
+    }
+    await stand(0, -5.4, 0, -2)
+    if (photo) await p.photo('transit-bagaj')
+    // From the seat behind the driver one only looks.
+    await stand(-2.1, -0.1, -90)
+    await p.press('KeyF')
+    ok(
+      await p.until(() => window.ev.ride.seat === 2 && !window.ev.ride.moving, [], 4000),
+      'orta sıraya oturulamadı',
+    )
+    ok(!(await p.eval(() => window.ev.ride.drives)), 'orta sıradan sürülüyor')
+    if (photo) await p.photo('transit-orta')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'orta sıradan inilemedi')
+    await stand(1.75, 0.8, 90)
+    g = await p.eval(carState)
+    ok(g.act === 'E Sürücü kapısını aç' && g.ride === 'F Arabaya bin', 'yanında ' + JSON.stringify(g))
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.drives, [], 4000), 'binilemedi')
+    await p.press('KeyL')
+    await wait(300)
+    if (photo) await p.photo('transit-ic')
+    await p.eval(() => {
+      const times = (window.times = [])
+      let last = performance.now()
+      const tick = (now) => {
+        times.push(now - last)
+        last = now
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await p.key('down', 'KeyW')
+    ok(
+      await p.until(() => window.ev.ride.car.speed > 6, [], 6000),
+      'hızlanmadı ' + (await car('speed')),
+    )
+    await p.key('up', 'KeyW')
+    await p.key('down', 'Space')
+    ok(await p.until(() => window.ev.ride.car.speed < 0.2, [], 6000), 'durmadı')
+    await p.key('up', 'Space')
+    ok(
+      await p.until(() => window.ev.ride.car.doors.every((d) => !d.swing), [], 3000),
+      'açık kapıyla sürüyor',
+    )
+    const times = await p.eval(() => window.times.slice(5).sort((a, b) => a - b))
+    note(
+      `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
+    )
+    ok(!(await car('knock')), 'çarptı')
+    await p.press('KeyV')
+    await wait(500)
+    if (photo) await p.photo('transit-dis')
+    await p.press('KeyV')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
+    await p.press('Escape')
+    await sendHome(p)
+    ok(!(await car('stands')), 'geri götürülünce ortada kaldı')
+    return p
+  },
+  // The Egea comes the same way. Its four doors open, the needles follow the engine, every lamp of its
+  // tail is its own, and one may sit in the back.
+  async 'surus-egea'({ ok, note }) {
+    const p = await browser.page({ size: [1366, 768] }),
+      car = (f) => p.eval((f) => window.ev.ride.cars[5][f], f),
+      stand = async (side, ahead, turn, pitch = -8) => {
+        await p.eval(
+          (side, ahead, turn, pitch) => {
+            const { ride, walker } = window.ev,
+              c = ride.cars[5],
+              [x, y] = c.at(side, ahead)
+            walker.spawn(x, y, c.z, (c.yaw * 180) / Math.PI + turn, pitch)
+          },
+          side,
+          ahead,
+          turn,
+          pitch,
+        )
+        await wait(150)
+      },
+      // How bright its lamps are. No other car has these spokes.
+      glow = () =>
+        p.eval(() => {
+          const { scene } = window.ev,
+            found = {}
+          let all
+          scene.traverse((o) => (all ??= o.material?.name === 'Spoke' ? o : undefined))
+          while (all.parent !== scene) all = all.parent
+          all.traverse(({ material: m }) => {
+            if (/ lamp$/.test(m?.name)) found[m.name] = m.emissiveIntensity
+          })
+          return found
+        })
+    ok(await p.until(carHere, [], 15000), 'arabalar gelmedi')
+    await p.click('#start')
+    ok(!(await car('stands')), 'çağrılmadan duruyor')
+    await p.eval(() => window.ev.walker.spawn(-1300, 2560, -49, -20, -8))
+    await wait(150)
+    await p.press('KeyG')
+    await p.press('Digit6')
+    await wait(300)
+    ok(await car('stands'), 'çağrılınca gelmedi')
+    // On the level lane before the house, with free ground on all sides.
+    await p.eval(() => window.ev.ride.cars[5].place(-1500, 2270, -Math.PI / 2))
+    for (const [k, side, ahead, name] of [
+      [0, 1.6, 0.1, 'Sürücü kapısını'],
+      [1, -1.6, 0.1, 'Ön yolcu kapısını'],
+      [2, 1.6, -0.95, 'Sol arka kapıyı'],
+      [3, -1.6, -0.95, 'Sağ arka kapıyı'],
+    ]) {
+      await stand(side, ahead, 90 * Math.sign(side))
+      const g = await p.eval(carState)
+      ok(g.act === 'E ' + name + ' aç', 'kapıda ' + JSON.stringify(g))
+      await p.press('KeyE')
+      ok(
+        await p.until((k) => window.ev.ride.cars[5].doors[k].swing > 0.7, [k], 4000),
+        name + ' açılmadı',
+      )
+    }
+    await stand(3.4, 2.4, 128, -10)
+    if (photo) await p.photo('egea-kapilar')
+    // From the back seat one only looks.
+    await stand(1.9, -1.3, 75)
+    await p.press('KeyF')
+    ok(
+      await p.until(() => window.ev.ride.seat === 2 && !window.ev.ride.moving, [], 4000),
+      'arkaya oturulamadı',
+    )
+    ok(!(await p.eval(() => window.ev.ride.drives)), 'arkadan sürülüyor')
+    if (photo) await p.photo('egea-arka')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'arkadan inilemedi')
+    await stand(1.7, 0.1, 90)
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.drives, [], 4000), 'binilemedi')
+    const dark = await glow()
+    await p.press('KeyL')
+    await wait(300)
+    const lit = await glow()
+    ok(
+      ['Head lamp', 'Day lamp', 'Fog lamp'].every((n) => lit[n] > dark[n]),
+      'farlar ' + JSON.stringify([dark, lit]),
+    )
+    if (photo) await p.photo('egea-ic')
+    await p.eval(() => {
+      const times = (window.times = [])
+      let last = performance.now()
+      const tick = (now) => {
+        times.push(now - last)
+        last = now
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+    await p.key('down', 'KeyW')
+    ok(
+      await p.until(() => window.ev.ride.car.speed > 6, [], 6000),
+      'hızlanmadı ' + (await car('speed')),
+    )
+    const going = await glow()
+    await p.key('up', 'KeyW')
+    // The brake lamps, and then, still on the pedal, those of the reverse gear.
+    await p.key('down', 'KeyS')
+    await wait(150)
+    const slow = await glow()
+    ok(
+      slow['Stop lamp'] > going['Stop lamp'] && slow['Tail lamp'] > going['Tail lamp'],
+      'stoplar ' + JSON.stringify([going, slow]),
+    )
+    ok(await p.until(() => window.ev.ride.car.reverse, [], 6000), 'geri vitese geçmedi')
+    await wait(300)
+    const back = await glow()
+    ok(
+      back['Reverse lamp'] > going['Reverse lamp'] && back['Stop lamp'] === going['Stop lamp'],
+      'geri lambası ' + JSON.stringify(back),
+    )
+    await p.key('up', 'KeyS')
+    await p.key('down', 'Space')
+    ok(await p.until(() => window.ev.ride.car.speed < 0.2, [], 6000), 'durmadı')
+    await p.key('up', 'Space')
+    ok(
+      await p.until(() => window.ev.ride.car.doors.every((d) => !d.swing), [], 3000),
+      'açık kapıyla sürüyor',
+    )
+    const times = await p.eval(() => window.times.slice(5).sort((a, b) => a - b))
+    note(
+      `kare ortası ${times[times.length >> 1].toFixed(1)} ms, yüzde 95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms`,
+    )
+    ok(!(await car('knock')), 'çarptı')
+    await p.press('KeyV')
+    await wait(500)
+    if (photo) await p.photo('egea-dis')
+    await p.press('KeyV')
+    await p.press('KeyF')
+    ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
+    await p.press('Escape')
+    await sendHome(p)
+    ok(!(await car('stands')), 'geri götürülünce ortada kaldı')
+    return p
+  },
   // The same on a phone: two thumbs, no keys.
   async 'surus-telefon'({ ok }) {
     for (const size of [
@@ -1888,7 +2201,7 @@ const groups = {
       const [msg, focus, actions] = await p.eval(() => [
         document.getElementById('status').textContent,
         document.activeElement.id,
-        document.getElementById('actions').checkVisibility(),
+        document.getElementById('first').checkVisibility(),
       ])
       ok(text.test(msg) && focus === 'retry' && !actions, name + ': ' + [msg, focus, actions])
     }
@@ -1932,6 +2245,14 @@ const groups = {
     ok((await bare.state()).x < -400, 'araba yok: yürünmüyor ' + (await bare.state()).x)
     ok(!bare.errors.length, 'araba yok: ' + bare.errors.join(' | '))
     await bare.close()
+    // Without the dog the cars come all the same, and nobody is told.
+    const alone = await browser.page({ routes: [['/world/kopek-', 404]] })
+    ok(await alone.until(() => window.ev.ride.here), 'köpek yok: arabalar gelmedi')
+    ok(
+      !(await alone.eval(() => window.ev.scene.getObjectByName('Köpek'))) && !alone.errors.length,
+      'köpek yok: ' + alone.errors.join(' | '),
+    )
+    await alone.close()
     // Safari before 16.4 has no native unpacking.
     const old = await browser.page({ init: () => void delete globalThis.DecompressionStream })
     ok(!old.errors.length, 'yedek açma: ' + old.errors.join(' | '))
@@ -1940,6 +2261,22 @@ const groups = {
     ok(p.requests.filter((r) => r.includes('/world/ev-')).length === 1, 'model birden çok indirildi')
     ok(!p.requests.some((r) => !r.startsWith(url) && !/^(data|blob):/.test(r)), 'dış istek var')
     await p.eval(() => document.getElementById('start').click())
+    // The dog stands beside its house, with all its triangles only for those who come near.
+    ok(await p.until(() => !!window.ev.scene.getObjectByName('Köpek')), 'köpek gelmedi')
+    for (const [name, at, whole] of [
+      ['yakında', [1600, 1540, -49, 90, -25], true],
+      ['uzakta', [271, 1360, -47, 100, 0], false],
+    ]) {
+      await p.eval((...to) => window.ev.walker.spawn(...to), ...at)
+      await wait(300)
+      const seen = await p.eval(() =>
+        ['Köpek', 'Köpek_uzaktan', 'Köpek_gölgesi'].map(
+          (n) => window.ev.scene.getObjectByName(n).visible,
+        ),
+      )
+      ok(seen.join() === [whole, !whole, true].join(), 'köpek ' + name + ': ' + seen)
+      if (photo) await p.photo('kopek-' + name)
+    }
     await p.eval(() =>
       document
         .getElementById('world')

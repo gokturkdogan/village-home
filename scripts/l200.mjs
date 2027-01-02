@@ -12,8 +12,11 @@ import { pathToFileURL } from 'node:url'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three'
 import { open, save } from './araba-glb.mjs'
-import { pieces } from './araba-kes.mjs'
+import { pieces, split as halve } from './araba-kes.mjs'
 import { lighter } from './kamyonet.mjs'
+import { SEATS, furnish } from './l200-ic.mjs'
+import { HANDBRAKE, LEVER, live } from './l200-konsol.mjs'
+import { DIALS, DIAL, PANEL } from '../src/l200-yazi.ts'
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 export const SOURCE = {
@@ -58,7 +61,18 @@ const SURFACES = {
   Dash: ['#1e1f22', 0, 0.66],
   Carpet: ['#17181a', 0, 0.95],
   Lining: ['#85827b', 0, 0.92],
-  // The screen behind the steering wheel. src/kamyonet-ekran.ts draws on it.
+  // Of the cabin: silver trim, brushed plates, the middle of the seats, seams, belts and the lamps in
+  // the ceiling.
+  Satin: ['#d4d6d8', 0.85, 0.34],
+  Brushed: ['#7d8083', 0.8, 0.44],
+  Suede: ['#3b3c42', 0, 0.97],
+  Thread: ['#a3a7ad', 0, 0.8],
+  Belt: ['#1d1e21', 0, 0.9],
+  Buckle: ['#b3160f', 0, 0.42],
+  Dome: ['#d9d8d0', 0, 0.32],
+  // The signs on the keys, lit from behind. src/l200-yazi.ts draws them.
+  Labels: ['#ffffff', 0, 0.5, 0, { alpha: 1, glow: 0.55 }],
+  // The dials, the screen and the climate. src/l200-ekran.ts draws on them.
   Gauges: ['#050608', 0, 0.4, 0, { glow: 0.8 }],
   Glass: ['#0b0f12', 0.1, 0.07, 0, { alpha: 0.5 }],
   Windscreen: ['#3a474e', 0.1, 0.07, 0, { alpha: 0.29 }],
@@ -147,9 +161,45 @@ function cabin(piece, { p, n, i }) {
   if (Math.max(low[0], -high[0]) > 0.69) return () => 'Dash'
   return () => 'Leather'
 }
+// The lowest corners of what the new parts of the cabin lie on.
+const UNDER = {
+  dash: [[-0.761, 0.616, 0.141]],
+  walls: [[-0.812, 0.572, -0.922]],
+  cushions: [
+    [0.147, 0.796, 0.248],
+    [-0.598, 0.796, 0.248],
+  ],
+  backs: [
+    [0.127, 0.783, -0.019],
+    [-0.619, 0.783, -0.019],
+  ],
+  'rear cushions': [
+    [0.142, 0.744, -0.519],
+    [-0.62, 0.744, -0.519],
+  ],
+  'rear backs': [
+    [0.075, 0.738, -0.701],
+    [-0.689, 0.738, -0.701],
+  ],
+  'rear tops': [
+    [0.075, 1.077, -0.86],
+    [-0.689, 1.077, -0.86],
+  ],
+  'front doors': [[0.726, 0.577, 0.213]],
+  'rear doors': [[0.696, 0.572, -0.651]],
+}
+// Where the given dashboard gives way: behind the vents at its ends, and below the new console.
+const hollow = (x, y, z) =>
+  Math.max(
+    Math.min(0.064 - Math.abs(Math.abs(x) - 0.663), 0.031 - Math.abs(y - 1.108), 1.01 - z),
+    Math.min(0.1 - Math.abs(x), z - 0.355, 0.86 - z, y - 0.845),
+  )
 const WHEEL_LOW = [0.177, 1.058, 0.741],
   FACE = { way: [0, 0.3955, -0.9184], depth: -0.4748, aside: [0.155, 0.506], up: [1.157, 1.284] }
 
+// Two homes that are no nodes: the pieces that were cut, and the same pieces as they came.
+const CUT = 'Cut',
+  PLAIN = 'Plain'
 // Every part of the given car under the name of what it belongs to.
 function parts({ json, meshes }) {
   const sorted = new Map(),
@@ -193,6 +243,8 @@ function parts({ json, meshes }) {
   for (const k of json.scenes[json.scene ?? 0].nodes) walk(k, new Matrix4(), [])
 
   const found = new Map(),
+    // The pieces that l200-ic.mjs puts something on.
+    inside = { given: sorted.get('interior_01'), pieces: {} },
     add = (home, material, { p, n, i }, faces) => {
       if (!found.has(home)) found.set(home, new Map())
       const all = found.get(home)
@@ -208,8 +260,12 @@ function parts({ json, meshes }) {
             to.n.push(...n.slice(v * 3, v * 3 + 3))
             if (to.t) {
               const [x, y] = p.slice(v * 3, v * 3 + 2),
-                { aside, up } = FACE
-              to.t.push((aside[1] - x) / (aside[1] - aside[0]), (up[1] - y) / (up[1] - up[0]))
+                { aside, up } = FACE,
+                [left, top, right, bottom] = live(PANEL.dials)
+              to.t.push(
+                left + ((aside[1] - x) / (aside[1] - aside[0])) * (right - left),
+                top + ((up[1] - y) / (up[1] - up[0])) * (bottom - top),
+              )
             }
           }
           to.i.push(ids.get(v))
@@ -228,6 +284,48 @@ function parts({ json, meshes }) {
       else if (DOOR.test(name)) home = door(name, piece) ?? home
       if (name === 'interior_01') {
         of = cabin(piece, part)
+        for (const [name, lows] of Object.entries(UNDER))
+          if (lows.some((corner) => corner.every((v, a) => near(low[a], v))))
+            (inside.pieces[name] ??= []).push(piece)
+        // What is cut belongs to the whole car only. The lighter versions take the piece as it came.
+        const whole = ({ i }) => Array.from({ length: i.length / 3 }, (_, k) => k * 3),
+          last = (name) => inside.pieces[name]?.at(-1) === piece
+        if (last('dash')) {
+          const { outside: kept } = halve(part, faces, hollow, 0.012)
+          add(CUT, 'Dash', kept, whole(kept))
+          add(PLAIN, 'Dash', part, faces)
+          continue
+        }
+        // The seats have another cover between their seams, where they face whoever sits there.
+        const seat = SEATS.find(({ on }) => last(on))
+        if (seat) {
+          const { lie, aside, ends } = seat,
+            { inside: middle, outside: rest } = halve(
+              part,
+              faces,
+              (x, y, z) => {
+                const to = lie ? z : y
+                return Math.min(
+                  Math.abs(x) - aside[0],
+                  aside[1] - Math.abs(x),
+                  to - ends[0] + 0.01,
+                  ends[1] + 0.004 - to,
+                )
+              },
+              0.012,
+            ),
+            front = (f) => middle.n[middle.i[f] * 3 + (lie ? 1 : 2)] > 0
+          add(CUT, 'Leather', rest, whole(rest))
+          add(
+            CUT,
+            'Leather',
+            middle,
+            whole(middle).filter((f) => !front(f)),
+          )
+          add(CUT, 'Suede', middle, whole(middle).filter(front))
+          add(PLAIN, 'Leather', part, faces)
+          continue
+        }
         if (WHEEL_LOW.every((v, a) => near(low[a], v))) home = 'Steering_Wheel'
       }
       if (name === 'd_glass_01' && low[2] > 0.6) of = () => 'Windscreen'
@@ -258,7 +356,7 @@ function parts({ json, meshes }) {
     wall.i.push(from, from + 2, from + 1, from, from + 3, from + 2)
   }
   add('Coachwork', 'Carpet', wall, [0, 3, 6, 9])
-  return found
+  return { found, inside }
 }
 
 // Points that agree in place and direction become one, then triangles go as long as neither the shape
@@ -334,7 +432,7 @@ const look = {
 export async function build(bytes) {
   await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready])
   MeshoptSimplifier.useExperimentalFeatures = true
-  const found = parts(open(bytes)),
+  const { found, inside } = parts(open(bytes)),
     names = Object.keys(SURFACES),
     // The parts of a node in our axes, seen from a place and turned back by the lean of the steering
     // wheel.
@@ -361,8 +459,53 @@ export async function build(bytes) {
           e[1] = Math.max(e[1], v)
         })
       return ends.map(([a, b]) => (a + b) / 2)
-    },
-    node = (name, translation, from = translation) => ({
+    }
+  // From farther away nobody sees what l200-ic.mjs adds, so the lighter versions go without it.
+  const whole = new Map()
+  for (const name of [...found.keys()].filter((name) => name !== CUT))
+    for (const { material, p, n, i } of cut(name)) {
+      if (!whole.has(material)) whole.set(material, { material, p: [], n: [], i: [] })
+      const to = whole.get(material),
+        from = to.p.length / 3
+      for (const v of p) to.p.push(v)
+      for (const v of n) to.n.push(v)
+      for (const v of i) to.i.push(v + from)
+    }
+  const light = Object.entries(LIGHT).map(([name, error]) => ({
+    name,
+    parts: [...whole.values()].map((part) => lighter(part, error)).filter((part) => part.i.length),
+  }))
+  const body = found.get('Coachwork')
+  for (const [material, { p, n, i }] of found.get(CUT)) {
+    if (!body.has(material)) body.set(material, { p: [], n: [], i: [] })
+    const to = body.get(material),
+      from = to.p.length / 3
+    for (const v of p) to.p.push(v)
+    for (const v of n) to.n.push(v)
+    for (const v of i) to.i.push(v + from)
+  }
+  // The wheel turns about the middle of its rim.
+  const turn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), LEAN),
+    centre = new Vector3(...middle(cut('Steering_Wheel', undefined, LEAN)))
+      .applyQuaternion(turn)
+      .toArray()
+  furnish(
+    found,
+    inside.given,
+    inside.pieces,
+    DIALS.map((x) => {
+      const { way, depth, aside, up } = FACE,
+        [, , wide, high] = PANEL.dials,
+        y = up[1] - (DIAL.y / high) * (up[1] - up[0])
+      return [
+        aside[1] - (x / wide) * (aside[1] - aside[0]),
+        y,
+        (depth - way[1] * y) / way[2],
+        (DIAL.r / wide) * (aside[1] - aside[0]),
+      ]
+    }),
+  )
+  const node = (name, translation, from = translation) => ({
       name,
       translation,
       parts: cut(name, from).map(finer),
@@ -395,10 +538,12 @@ export async function build(bytes) {
       else children.push(node('Brake_' + tag, at, own), node('Wheel_' + tag, at, own))
       children.push(node('Door_' + tag, [aside * sign, 0, hinge]))
     }
-  const turn = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), LEAN),
-    centre = new Vector3(...middle(cut('Steering_Wheel', undefined, LEAN)))
-      .applyQuaternion(turn)
-      .toArray()
+  // The lever of the gearbox and the handbrake move about places of their own.
+  for (const [name, [x, y, z]] of [
+    ['Shifter', LEVER],
+    ['Handbrake', HANDBRAKE],
+  ])
+    children.push(node(name, [x, y + UP, z - MIDDLE]))
   children.push({
     name: 'Steering_Wheel',
     translation: centre,
@@ -406,20 +551,6 @@ export async function build(bytes) {
     parts: cut('Steering_Wheel', centre, LEAN).map(finer),
   })
 
-  const whole = new Map()
-  for (const name of found.keys())
-    for (const { material, p, n, i } of cut(name)) {
-      if (!whole.has(material)) whole.set(material, { material, p: [], n: [], i: [] })
-      const to = whole.get(material),
-        from = to.p.length / 3
-      for (const v of p) to.p.push(v)
-      for (const v of n) to.n.push(v)
-      for (const v of i) to.i.push(v + from)
-    }
-  const light = Object.entries(LIGHT).map(([name, error]) => ({
-    name,
-    parts: [...whole.values()].map((part) => lighter(part, error)).filter((part) => part.i.length),
-  }))
   return {
     bytes: save(look, [{ name: 'Full', children }, ...light], {
       generator: 'scripts/l200.mjs',

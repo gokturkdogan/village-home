@@ -63,6 +63,13 @@ const beside = ({ side, half, middle }: Kind['box'], s: number, a: number) => {
 }
 
 export const WIDE = (64 * Math.PI) / 180 // how far a door opens
+// How far a sliding door is out of the side and along it, metres. Its swing counts like that of the
+// others, from 0 to WIDE.
+export function slid(swing: number): [out: number, back: number] {
+  const t = swing / WIDE,
+    out = clamp(t / 0.22, 0, 1)
+  return [0.17 * out * out * (3 - 2 * out), 1.25 * clamp((t - 0.1) / 0.9, 0, 1)]
+}
 const BODY = 18, // free space kept around a visitor
   RETREAT = 150 // centimetres per second a visitor steps back from a door
 
@@ -478,13 +485,23 @@ export class Car {
     }
   }
 
-  // Ends of an open door on the plan.
+  // Ends of an open door: on the car and on the plan.
+  private edge(k: number, swing: number): [[side: number, ahead: number], [number, number]] {
+    const { side, hinge, long, way } = this.kind.doors[k],
+      [s, a] = hinge,
+      [far, near] = [long * Math.sin(swing), long * Math.cos(swing)]
+    if (way === 'ray') {
+      const [out, back] = slid(swing)
+      return [
+        [s + side * out, a - back],
+        [s + side * out, a - back - long],
+      ]
+    }
+    return [hinge, way === 'arka' ? [s - side * near, a - far] : [s + side * far, a - near]]
+  }
   leaf(k: number, swing = this.doors[k].swing): [[number, number], [number, number]] {
-    const { side, hinge, long } = this.kind.doors[k]
-    return [
-      this.at(...hinge),
-      this.at(hinge[0] + side * long * Math.sin(swing), hinge[1] - long * Math.cos(swing)),
-    ]
+    const [from, to] = this.edge(k, swing)
+    return [this.at(...from), this.at(...to)]
   }
   private gap(k: number, x: number, y: number, swing?: number) {
     const [[ax, ay], [bx, by]] = this.leaf(k, swing),
@@ -505,14 +522,19 @@ export class Car {
     })
   }
   // A wall or a bench ends the way of a door.
-  private room(k: number) {
-    const { side, hinge, long } = this.kind.doors[k]
-    for (let swing = 0.1; swing < WIDE; swing += 0.05)
-      for (const part of [0.55, 0.86]) {
-        const [s, a] = [Math.sin(swing) * long * part, Math.cos(swing) * long * part]
-        if (!this.free(...this.at(hinge[0] + side * s, hinge[1] - a))) return Math.max(0, swing - 0.05)
-      }
-    return WIDE
+  private room(k: number, wide = this.kind.doors[k].wide ?? WIDE) {
+    const { way } = this.kind.doors[k]
+    for (let swing = 0.1; swing < wide; swing += 0.05) {
+      const [[s, a], [u, b]] = this.edge(k, swing)
+      for (const part of way === 'ray' ? [0.1, 0.5, 0.9] : [0.55, 0.86])
+        if (!this.free(...this.at(s + (u - s) * part, a + (b - a) * part)))
+          return Math.max(0, swing - 0.05)
+    }
+    return wide
+  }
+  // Whether something stands so close behind a closed door of the boot that it would hardly open.
+  tight(k: number) {
+    return this.kind.doors[k].way === 'arka' && !this.doors[k].goal && this.room(k, 0.8) < 0.8
   }
   open(k: number, open = !this.doors[k].goal) {
     this.doors[k].goal = open ? this.room(k) : 0
@@ -522,15 +544,20 @@ export class Car {
     let moved = false
     this.doors.forEach((d, k) => {
       if (d.swing === d.goal) return
-      let next = d.swing + (d.goal - d.swing) * exp(d.goal ? 5.5 : 6.5, dt)
+      const { side, way } = this.kind.doors[k]
+      let next = d.swing + (d.goal - d.swing) * exp(way === 'ray' ? 3.4 : d.goal ? 5.5 : 6.5, dt)
       if (Math.abs(d.goal - next) < 0.006) next = d.goal
       if (visitor && Math.abs(visitor.z - this.z) < 130) {
         const { x, y } = visitor,
           free = this.gap(k, x, y, next)
         if (free < BODY && free < this.gap(k, x, y)) {
-          // Out to the side and toward the tail, past the end of the door.
+          // Out to the side and toward the tail, past the end of the door. Straight away from one
+          // that slides, and from the doors of the boot.
           const [ax, ay] = this.at(0, 0),
-            [bx, by] = this.at(this.kind.doors[k].side, d.goal ? -0.35 : -0.8),
+            [bx, by] = this.at(
+              way === 'arka' ? 0 : side,
+              way === 'ray' ? 0 : way === 'arka' ? -1 : d.goal ? -0.35 : -0.8,
+            ),
             l = Math.hypot(bx - ax, by - ay),
             step = (RETREAT * dt) / l
           visitor.slide?.((bx - ax) * step, (by - ay) * step)
@@ -551,11 +578,16 @@ export class Car {
     if (Math.abs(z - this.z) > 130) return
     let best: number | undefined,
       most = 0.55
-    this.kind.doors.forEach(({ side, hinge, long }, k) => {
+    this.kind.doors.forEach(({ side, hinge, long, way }, k) => {
+      // Those of the boot are opened from behind, not through the side of the car.
+      if (way === 'arka' && this.into(x, y)[1] > hinge[1]) return
       const [[ax, ay], [bx, by]] = this.leaf(k),
-        // Its handle is near the end. Through an open door one also sees the seat.
-        goals = [[ax + (bx - ax) * 0.7, ay + (by - ay) * 0.7]]
-      if (this.doors[k].swing > 0.5) goals.push(this.at(side * 0.5, hinge[1] - long * 0.55))
+        // Its handle is near the end, on one that slides near the front. Through an open door one also
+        // sees the seat.
+        grip = way === 'ray' ? 0.35 : 0.7,
+        goals = [[ax + (bx - ax) * grip, ay + (by - ay) * grip]]
+      if (this.doors[k].swing > 0.5)
+        goals.push(this.at(side * 0.5, hinge[1] + (way === 'arka' ? 0.2 : -long * 0.55)))
       for (const [px, py] of goals) {
         const [dx, dy] = [px - x, py - y],
           d = Math.hypot(dx, dy)

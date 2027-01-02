@@ -4,8 +4,8 @@ const allowed = [
   /^(index\.html|zirve\.svg|sw\.js|manifest\.webmanifest)$/,
   /^(assets|simge|world|world\/licenses)$/,
   /^simge\/(simge-[\w-]+\.png|acilis-\d+x\d+-\d\.jpg)$/,
-  /^assets\/[\w-]+\.(js|css|woff2|jpg|mp3)$/,
-  /^world\/((ev|zemin|araba)-[0-9a-f]{16}\.bin|ufuk-[0-9a-f]{16}\.jpg)$/,
+  /^assets\/[\w-]+\.(js|css|woff2|jpg|svg|mp3)$/,
+  /^world\/((ev|zemin|araba|kopek)-[0-9a-f]{16}\.bin|ufuk-[0-9a-f]{16}\.jpg)$/,
   /^world\/licenses\/[\w-]+\.txt$/,
 ]
 export const stray = (files) =>

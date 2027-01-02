@@ -49,7 +49,9 @@ export async function renew() {
     setTimeout(() => {
       next.onstatechange = null
       resolve()
-    }, 3000)
-    next.postMessage('renew')
+    }, 3500)
+    // Right after the page has loaded, Chrome asks the old worker for its icon. A wish that arrives in
+    // that moment is forgotten, and the new version would wait for another visit.
+    setTimeout(() => next.postMessage('renew'), 500)
   })
 }

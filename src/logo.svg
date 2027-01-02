@@ -1,0 +1,16 @@
+<!-- The emblem of Xunar Köyü: the house on its hill, the snow of the Kaçkar behind it, rows of tea, and
+below them the two leaves and a bud that are picked. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 164"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="156"><stop stop-color="#fff3d6"/><stop offset=".5" stop-color="#f4d49e"/><stop offset="1" stop-color="#cf9c62"/></linearGradient>
+<linearGradient id="d" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="110"><stop stop-color="#c99a63"/><stop offset="1" stop-color="#7d5532"/></linearGradient><linearGradient id="y" x2="0" y2="1"><stop stop-color="#fff3d6"/><stop offset="1" stop-color="#dcae74"/></linearGradient></defs>
+<circle cx="80" cy="80" r="75" fill="#0d1713" fill-opacity=".72"/>
+<g fill="none" stroke="url(#g)" stroke-linecap="round"><path stroke-width="2.2" d="M47.5 149.8A77 77 0 1 1 112.5 149.8"/><path stroke-width=".9" d="M50 144.3A71 71 0 1 1 110 144.3"/></g>
+<clipPath id="c"><circle cx="80" cy="80" r="66.5"/></clipPath>
+<g clip-path="url(#c)">
+<path fill="url(#d)" opacity=".75" d="M6 104 44 58 52 66 74 104Z"/><path fill="url(#d)" opacity=".55" d="M96 104 122 64 130 72 154 104Z"/>
+<path fill="url(#g)" d="M88 24 32 104H86L90 78 84 58Z"/><path fill="url(#d)" d="M88 24 84 58 90 78 86 104H138L112 60Z"/>
+<g stroke="#0d1713" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke"><path fill="#fffaf0" d="M88 24 85.2 48 80.5 46 75.5 56 71 50 64.5 58 65 55Z"/><path fill="#e9cba0" d="M88 24 85.2 48 91 45 96.5 55 101.5 48.5 109 59 109.5 56Z"/></g>
+<path fill="#0d1713" d="M0 106Q80 80 160 106V160H0Z"/>
+<path fill="url(#g)" d="M10 107Q80 84 150 107 80 87 10 107ZM12 118Q80 95 148 118 80 99 12 118ZM18 129.5Q80 106 142 129.5 80 111 18 129.5Z"/>
+</g>
+<g transform="translate(80 95)"><path fill="#0d1713" d="M-17 2V-13H-21L-1-29 1-29 7-24V-28H12V-20L21-13H17V2Z"/><path fill="#f4d49e" d="M-17.5-14.5 0-27.5 17.5-14.5 0-24.5Z"/><path fill="#ffd27a" d="M-11-11H-5V-5H-11ZM5-11H11V-5H5ZM-2.5-10H2.5V0H-2.5Z"/></g>
+<g fill="url(#y)"><path transform="translate(80 159) rotate(0)" d="M-.5 0C-6.5 -7.25 -5 -20.88 -.5 -29ZM.5 0C6.5 -7.25 5 -20.88 .5 -29Z"/><path transform="translate(77.5 159.5) rotate(-52)" d="M-.5 0C-7.279999999999999 -7.25 -5.6 -20.88 -.5 -29ZM.5 0C7.279999999999999 -7.25 5.6 -20.88 .5 -29Z"/><path transform="translate(82.5 159.5) rotate(52)" d="M-.5 0C-7.279999999999999 -7.25 -5.6 -20.88 -.5 -29ZM.5 0C7.279999999999999 -7.25 5.6 -20.88 .5 -29Z"/></g></svg>

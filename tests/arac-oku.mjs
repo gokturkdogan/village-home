@@ -46,9 +46,10 @@ export function read(glb) {
   return {
     json,
     meshes: json.meshes.map(({ primitives }) =>
-      primitives.map(({ attributes: { POSITION }, indices, material }) => ({
+      primitives.map(({ attributes: { POSITION, TEXCOORD_0: picture }, indices, material }) => ({
         material,
         p: list(POSITION),
+        t: picture === undefined ? undefined : list(picture),
         i: list(indices),
       })),
     ),
@@ -72,11 +73,11 @@ export function laid({ json, meshes }, from, swing = 0) {
       const place = new Matrix4()
         .compose(new Vector3(...translation), turn, new Vector3(...scale))
         .premultiply(above)
-      for (const { material, p, i } of meshes[json.nodes[k].mesh] ?? []) {
+      for (const { material, p, t, i } of meshes[json.nodes[k].mesh] ?? []) {
         const points = []
         for (let a = 0; a < p.length; a += 3)
           points.push(new Vector3(p[a], p[a + 1], p[a + 2]).applyMatrix4(place).toArray())
-        found.push({ name: own, material: json.materials[material].name, points, i })
+        found.push({ name: own, material: json.materials[material].name, points, t, i })
       }
       for (const n of json.nodes[k].children ?? []) lay(n, place, own)
     }

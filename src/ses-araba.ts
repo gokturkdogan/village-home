@@ -22,6 +22,7 @@ export class CarSound {
   loops: { [name in 'roll' | 'stones' | 'leaves' | 'squeal' | 'wind']?: Voice } = {}
   hum: BiquadFilterNode
   doors: number[]
+  goals: boolean[]
   knock = 0
   constructor(desk: Desk, ride: Ride, car: Car) {
     this.desk = desk
@@ -43,6 +44,7 @@ export class CarSound {
     this.hum = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 500, Q: 0.5 })
     this.hum.connect(desk.master)
     this.doors = car.doors.map((d) => d.swing)
+    this.goals = car.doors.map((d) => !!d.goal)
   }
   // The engines run on the audio thread. Where a browser has none, the cars roll in silence.
   static prepare = (desk: Desk) => desk.ctx.audioWorklet.addModule(islemci)
@@ -147,8 +149,13 @@ export class CarSound {
         wet: 0.2,
       })
     this.knock = car.knock
-    car.doors.forEach(({ swing }, k) => {
-      const was = this.doors[k]
+    car.doors.forEach(({ swing, goal }, k) => {
+      const was = this.doors[k],
+        rolls = car.kind.doors[k].way === 'ray'
+      // One that slides rolls on its rail both ways.
+      if (rolls && !!goal !== this.goals[k])
+        desk.once('sürgü', desk.master, { gain: 0.3 * near, at: door.at })
+      this.goals[k] = !!goal
       if (!was && swing) desk.once('araba aç', desk.master, { gain: 0.3 * near, ...door })
       if (was && !swing) desk.once('araba kapa', desk.master, { gain: 0.42 * near, ...door })
       this.doors[k] = swing

@@ -1,18 +1,22 @@
 // The cars of the house and what makes each of them drive, sound and look like itself: the BMW in the
-// garage, the two pickups on the lane outside the garden, and the Raptor that only comes when called. src/araba.ts moves them, src/motor.ts makes their
-// sound, src/araba-model.ts draws them. Sizes are metres, `side` counts toward the driver's left and
-// `ahead` toward the nose, both from the middle between the axles. Places and heights are plan
-// centimetres, see docs/HARITA.md.
+// garage, the two pickups on the lane outside the garden, the Raptor, the Transit and the Egea that only
+// come when called. src/araba.ts moves them, src/motor.ts makes their sound, src/araba-model.ts draws
+// them. Sizes are metres, `side` counts toward the driver's left and `ahead` toward the nose, both from
+// the middle between the axles. Places and heights are plan centimetres, see docs/HARITA.md.
 
 // A door: the name in “… aç” and “… kapat”, its hinge as in scripts/araba.mjs and
-// scripts/kamyonet.mjs, how long it is, and the eye of whoever sits behind it.
+// scripts/kamyonet.mjs, how long it is, and the eye of whoever sits behind it. A door of the boot has no
+// seat. `ray` slides back along the side, its hinge is its front edge. `arka` closes the tail: shut, it
+// reaches from its hinge to the middle. `wide` is how far it opens where that differs from the others.
 export type Door = {
   node: string
   object: string
   side: 1 | -1
   hinge: [side: number, ahead: number]
   long: number
-  eye: [side: number, up: number, ahead: number]
+  eye?: [side: number, up: number, ahead: number]
+  way?: 'ray' | 'arka'
+  wide?: number
 }
 // What the crankshaft sounds like, see src/motor.ts.
 export type Voice = {
@@ -58,14 +62,16 @@ const door = (
   side: 1 | -1,
   hinge: readonly [number, number],
   long: number,
-  [aside, up, ahead]: readonly [number, number, number],
+  eye?: readonly [number, number, number],
+  more: Pick<Door, 'way' | 'wide'> = {},
 ): Door => ({
   node,
   object,
   side,
   hinge: [hinge[0] * side, hinge[1]],
   long,
-  eye: [aside * side, up, ahead],
+  ...(eye && { eye: [eye[0] * side, eye[1], eye[2]] }),
+  ...more,
 })
 // The line around a car, every 25 cm or so, from the points of its left half.
 const around = (half: Half) => {
@@ -196,7 +202,7 @@ export const F44 = {
 }
 // A car without a `home` stands nowhere until somebody calls it.
 export type Kind = Omit<typeof F44, 'id' | 'home' | 'place'> & {
-  id: 'f44' | 'isuzu' | 'l200' | 'raptor'
+  id: 'f44' | 'isuzu' | 'l200' | 'raptor' | 'transit' | 'egea'
   home?: Spot
   place?: string
 }
@@ -517,5 +523,220 @@ export const RAPTOR: Kind = {
     door: 0.86,
   },
 }
+
+// The Ford Transit of 2018 as a Kombi, windows all around and nine seats: its two litres with a turbo
+// give 390 Nm from 1750 to 2500 rpm and 125 kW at 3500, all four wheels drive. A gearbox with six gears
+// and a clutch, the fifth goes straight through, the others are about right.
+export const TRANSIT: Kind = {
+  id: 'transit',
+  name: 'Ford Transit',
+  about: 'Camlı van · 9 koltuk',
+  it: 'Transit',
+  wheelbase: 3.319,
+  track: 1.695,
+  radius: 0.3655,
+  height: 254, // of its roof, the thin aerial reaches higher
+  mass: 2420,
+  inertia: 6900,
+  cg: 0.08 * (3.319 / 2),
+  tall: 0.82,
+  lock: 0.66, // 11.9 m from kerb to kerb
+  rim: 16,
+  torque: [
+    [700, 140],
+    [1200, 260],
+    [1750, 390],
+    [2500, 390],
+    [3000, 372],
+    [3500, 341],
+    [4000, 270],
+    [4300, 150],
+    [4500, 0],
+  ],
+  gears: [5.44, 2.84, 1.72, 1.22, 1, 0.74],
+  back: 4.94,
+  final: 3.31,
+  gain: 0.86,
+  idle: 780,
+  redline: 4100,
+  top: 165 / 3.6,
+  held: [300],
+  most: 390,
+  backing: 280,
+  slip: 1150,
+  converter: 0.35,
+  shift: 0.36,
+  blow: [3.6, 11],
+  early: 1750,
+  share: [0.45, 0.55],
+  // A wall against the wind.
+  wind: 0.96,
+  brakes: 1.1,
+  hold: [0.87, 1.16],
+  bite: 0.84,
+  lean: [0.0046, 0.0074],
+  firm: 0.84,
+  box: { side: 1.005, half: 2.77, middle: -0.065 },
+  ends: [2.706, -2.835],
+  outline: around([
+    [0, 2.706],
+    [0.54, 2.7],
+    [0.77, 2.61],
+    [0.84, 2.51],
+    [0.94, 2.41],
+    [0.985, 2.21],
+    [1.005, 2],
+    [1.005, -2],
+    [0.995, -2.5],
+    [0.95, -2.74],
+    [0.84, -2.82],
+    [0, -2.835],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [0.983, 1.5445], 1.18, [0.462, 1.73, 0.6]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [0.983, 1.5445], 1.18, [0.462, 1.73, 0.58]),
+    door('Door_RR', 'Sürgülü kapıyı', -1, [0.96, 0.3865], 1.13, [0.455, 1.75, -0.34], { way: 'ray' }),
+    door('Door_TL', 'Bagajın sol kapısını', 1, [0.891, -2.6235], 0.89, undefined, {
+      way: 'arka',
+      wide: 1.75,
+    }),
+    door('Door_TR', 'Bagajın sağ kapısını', -1, [0.891, -2.6235], 0.89, undefined, {
+      way: 'arka',
+      wide: 1.75,
+    }),
+  ],
+  chase: [9, 1.75],
+  tint: '#c9a2ff',
+  voice: {
+    idle: 780,
+    top: 4100,
+    crank: 225,
+    cranking: 0.6,
+    flare: 420,
+    strong: [1, 0.96, 1.03, 0.97],
+    skew: [0, 0.0015, -0.001, 0.0015],
+    lope: 0.1,
+    pipes: [0.0068, 0.52, 950, 0.0025, 0.4, 2100],
+    open: [340, 1350, 560],
+    drone: 72,
+    rest: 0.27,
+    loud: 0.9,
+    cabin: 1,
+    knock: 0.34,
+    ring: [710, 1520, 2450, 3800],
+    whine: 0.1,
+    fan: 0.3,
+    turbo: 1.6,
+    spin: 2000,
+    whistle: [3400, 7600],
+    valve: 0.35,
+    crackle: 0,
+    cut: [0.34, 0.08],
+    door: 0.84,
+  },
+}
+// The Fiat Egea of 2020, the saloon with the 1.6 Multijet II: 320 Nm from 1500 to 2500 rpm, 96 kW at 3750.
+// The front wheels drive, six gears and a clutch, the ratios are about right. It has no place of its own.
+export const EGEA: Kind = {
+  id: 'egea',
+  name: 'Fiat Egea',
+  about: '1.6 Multijet · 130 beygir',
+  it: 'Egea',
+  wheelbase: 2.638,
+  track: 1.53,
+  radius: 0.316,
+  height: 148, // of its roof, the thin aerial reaches higher
+  mass: 1420,
+  inertia: 2450,
+  cg: 0.22 * (2.638 / 2),
+  tall: 0.54,
+  lock: 0.58, // 10.9 m from kerb to kerb
+  rim: 14.6,
+  torque: [
+    [700, 120],
+    [1100, 210],
+    [1500, 320],
+    [2500, 320],
+    [3000, 298],
+    [3750, 244],
+    [4200, 190],
+    [4600, 110],
+    [4800, 0],
+  ],
+  gears: [4.154, 2.118, 1.361, 0.978, 0.756, 0.622],
+  back: 4,
+  final: 3.35,
+  gain: 0.84,
+  idle: 800,
+  redline: 4200,
+  top: 212 / 3.6,
+  held: [],
+  most: 320,
+  backing: 250,
+  slip: 950,
+  converter: 0.15,
+  shift: 0.36,
+  blow: [4, 11],
+  early: 1800,
+  share: [1, 0],
+  wind: 0.325,
+  brakes: 1.15,
+  hold: [0.97, 1.3],
+  bite: 1,
+  lean: [0.0038, 0.0062],
+  firm: 0.94,
+  box: { side: 0.895, half: 2.28, middle: -0.064 },
+  ends: [2.216, -2.343],
+  outline: around([
+    [0, 2.216],
+    [0.5, 2.195],
+    [0.646, 2.1],
+    [0.766, 2],
+    [0.825, 1.9],
+    [0.88, 1.7],
+    [0.894, 1.3],
+    [0.894, -1.5],
+    [0.853, -1.8],
+    [0.794, -2.1],
+    [0.7, -2.25],
+    [0.5, -2.33],
+    [0, -2.343],
+  ]),
+  doors: [
+    door('Door_FL', 'Sürücü kapısını', 1, [0.828, 0.852], 1.18, [0.4, 1.14, 0]),
+    door('Door_FR', 'Ön yolcu kapısını', -1, [0.828, 0.852], 1.18, [0.4, 1.14, -0.02]),
+    door('Door_RL', 'Sol arka kapıyı', 1, [0.828, -0.212], 1.11, [0.38, 1.12, -0.88]),
+    door('Door_RR', 'Sağ arka kapıyı', -1, [0.828, -0.212], 1.11, [0.38, 1.12, -0.88]),
+  ],
+  chase: [7, 1],
+  tint: '#63d6b4',
+  voice: {
+    idle: 800,
+    top: 4600,
+    crank: 235,
+    cranking: 0.55,
+    flare: 420,
+    strong: [1, 0.97, 1.02, 0.98],
+    skew: [0, 0.001, -0.001, 0.0012],
+    lope: 0.08,
+    pipes: [0.0058, 0.52, 1000, 0.0022, 0.4, 2200],
+    open: [350, 1400, 560],
+    drone: 84,
+    rest: 0.24,
+    loud: 0.82,
+    cabin: 0.85,
+    knock: 0.3,
+    ring: [820, 1700, 2700, 4100],
+    whine: 0.05,
+    fan: 0.1,
+    turbo: 1.5,
+    spin: 1900,
+    whistle: [3600, 8000],
+    valve: 0.4,
+    crackle: 0,
+    cut: [0.32, 0.08],
+    door: 1.04,
+  },
+}
 // In the order of the menu that calls them.
-export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200, RAPTOR]
+export const KINDS: readonly Kind[] = [F44 as Kind, ISUZU, L200, RAPTOR, TRANSIT, EGEA]

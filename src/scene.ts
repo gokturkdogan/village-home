@@ -28,6 +28,7 @@ import { patch } from './nav-patches.ts'
 import { Gates, Shutter } from './gates.ts'
 import { Ride } from './surus.ts'
 import { createCars } from './araba-model.ts'
+import { createDog } from './kopek.ts'
 import { frame, type View } from './ucus.ts'
 import { forget, keep, lacks } from './cevrimdisi.ts'
 
@@ -41,6 +42,9 @@ const titles: Record<string, string> = {
   [lock.isuzu.source]: 'Isuzu modeli',
   [lock.l200.source]: 'L200 modeli',
   [lock.raptor.source]: 'Raptor modeli',
+  [lock.transit.source]: 'Transit modeli',
+  [lock.egea.source]: 'Egea modeli',
+  [lock.dog.source]: 'Köpek modeli',
 }
 const failed = (message: string) => (cause: unknown) => {
   throw new Error(message, { cause })
@@ -298,6 +302,7 @@ float tree(vec2 q){
   horizon.renderOrder = -1000
   scene.add(horizon)
   const cars = createCars(renderer, scene, camera, sky, ride)
+  let dog: Awaited<ReturnType<typeof createDog>> | undefined
   let fov = 61
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
@@ -324,6 +329,7 @@ float tree(vec2 q){
       whole.visible = !(plain.visible = box.distanceToPoint(camera.position) > ALOFT)
     yards.follow(camera.position)
     cars.follow(camera.position)
+    dog?.follow(camera.position)
     horizon.position.copy(camera.position)
     renderer.info.reset()
     renderer.clear()
@@ -359,6 +365,7 @@ float tree(vec2 q){
     green.follow(walker.x, walker.y)
     yards.follow(camera.position)
     cars.follow(camera.position)
+    dog?.follow(camera.position)
     horizon.position.copy(camera.position)
     renderer.info.reset()
     renderer.clear()
@@ -370,10 +377,18 @@ float tree(vec2 q){
   progress(95)
   for (const turn of leaves) turn()
   draw()
-  // The cars come after the house and one by one, so nobody waits for them at the door. `came` is
-  // told of each.
+  // The dog and the cars come after the house and one by one, so nobody waits for them at the door.
+  // `came` is told of each.
   const arrive = async (came: () => void) => {
     const lost: unknown[] = []
+    // Without the dog everything else goes on, so this is no reason to tell anybody.
+    try {
+      dog = await createDog(await unpack(lock.dog))
+      scene.add(dog.all)
+      came()
+    } catch (e) {
+      console.warn(e)
+    }
     for (const car of ride.cars)
       try {
         await cars.add(car, await unpack(lock[car.kind.id]))

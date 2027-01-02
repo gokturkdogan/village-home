@@ -1,7 +1,10 @@
-// The dials of the three pickups. Those of the Isuzu and the Raptor are drawn over the pictures that
-// came with their models: the needles, the letter of the gear and the lamp of the parking brake. Places
-// are points of those pictures. The L200 came without one, so its dials are drawn whole.
+// The dials of the three pickups, the Transit and the Egea. Those of the Isuzu and the Raptor are drawn
+// over the pictures that came with their models: the needles, the letter of the gear and the lamp of the
+// parking brake. Places are points of those pictures. The others came without one, so theirs are drawn
+// whole: that of the L200 in src/l200-ekran.ts.
+import { village } from './araba-ekran.ts'
 import type { Car } from './araba.ts'
+import * as l200 from './l200-ekran.ts'
 
 type Dial = { x: number; y: number; from: number; turn: number; reach: number; back: number }
 const RAD = Math.PI / 180,
@@ -121,13 +124,19 @@ function face(
 
 // 0 to 160 km/h over the top.
 const ROUND: Dial = { x: 535, y: 385, from: 160.2, turn: 219.6, reach: 314, back: 74 },
-  // Revs on the left, speed on the right, 0 to 6000 and 0 to 200 km/h. The face is cut off at its upper
-  // corners, and the steering wheel covers its lower edge.
-  REVS: Dial = { x: 566, y: 402, from: 135, turn: 270, reach: 236, back: 44 },
-  SPEED: Dial = { ...REVS, x: 1482 },
   // 0 to 8000 revs and 0 to 160 miles per hour, each over three quarters of a turn.
   TACHO: Dial = { x: 394, y: 563, from: 135, turn: 270, reach: 148, back: 24 },
-  MILES: Dial = { ...TACHO, x: 1628 }
+  MILES: Dial = { ...TACHO, x: 1628 },
+  // Of the Transit, with its screen below them as scripts/transit-ic.mjs lays them out. The dials are
+  // drawn smaller than the numbers here.
+  VAN = { wide: 1280, dials: 490, screen: 720, small: 0.7 },
+  TURNS: Dial = { x: 446, y: 372, from: 135, turn: 270, reach: 236, back: 44 },
+  PACE: Dial = { ...TURNS, x: 1417 },
+  // Of the Egea, with the faces of its radio and its heating below them as scripts/egea-ic.mjs lays them
+  // out. Speed on the left, revs on the right.
+  SALOON = { wide: 1280, high: 760, small: 0.68 },
+  KMH: Dial = { ...TURNS, x: 385, y: 304 },
+  RPM: Dial = { ...KMH, x: 1553 }
 export const dials = {
   isuzu: (picture: CanvasImageSource) =>
     panel(
@@ -160,49 +169,7 @@ export const dials = {
         hub(g, ROUND, 22, '#121315', '#44403d')
       },
     ),
-  l200: () =>
-    panel(
-      undefined,
-      [2048, 802],
-      0.6,
-      (b) => {
-        b.fillStyle = '#050608'
-        b.fillRect(0, 0, 2048, 802)
-        face(b, REVS, ['0', '1', '2', '3', '4', '5', '6'], 4.5)
-        face(
-          b,
-          SPEED,
-          Array.from({ length: 11 }, (_, k) => '' + k * 20),
-        )
-        b.fillStyle = '#9aa6b2'
-        b.font = font(30)
-        b.fillText('x1000 d/dk', REVS.x, REVS.y + 128)
-        b.fillText('km/h', SPEED.x, SPEED.y + 128)
-        // The screen between them.
-        b.fillStyle = '#0c1a2b'
-        b.beginPath()
-        b.roundRect(886, 176, 276, 430, 18)
-        b.fill()
-        b.fillStyle = '#7fa6c9'
-        b.font = font(30)
-        b.fillText('km/h', 1024, 556)
-      },
-      (g, car) => {
-        g.fillStyle = '#f2f6ff'
-        g.font = font(132)
-        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : 'D' + car.gear, 1024, 290)
-        g.font = font(104)
-        g.fillText('' + Math.round(car.speed * 3.6), 1024, 468)
-        if (car.parked) {
-          g.fillStyle = '#ff4a35'
-          g.font = font(36)
-          g.fillText('EL FRENİ', 1024, 660)
-        }
-        needle(g, REVS, car.parked ? 0 : Math.min(1, car.rpm / 6000), 11, '#ff6a3c')
-        needle(g, SPEED, Math.min(1, (car.speed * 3.6) / 200), 11, '#ff6a3c')
-        for (const dial of [REVS, SPEED]) hub(g, dial, 36, '#12161b', '#59636e')
-      },
-    ),
+  l200: () => panel(undefined, l200.size, 0.6, l200.clean, l200.paint),
   raptor: (picture: CanvasImageSource) =>
     panel(
       picture,
@@ -241,4 +208,127 @@ export const dials = {
         for (const dial of [TACHO, MILES]) hub(g, dial, 14, '#23303c', '#97a3ac')
       },
     ),
+  transit: () => {
+    const middle = (TURNS.x + PACE.x) / 2
+    return panel(
+      undefined,
+      [VAN.wide, VAN.dials + VAN.screen],
+      0.75,
+      (b) => {
+        b.fillStyle = '#06080b'
+        b.fillRect(0, 0, VAN.wide, VAN.dials)
+        b.scale(VAN.small, VAN.small)
+        face(b, TURNS, ['0', '1', '2', '3', '4', '5', '6'], 4.5)
+        face(
+          b,
+          PACE,
+          Array.from({ length: 10 }, (_, k) => '' + k * 20),
+        )
+        b.fillStyle = '#9aa6b2'
+        b.font = font(30)
+        b.fillText('x1000 d/dk', TURNS.x, TURNS.y + 128)
+        b.fillText('km/h', PACE.x, PACE.y + 128)
+        b.fillStyle = '#0d1f38'
+        b.beginPath()
+        b.roundRect(middle - 158, 120, 316, 470, 22)
+        b.fill()
+        b.fillStyle = '#8fb8e6'
+        b.font = font(34)
+        b.fillText('km/h', middle, 520)
+      },
+      (g, car) => {
+        g.save()
+        g.scale(VAN.small, VAN.small)
+        g.fillStyle = '#f2f6ff'
+        g.font = font(120)
+        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : '' + car.gear, middle, 230)
+        g.font = font(132)
+        g.fillText('' + Math.round(car.speed * 3.6), middle, 410)
+        if (car.parked) {
+          g.fillStyle = '#ff4a35'
+          g.font = font(38)
+          g.fillText('EL FRENİ', middle, 640)
+        }
+        needle(g, TURNS, car.parked ? 0 : Math.min(1, car.rpm / 6000), 12, '#ff4b3a')
+        needle(g, PACE, Math.min(1, (car.speed * 3.6) / 180), 12, '#ff4b3a')
+        for (const dial of [TURNS, PACE]) hub(g, dial, 36, '#12161b', '#59636e')
+        g.restore()
+        village(g, car, [VAN.wide, VAN.screen], VAN.dials, [1024, 620])
+      },
+    )
+  },
+  egea: () => {
+    const middle = (KMH.x + RPM.x) / 2,
+      // How full and how warm: a short row of blocks beside the numbers.
+      row = (g: CanvasRenderingContext2D, x: number, name: string, full: number) => {
+        g.fillStyle = '#c8d2dc'
+        g.font = font(27)
+        g.fillText(name, x, 544)
+        for (let k = 0; k < 8; k++) {
+          g.fillStyle = k < full ? '#eef3f8' : '#2b333c'
+          g.fillRect(x - 72 + k * 18.5, 566, 13, 15)
+        }
+      }
+    return panel(
+      undefined,
+      [SALOON.wide, SALOON.high],
+      0.8,
+      (b) => {
+        b.fillStyle = '#06080b'
+        b.fillRect(0, 0, SALOON.wide, SALOON.high)
+        b.save()
+        b.scale(SALOON.small, SALOON.small)
+        face(
+          b,
+          KMH,
+          Array.from({ length: 13 }, (_, k) => (k % 2 ? '' : '' + k * 20)),
+        )
+        face(b, RPM, ['0', '1', '2', '3', '4', '5', '6'], 4.5)
+        b.fillStyle = '#9aa6b2'
+        b.font = font(30)
+        b.fillText('km/h', KMH.x, KMH.y + 128)
+        b.fillText('x1000 d/dk', RPM.x, RPM.y + 128)
+        b.fillStyle = '#10161d'
+        b.beginPath()
+        b.roundRect(middle - 210, 62, 420, 540, 22)
+        b.fill()
+        b.fillStyle = '#9fb0c0'
+        b.font = font(32)
+        b.fillText('km/h', middle, 418)
+        b.restore()
+        // The little window of the heating.
+        b.fillStyle = '#9fb0c0'
+        b.font = font(44)
+        b.fillText('KLİMA', 890, 520)
+        b.fillStyle = '#eef3f8'
+        b.font = font(120)
+        b.fillText('22°', 890, 640)
+      },
+      (g, car) => {
+        g.save()
+        g.scale(SALOON.small, SALOON.small)
+        g.fillStyle = '#f2f6ff'
+        g.font = font(104)
+        g.fillText(car.parked ? 'P' : car.reverse ? 'R' : '' + car.gear, middle, 140)
+        g.font = font(150)
+        g.fillText('' + Math.round(car.speed * 3.6), middle, 320)
+        if (car.parked) {
+          g.fillStyle = '#ff4a35'
+          g.font = font(38)
+          g.fillText('EL FRENİ', middle, 482)
+        }
+        row(g, middle - 105, 'YAKIT', 6)
+        row(g, middle + 105, 'ISI', 4)
+        needle(g, KMH, Math.min(1, (car.speed * 3.6) / 240), 12, '#ff4b3a')
+        needle(g, RPM, car.parked ? 0 : Math.min(1, car.rpm / 6000), 12, '#ff4b3a')
+        for (const dial of [KMH, RPM]) hub(g, dial, 36, '#12161b', '#59636e')
+        g.restore()
+        const now = new Date(),
+          two = (n: number) => String(n).padStart(2, '0')
+        g.fillStyle = '#ffb36b'
+        g.font = font(118)
+        g.fillText(two(now.getHours()) + ':' + two(now.getMinutes()), 300, 540)
+      },
+    )
+  },
 }

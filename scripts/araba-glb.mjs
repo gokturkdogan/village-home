@@ -1,7 +1,14 @@
 // Reading and writing of the car model. A part is a list of points with direction and place in the
 // picture, and triangles over them. Written coordinates have 16 bits, that is 0.07 mm on this car. A
 // picture that repeats over its part, such as the grain of leather, keeps its full places.
-const KIND = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array },
+const KIND = {
+    5120: Int8Array,
+    5121: Uint8Array,
+    5122: Int16Array,
+    5123: Uint16Array,
+    5125: Uint32Array,
+    5126: Float32Array,
+  },
   WIDE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
 
 export function open(glb) {
@@ -12,10 +19,18 @@ export function open(glb) {
       const a = json.accessors[k],
         view = json.bufferViews[a.bufferView],
         type = KIND[a.componentType],
-        count = a.count * WIDE[a.type],
-        at = from + (view.byteOffset ?? 0) + (a.byteOffset ?? 0)
+        wide = WIDE[a.type],
+        count = a.count * wide,
+        bytes = type.BYTES_PER_ELEMENT,
+        at = from + (view.byteOffset ?? 0) + (a.byteOffset ?? 0),
+        step = view.byteStride ?? wide * bytes
       // The views of the file need not lie on the steps of the wider types.
-      return new type(glb.buffer.slice(at, at + count * type.BYTES_PER_ELEMENT))
+      if (step === wide * bytes) return new type(glb.buffer.slice(at, at + count * bytes))
+      // Rows with a gap after each.
+      const rows = new type(count)
+      for (let k = 0; k < a.count; k++)
+        rows.set(new type(glb.buffer.slice(at + k * step, at + k * step + wide * bytes)), k * wide)
+      return rows
     },
     meshes = json.meshes.map(({ primitives }) =>
       primitives.map(({ attributes: { POSITION, NORMAL, TEXCOORD_0 }, indices, material }) => ({

@@ -140,6 +140,7 @@ Hepsi kapalı başlar. Evin on iki kapısı ziyaretçiden uzağa açılır. Çam
 | Çıra bölmesi | X 1740–1894, Y 607–761, odunluğun soluna bitişik, yarı boyda, ince yarılmış odunla dolu |
 | Kütük ve balta, odun sepeti | (1578, 900) ve (1628, 1018) |
 | Köpek kulübesi, mama kapları | (1842, 1445) ve (1750, 1385), kapısı −X yönünde |
+| Köpek (şivava) | (1796, 1562), kulübenin yola bakan yanında, başı eve ve gelene dönük. Ayrı dosyadadır: `assets/Kopek.glb`, aşağıda |
 | Ağaçlar | X 1107, 1275, 1582, Y 1589 |
 | Boyalı lastikler | Yan yolun önünde: mavi (568, 1350), mercan (998, 1350). Çapları 125 cm |
 | Duvar lambaları | Sekiz ayağın başlığında fener, taş duvarın iç ve dış yüzünde iki direk aralığında bir gömme lamba. Kendi düğümlerindedir: `Duvar lambaları`. Çevrelerine ışık vermezler |
@@ -199,6 +200,14 @@ Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede d
 - `Dag-Evi-2.glb` 100 MiB'nin altında kalmalıdır, GitHub daha büyüğünü almaz. Test payıyla denetler, sınırı 103.809.024 bayttır. Dosya sınıra 78 KB yakındır: modele yeni bir şey eklemeden önce yer aç.
 - `src/scene.ts` her kareyi iki kez çizer: önce uzaktaki araziyi, sonra 60 m'den yakını (`depths`). Böylece hem sıva ile duvar ayrılır hem de 15 km ötedeki tepeler titremez. Ev hiçbir zaman ikiye bölünmez. `nearest` kameranın yakın sınırını evde, bahçede ve duvar diplerinde 2,2 cm, açıkta 25 cm tutar. Evden 60 m uzaklaşınca içindeki eşyalar (`FAR`), 180 m uzaklaşınca bahçenin küçük eşyaları (`FARTHER`) çizilmez.
 
+## Köpek
+
+`npm run kopek` köpeği kullanıcının verdiği `assets/chihuahua/Dog-Chihuahua.glb` dosyasından üretir, dosya değişmez, betik SHA-256 değerini denetler. Çıktı evden ayrı bir dosyadır (`assets/Kopek.glb`, 1.542.644 bayt), çünkü `Dag-Evi-2.glb` sınırına yakındır. Evden sonra, arabalardan önce iner. Gelmezse oyun onsuz sürer.
+
+- Omuz yüksekliği 24 cm, kulak ucuna 33 cm, burundan kuyruğa 52 cm. Verilen modelde renk ve doku yoktu: tüyünü, burnunu, gözlerini ve kulaklarını `scripts/kopek.mjs` içindeki `coat` ve `eye`, kullanıcının köpeğinin fotoğrafına göre köşe renklerine boyar. Renkler `COAT` kaydındadır.
+- Gün ışığı ve çimdeki gölgesi de köşe renklerindedir, bu yüzden duruşuna bağlıdır. Yeri `src/nav-patches.ts` içindeki `Köpek` kaydı, baktığı yön betikteki `AHEAD` kaydıdır. Biri değişirse `npm run kopek` yeniden koşar, `world.lock.json` bilerek güncellenir.
+- Düğümler: `Köpek` (100.000 üçgen, 7 m'ye kadar), `Köpek uzaktan` (6.000 üçgen), `Köpek gölgesi`. 120 m'den sonra çizilmez (`src/kopek.ts`). Kıpırdamaz. `tests/kopek.test.mjs` denetler.
+
 ## Arka bahçe, sauna, ateş çukuru ve kamelya
 
 Arka duvar Y −1842'de taş duvardır, bank onun önündedir. Ağaçlar, çiçekli çalılar ve yol lambaları kaldırıldı. Taş yol X 511 çizgisinde düz biçimde banka kadar sürer. Y −1174'te aynı hizadan sola saunaya, sağa ateş çukuruna birer kol ayrılır. Saunanın arkasıyla sol duvar arasında yalnız bir kişinin geçeceği 86 cm vardır.
@@ -246,16 +255,18 @@ Kepenk ve araç kapısı, altında veya önünde araba varken de bekler. Araban�
 
 ## Araba
 
-Dört araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
+Altı araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
 
 | Araba | Dosya | Varsayılan yeri |
 | --- | --- | --- |
 | BMW 218i | `assets/F44.glb`, 6.880.140 bayt | Garaj, (−482, 589), burnu yola |
 | Isuzu kamyonet | `assets/Isuzu.glb`, 10.779.600 bayt | Bahçenin dışındaki yol, (−70, 2190), burnu köye |
-| Mitsubishi L200 | `assets/L200.glb`, 5.771.616 bayt | Aynı yolda onun arkasında, (600, 2220), burnu köye |
+| Mitsubishi L200 | `assets/L200.glb`, 6.415.748 bayt | Aynı yolda onun arkasında, (600, 2220), burnu köye |
 | Ford F-150 Raptor | `assets/Raptor.glb`, 9.286.048 bayt | Yok. Çağrılana kadar hiçbir yerde durmaz, çizilmez, çarpmaz, haritada görünmez |
+| Ford Transit | `assets/Transit.glb`, 4.399.240 bayt | Yok, Raptor gibi yalnız çağrılınca gelir |
+| Fiat Egea | `assets/Egea.glb`, 5.220.952 bayt | Yok, Raptor gibi yalnız çağrılınca gelir |
 
-Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X −300'e kadar) ve bahçe kapısının yolu (X 204–338) boş kalır. Ayarlardaki `Yerlerine götür` üçünü de buraya döndürür, Raptor'u ortadan kaldırır. `src/araba.ts` içinde `here` modelin geldiğini, `stands` arabanın bir yerde durduğunu söyler.
+Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X −300'e kadar) ve bahçe kapısının yolu (X 204–338) boş kalır. Ayarlardaki `Yerlerine götür` üçünü de buraya döndürür, Raptor'u, Transit'i ve Egea'yı ortadan kaldırır. `src/araba.ts` içinde `here` modelin geldiğini, `stands` arabanın bir yerde durduğunu söyler.
 
 ### BMW
 
@@ -272,15 +283,44 @@ Kepenk `src/gates.ts` içindeki `Shutter` ile 238 cm yükselir. 188 cm'yi geçin
 
 `npm run kamyonet` Isuzu'yu kullanıcının verdiği `assets/isuzu/Isuzu.glb` dosyasından, `npm run l200` L200'ü `assets/l200-2019/L200.glb` dosyasından üretir. İkisi değişmez, betikler SHA-256 değerlerini denetler. Düğüm adları ve birimler BMW ile aynıdır. Yakın, orta ve uzak görünüm `Full`, `Mid`, `Far` düğümleridir. Dosyalar `EXT_meshopt_compression` ile sıkıştırılmıştır, çözücü Three.js paketindedir. Isuzu iki kapılı, arkadan çekişli ve düz viteslidir, L200 dört kapılı, dört çekişli ve otomatiktir. `tests/kamyonet.test.mjs` ve `tests/l200.test.mjs` modelleri, `tests/arabalar.test.mjs` yerlerini, sürüşlerini ve seslerini denetler.
 
-L200 2019 kasasıdır. Dosya inç ölçüsündedir ve ölçü olduğu gibidir: boy 5,35 m, aynalarla en 2,19 m, dingil aralığı 3,01 m. Parçalar dosyada yalnız malzemesine göre adlandırılmıştır, betik kapıları, tekerlekleri, frenleri ve direksiyonu yerlerinden tanır. Dosyadaki üçgenlerin dörtte biri kendi yüzey yönüne ters sarılıydı ve benek gibi görünüyordu, betik onları çevirir. Boya dosyadaki gibi siyahtır, rengi olmayan iç döşeme ve plastiklerin renkleri `SURFACES` kaydındadır. Betiğin eklediği tek yüzey ön konsolun altındaki ayak duvarıdır. Göstergelerin resmi dosyada yoktu, hepsini `src/kamyonet-ekran.ts` çizer. Yolda Isuzu'nun arkasından tek manevrada çıkabilsin diye onun hizasından 30 cm çayıra yakın durur.
+L200 2019 kasasıdır. Dosya inç ölçüsündedir ve ölçü olduğu gibidir: boy 5,35 m, aynalarla en 2,19 m, dingil aralığı 3,01 m. Parçalar dosyada yalnız malzemesine göre adlandırılmıştır, betik kapıları, tekerlekleri, frenleri ve direksiyonu yerlerinden tanır. Dosyadaki üçgenlerin dörtte biri kendi yüzey yönüne ters sarılıydı ve benek gibi görünüyordu, betik onları çevirir. Boya dosyadaki gibi siyahtır, rengi olmayan iç döşeme ve plastiklerin renkleri `SURFACES` kaydındadır. Gövdeye hiçbir şey eklenmedi. Yolda Isuzu'nun arkasından tek manevrada çıkabilsin diye onun hizasından 30 cm çayıra yakın durur.
+
+Verilen kabin boş bir pano, sade bir direksiyon ve düz koltuklardan oluşuyordu. `scripts/l200-*.mjs` onu gerçek arabanın fotoğraflarına göre döşer:
+
+- Orta konsol: gümüş çerçeve, hava kanalları, dokunmatik ekran, klima, düğme sırası, vites kapısı, dört çeker düğmesi, bardaklık, kolçak ve arka hava kanalı. Panonun iki ucundaki kanallar ile konsolun altı için verilen pano oradan kesilir (`hollow`).
+- Direksiyonda üç elmas, tuşlar, vites kulakçıkları, sinyal ve silecek kolları. Kapılarda döşeme, kolçak, cam düğmeleri, kol, hoparlör ve cep. Koltuklarda süet orta, dikişler, kemerler ve ayar kolları. Yerde pedallar, paspaslar ve eşikler, tavanda siperlikler, lambalar ve tutamaklar.
+- `Shifter` ve `Handbrake` ayrı düğümdür: `src/araba-model.ts` kolu P, R ve D arasında, el frenini `car.parked` ile oynatır.
+- `Gauges` malzemesi tek canlı resimdir (`PANEL`): göstergeler, ekran ve klima. `src/l200-ekran.ts` çizer, ekranda BMW'deki köy haritası vardır. `Labels` düğmelerin yazılarıdır (`src/l200-yazi.ts`), bir kez çizilir.
+- Döşeme yalnız `Full` içindedir. `Mid` ve `Far` verilen kabinle kalır, uzaktan görünmeyen parça çizilmez.
 
 ### Raptor
 
 `npm run raptor` kullanıcının verdiği `assets/raptor/Raptor.glb` dosyasından üretir, dosya değişmez, betik SHA-256 değerini denetler. Ölçü olduğu gibidir: boy 6,12 m, aynalarla en 2,46 m, dingil aralığı 3,75 m. Çıkarılanlar: kasadaki iki yedek tekerlek ile kayışları, açılmayan kaputun altındaki motor ve dosyanın kendisinin gizlediği polis lambaları. Dosya boyanın ve plastiklerin rengini taşımıyordu, renkler `scripts/raptor.mjs` içindeki `SURFACES` kaydındadır, boya beyazdır. Dört kapılı, dört çekişli, on vitesli otomatiktir, motoru altı silindirlidir. Düğümler kamyonetlerinkiyle aynıdır. `tests/raptor.test.mjs` modeli denetler.
 
+### Transit
+
+`npm run transit` kullanıcının verdiği `assets/transit/Transit.glb` dosyasından üretir, dosya değişmez, betik SHA-256 değerini denetler. Ölçü olduğu gibidir: L2H2 kasa, boy 5,54 m, aynalarla en 2,50 m, yükseklik 2,54 m, dingil aralığı 3,32 m. Verilen araç arkası sac bir panelvandır, oyundaki camlıdır:
+
+- `scripts/transit-cam.mjs` sacın pencere yeri için basılmış altı alanını dış sac, iskelet ve iç kaplama boyunca keser: solda iki, sürgülü kapıda bir, sağ arkada bir, bagaj kapılarında iki pencere. Her birine siyah kenarlı cam, duvar kalınlığı ve iç çerçeve ekler.
+- `scripts/transit-ic.mjs` sürücünün arkasındaki bölmenin yerine ön koltukların eşi iki sıra daha, ayakları, tavan kaplaması ve lambalarını koyar: dokuz koltuk. Gösterge ile orta ekran `Gauges` malzemesidir, `src/kamyonet-ekran.ts` çizer. Ekranda BMW'deki köy haritası vardır.
+- Beş kapısı açılır. `Door_RR` sürgülüdür (`way: 'ray'`): `src/araba.ts` içindeki `slid` onu önce 17 cm dışarı, sonra 125 cm geriye götürür, içinden orta sıraya oturulur. `Door_TL` ve `Door_TR` bagaj kapılarıdır (`way: 'arka'`): yalnız arkadan açılırlar, koltukları yoktur, arkada yer yoksa düğme bunu söyler.
+- Kepenkten (238 cm) yüksektir, garaja girmez, önünde durur. Garajın önüne çağrılınca bagaj kapıları yaklaşık 54 derece açılabilir.
+
+Dört çekişli, altı vitesli ve turbo dizeldir. `tests/transit.test.mjs` modeli, pencereleri ve kapıları denetler.
+
+### Egea
+
+`npm run egea` kullanıcının verdiği `assets/egea/Egea.glb` dosyasından üretir, dosya değişmez, betik SHA-256 değerini denetler. 2020 kasası sedandır. Verilen model gerçeğinden yaklaşık yüzde 7,8 büyüktü, betik onu dingil aralığı 2,638 m olacak biçimde küçültür: boy 4,55 m, yükseklik 1,48 m. Lastikler gerçek 205/55 R16 çapındadır.
+
+- `scripts/egea.mjs` parçaları malzemesi ve yeriyle tanır, yabancı motoru, dingilleri ve resim düzlemlerini çıkarır, dört kapıyı, tekerlekleri ve direksiyonu kendi dönüş yerine koyar. Boya, cam, jant ve stop parçaları sadeleştirilmez, yoksa yansımaları kırılır.
+- `scripts/egea-ic.mjs` verilen ön konsolu saca sığdırır, arka kapı kartlarını, direkleri, kemerleri, tavanı ve pandizotu kurar. Gösterge, radyo ve klima `Gauges` malzemesidir, `src/kamyonet-ekran.ts` çizer. Radyoda cihazın saati yazar.
+- `scripts/egea-dis.mjs` frenleri, farların LED modüllerini, 53 AK 130 plakasını ve arkadaki EGEA yazısını çizer.
+
+Önden çekişli, altı vitesli ve turbo dizeldir (1.6 Multijet, 130 beygir). `tests/egea.test.mjs` modeli denetler.
+
 ### Çağırma ve haritalar
 
-- G araba çağırma menüsünü açar, seçilen arabanın yerini `src/cagir.ts` bulur. Ev ve bahçe için yer garajın önüdür (X −680…−300, Y 1190…1480, burnu yola): arabanın çıkabildiği tek bahçe parçası orasıdır, arka bahçeye araba geçemez. Oraya tek araba sığar. Raptor orada kuyruğu kepengin, burnu içeri açılan araç kapısının dibinde, (−496, 1268)'de durur: birkaç santim öne veya arkaya kayarsa biri ona takılır. Doluysa çağrılan kamyonet yoldaki kendi yerine, o da doluysa araba kapının köy tarafındaki yola (X −1000'den öteye) gelir. Hiçbir araba öbürünün sürücü kapısını kapatmaz. Köyde 30 m içindeki yolun sağ yarısı, yoksa 16 m içindeki açık düzlük, o da yoksa en yakın yol seçilir. Ağaçların arasına konmaz. Eğim 0,38'i aşmaz, çünkü park eden araba 0,45'ten dik çayırda kayar.
+- G araba çağırma menüsünü açar, seçilen arabanın yerini `src/cagir.ts` bulur. Ev ve bahçe için yer garajın önüdür (X −680…−300, Y 1190…1480, burnu yola): arabanın çıkabildiği tek bahçe parçası orasıdır, arka bahçeye araba geçemez. Oraya tek araba sığar. Raptor orada kuyruğu kepengin, burnu içeri açılan araç kapısının dibinde, (−496, 1268)'de durur: birkaç santim öne veya arkaya kayarsa biri ona takılır. Doluysa çağrılan kamyonet yoldaki kendi yerine, o da doluysa araba kapının köy tarafındaki yola (X −1000'den öteye) veya yolun öbür ucuna (X 720…1250) gelir, son ikisi (−1750, 2215) ve (−2440, 2215)'e. Hiçbir araba öbürünün sürücü kapısını kapatmaz. Köyde 30 m içindeki yolun sağ yarısı, yoksa 16 m içindeki açık düzlük, o da yoksa en yakın yol seçilir. Ağaçların arasına konmaz. Eğim 0,38'i aşmaz, çünkü park eden araba 0,45'ten dik çayırda kayar.
 - `src/harita.ts` iki haritayı aynı plandan çizer. Sol alttakinde bakılan yön, büyüğünde plandaki −Y (dağlar) yukarıdadır. K işareti kuzeydir, yaw −100°. Bahçedeki yapıların dikdörtgenleri `OURS` ve `ROUND` kayıtlarındadır. Evin bahçesinde bir yapının yeri değişirse onları da değiştir. Büyük harita Esc menüsünde önizleme olarak durur, basınca tam ekran açılır.
 - `src/ucus.ts` köye havadan bakışları plan santimetresiyle tutar. İlk ekranın kamerası İnce'nin karşısındaki yamaçta, kullanıcının haritada işaretlediği yerdedir (merkez (5000, −59500), yarıçap yaklaşık 120 m): (−3500, −48700) ile (−7500, −59500) arasında 160 saniyede gidip gelir, Z −800'dedir, oranın zemini yaklaşık Z −11000'dir. Solda İnce evleri, sağda köyün kalanı, cami ve deniz görünür.
 

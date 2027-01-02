@@ -31,14 +31,32 @@
   },
   "l200": {
     "source": "L200.glb",
-    "sha256": "b54668c61ec978c68104654cbbcd5a34ef9b7e9f15ab07ced57adbb46f7a6a94",
-    "bytes": 5771616,
-    "packed": "araba-b54668c61ec978c6.bin"
+    "sha256": "a541ee365fabc5874b358c15d61afa819fba34229fc2b00145c87fd41d97c3f8",
+    "bytes": 6415748,
+    "packed": "araba-a541ee365fabc587.bin"
   },
   "raptor": {
     "source": "Raptor.glb",
     "sha256": "ac5bab57ce95be713a6e568ba6932911e2a588570ee41e91eee032efc036d855",
     "bytes": 9286048,
     "packed": "araba-ac5bab57ce95be71.bin"
+  },
+  "transit": {
+    "source": "Transit.glb",
+    "sha256": "7b88fc1dcf008e12dda4a34792543d69858dc30b07088de7fda1a6f9d1a57bcb",
+    "bytes": 4399240,
+    "packed": "araba-7b88fc1dcf008e12.bin"
+  },
+  "egea": {
+    "source": "Egea.glb",
+    "sha256": "ed9c40dcf4bd74a32d2693704d7d472cd53c5c4d4f76bff50620b8ff7497f3c2",
+    "bytes": 5220952,
+    "packed": "araba-ed9c40dcf4bd74a3.bin"
+  },
+  "dog": {
+    "source": "Kopek.glb",
+    "sha256": "bfafaf706a1fc5b2cbc3e0c02f8f6a76f3d326b98fb5ef0fb2da1152fd9d3985",
+    "bytes": 1542644,
+    "packed": "kopek-bfafaf706a1fc5b2.bin"
   }
 }
