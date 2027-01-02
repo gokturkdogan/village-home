@@ -1,8 +1,10 @@
 // The computer of the study: a large black case with glass at the side (x = 0) and at the front,
 // water cooled through hard tubes, with nine fans in every colour. y comes toward the one who sits
-// at the desk. Sizes are centimetres.
-import { paint } from './avlu-sekil.mjs'
-import { circle } from './avlu-kati.mjs'
+// at the desk. Sizes are centimetres. It can be switched off: what stands in the case and what shines
+// there are nodes of their own, which src/bilgisayar-model.ts darkens. It also draws the blades of the
+// fans and both small screens, src/bilgisayar.ts knows their places.
+import { BLADE, FANS, PANELS, TOWER } from '../src/bilgisayar.ts'
+import { Kit, circle } from './avlu-kati.mjs'
 import { MATT, OUT, UP, plateOf } from './ev-ebeveyn-ortak.mjs'
 import { block } from './ev-wc.mjs'
 import {
@@ -14,15 +16,13 @@ import {
   VIOLET,
   WHITE,
   blend,
-  fan,
   glowing,
   hue,
   tone,
 } from './ev-calisma-masa.mjs'
 import { flat, type } from './ev-yazi.mjs'
 
-export const TOWER = [30, 60, 66]
-const [W, D, H] = TOWER,
+const [W, D, H] = TOWER.size,
   // The board stands on this plane, behind it run the cables.
   BOARD = W - 5,
   SHROUD = 14,
@@ -36,11 +36,33 @@ const [W, D, H] = TOWER,
 // Steel in the dark of the case, what shines keeps its colour.
 const dark = (tint) => (Math.max(...tint) < 90 ? tint.map((v) => v * 0.4) : tint)
 const part = (kit, x, y, z, tint, more) => kit.box('Renk', x, y, z, dark(tint), { ...inside, ...more })
+// Draws in the same turned frame of two kits: `goods` is what stands in the case, `light` what shines.
+const both = ({ goods, light }, origin, axes, draw) =>
+  goods.at(origin, axes, () => light.at(origin, axes, draw))
 
+// One fan, seen from the front: its base, a ring of every colour and the cap in the middle. The blades
+// between ring and cap turn.
+function fan({ goods, light }, r, from) {
+  goods.prism('Renk', circle(r + 1, 32), [0, 0.3], [4, 4, 5], { backs: false, gloss: -1 })
+  light.lathe(
+    'Renk',
+    [
+      [r + 0.1, 0.45],
+      [r - 0.85, 0.45],
+    ],
+    (a, b) => hue(b / 48 + from),
+    { around: 48, gloss: -1 },
+  )
+  goods.prism('Renk', circle(BLADE.from + 0.2, 20), [0.5, 0.85], [12, 12, 14], {
+    backs: false,
+    gloss: -1,
+  })
+}
 // A fan in its frame, `deep` thick, with light around its edge.
-function rotor(kit, r, from, deep = 2.4) {
-  kit.prism('Renk', plateOf(r + 1.1, r + 1.1, 1.4, 3), [-deep, 0], [5, 5.4, 6.8], { gloss: -1 })
-  kit.lathe(
+function rotor(kits, r, from, deep = 2.4) {
+  const { goods, light } = kits
+  goods.prism('Renk', plateOf(r + 1.1, r + 1.1, 1.4, 3), [-deep, 0], [5, 5.4, 6.8], { gloss: -1 })
+  light.lathe(
     'Renk',
     [
       [r + 1.12, -deep * 0.7],
@@ -49,17 +71,17 @@ function rotor(kit, r, from, deep = 2.4) {
     (a, b) => hue(b / 32 + from),
     { around: 32, gloss: -1 },
   )
-  fan(kit, r, from)
+  fan(kits, r, from)
   // Screws in the corners.
   for (const s of [-1, 1])
     for (const t of [-1, 1])
-      kit.prism('Renk', circle(0.4, 8, [s * r * 0.92, t * r * 0.92]), [0, 0.2], [70, 74, 82], {
+      goods.prism('Renk', circle(0.4, 8, [s * r * 0.92, t * r * 0.92]), [0, 0.2], [70, 74, 82], {
         gloss: -1,
         backs: false,
       })
 }
 // Steel, slots, ports and feet.
-function shell(kit) {
+function shell(kit, light) {
   const wall = { shade: false, cell: 14, soft: 0.35, gloss: 0.07 }
   for (const y of [6, D - 10])
     for (const x of [2, W - 7]) kit.box('Renk', [x, x + 5], [y, y + 5], [0, 2], MATT, { shade: false })
@@ -75,7 +97,7 @@ function shell(kit) {
   // Light along the edges of the glass: below, above and up the front corner.
   for (const z of [4.3, H - 2.3]) {
     glowing(
-      kit,
+      light,
       [
         [-0.05, 1.6, z],
         [-0.05, D - 0.6, z],
@@ -86,7 +108,7 @@ function shell(kit) {
       28,
     )
     glowing(
-      kit,
+      light,
       [
         [0.6, D + 0.05, z],
         [W - 1.6, D + 0.05, z],
@@ -112,14 +134,15 @@ function shell(kit) {
       )
   kit.rod('Renk', [W - 6, D - 5, H], [W - 6, D - 5, H + 0.5], 1.3, GREY, { around: 20, gloss: 0.14 })
   const ring = circle(1.6, 20, [W - 6, D - 5]).map(([x, y]) => [x, y, H + 0.06])
-  glowing(kit, [...ring, ring[0]], 0.4, () => CYAN)
+  glowing(light, [...ring, ring[0]], 0.4, () => CYAN)
   for (const x of [8, 11.4, 14.8])
     part(kit, [x, x + 1.7], [D - 5.6, D - 4.6], [H, H + 0.05], x > 14 ? [30, 70, 150] : [2, 2, 2], {
       skip: '-z',
     })
 }
 // Board with processor, memory, coolers and cables.
-function board(kit) {
+function board(kits) {
+  const { goods: kit, light } = kits
   part(kit, [W - 1.6, W - 1], [1, D - 1.4], [4, H - 2], [9, 10, 13])
   part(kit, [BOARD, BOARD + 0.8], [4, 38], [SHROUD + 4, H - 9], [13, 16, 22])
   // Traces on the board.
@@ -131,12 +154,12 @@ function board(kit) {
   for (let k = 0; k < 7; k++) part(kit, x(3.4), [6, 11], [36 + k * 2.2, 37.6 + k * 2.2], steel)
   for (let k = 0; k < 6; k++) part(kit, x(3), [13 + k * 2.2, 14.6 + k * 2.2], [52.4, 56], steel)
   part(kit, x(4), [4, 6], [34, 55], [24, 26, 32])
-  part(kit, x(4.04), [4.8, 5.2], [38, 52], PINK)
+  part(light, x(4.04), [4.8, 5.2], [38, 52], PINK)
   // Cooler of the chips, with the sign of the house: a roof and its door.
   part(kit, x(1.6), [24, 35], [19, 27], [32, 35, 42])
-  kit.at([BOARD - 1.66, 29.5, 23], SIDE, () => {
+  light.at([BOARD - 1.66, 29.5, 23], SIDE, () => {
     glowing(
-      kit,
+      light,
       [
         [-3.4, -0.4, 0],
         [0, 2.6, 0],
@@ -148,7 +171,7 @@ function board(kit) {
       4,
     )
     glowing(
-      kit,
+      light,
       [
         [-2.2, 0, 0],
         [-2.2, -2.6, 0],
@@ -169,18 +192,18 @@ function board(kit) {
     part(kit, x(4.6), [y, y + 1], [36, 50], [22, 24, 30])
     for (let n = 0; n < 9; n++)
       part(
-        kit,
+        light,
         [BOARD - 5.4, BOARD - 4.6],
         [y, y + 1],
         [36 + n * 1.555, 37.555 + n * 1.555],
         hue(k * 0.06 + n * 0.08),
       )
   }
-  // The block on the processor shows its temperature.
-  kit.at([BOARD, 18.6, 44], SIDE, () => {
+  // The block on the processor. Its round screen shows how warm it is.
+  both(kits, [BOARD, 18.6, 44], SIDE, () => {
     kit.prism('Renk', plateOf(5.4, 5.4, 1, 3), [0, 2.4], [7, 8, 10], { gloss: -1 })
     kit.prism('Renk', circle(4.7, 32), [2.4, 3.4], [3, 3.4, 5], { gloss: -1 })
-    kit.lathe(
+    light.lathe(
       'Renk',
       [
         [4.7, 3.42],
@@ -189,8 +212,6 @@ function board(kit) {
       (a, b) => hue(b / 40),
       { around: 40, gloss: -1 },
     )
-    type(kit, '41', [-2, 1.6], 0.4, WHITE, 3.44)
-    type(kit, 'CPU', [-1.3, -1.9], 0.15, CYAN, 3.44)
   })
   // Sleeved cables in combs.
   for (let n = 0; n < 9; n++)
@@ -208,7 +229,8 @@ function board(kit) {
     )
 }
 // The graphics card stands upright, its three fans toward the glass.
-function card(kit) {
+function card(kits) {
+  const { goods: kit, light } = kits
   const [y0, y1, z0, z1] = [4, 40, SHROUD + 1, SHROUD + 14.6],
     x = 9
   part(kit, [x, x + 5.4], [y0, y1], [z0, z1], [20, 22, 28])
@@ -220,7 +242,7 @@ function card(kit) {
       [z1, z1 + 0.5],
       [48, 52, 62],
     )
-  kit.at([x, 0, 0], SIDE, () => {
+  both(kits, [x, 0, 0], SIDE, () => {
     // Slanted plates between the fans.
     for (const [a, b] of [
       [y0 + 11.6, 1],
@@ -238,10 +260,10 @@ function card(kit) {
         dark([54, 58, 70]),
         { gloss: -1, backs: false },
       )
-    for (const [k, y] of [y0 + 6, y0 + 18, y0 + 30].entries())
-      kit.at([y, (z0 + z1) / 2, 0.05], UP, () => fan(kit, 4.9, 0.12 + k * 0.28))
+    for (const { at, r, hue } of FANS.filter(({ side }) => side))
+      both(kits, [at[1], at[2], x - at[0]], UP, () => fan(kits, r, hue))
     glowing(
-      kit,
+      light,
       [
         [y0 + 0.6, z1 - 0.35, 0.1],
         [y1 - 0.6, z1 - 0.35, 0.1],
@@ -252,7 +274,7 @@ function card(kit) {
       28,
     )
     glowing(
-      kit,
+      light,
       [
         [y0 + 0.6, z0 + 0.35, 0.1],
         [y1 - 0.6, z0 + 0.35, 0.1],
@@ -280,19 +302,21 @@ function card(kit) {
     )
 }
 // Water in every colour: a tall glass with its pump, a radiator below the lid, hard tubes between.
-function water(kit) {
+function water(room, { goods: kit, light }) {
   const [x, y] = [16, 46.4],
     z = [SHROUD + 1, SHROUD + 34],
     liquid = (k) => blend(k).map((v) => Math.min(255, v * 0.86 + 26))
   kit.rod('Renk', [x, y, SHROUD], [x, y, z[0] + 4], 4, dark([24, 26, 32]), { around: 24, gloss: -1 })
-  kit.at([x, y, 0], UP, () => {
-    kit.lathe(
+  light.at([x, y, 0], UP, () =>
+    light.lathe(
       'Renk',
       Array.from({ length: 9 }, (_, k) => [2.7, z[0] + 4 + ((z[1] - z[0] - 9) * k) / 8]),
       (a, b) => liquid(a / 8).map((v) => v * (0.62 + 0.38 * Math.abs(Math.sin(b * 0.39)))),
       { around: 24, gloss: -1 },
-    )
-    kit.lathe(
+    ),
+  )
+  room.at([x, y, 0], UP, () =>
+    room.lathe(
       'Cam',
       [
         [3.3, z[0] + 4],
@@ -300,8 +324,8 @@ function water(kit) {
       ],
       [220, 232, 246],
       { around: 24, gloss: -0.16 },
-    )
-  })
+    ),
+  )
   kit.rod('Renk', [x, y, z[1] - 3], [x, y, z[1]], 3.7, dark([30, 33, 40]), { around: 24, gloss: -1 })
   const hose = (path, from, to) => {
     // Round the corners of the hard tubes.
@@ -317,7 +341,7 @@ function water(kit) {
       for (const q of [0, 0.25, 0.5, 0.75, 1])
         points.push(p.map((c, n) => (1 - q) ** 2 * u[n] + 2 * q * (1 - q) * c + q * q * v[n]))
     })
-    kit.tube(
+    light.tube(
       'Renk',
       points,
       0.72,
@@ -377,7 +401,7 @@ function water(kit) {
   for (let k = 0; k < 3; k++) {
     part(kit, [4, W - 4], [5.4 + k * 16, 20.6 + k * 16], [H - 8, H - 5.6], [12, 13, 16])
     glowing(
-      kit,
+      light,
       [
         [3.9, 6 + k * 16, H - 6.8],
         [3.9, 20 + k * 16, H - 6.8],
@@ -390,10 +414,10 @@ function water(kit) {
   }
 }
 // The cover of the power supply with a small screen that shows how the machine is doing.
-function shroud(kit) {
+function shroud({ goods: kit, light }) {
   part(kit, [1, W - 1], [1, D - 5], [4, SHROUD], [14, 15, 19])
   glowing(
-    kit,
+    light,
     [
       [1.4, 1.6, SHROUD + 0.04],
       [1.4, D - 6, SHROUD + 0.04],
@@ -403,23 +427,12 @@ function shroud(kit) {
     [0, 0, 1],
     24,
   )
-  kit.at([0.94, 0, 0], SIDE, () => {
-    flat(kit, [22, 50], [5.4, 12.8], [4, 5, 9], 0.01)
-    for (const [k, [word, load, tint]] of [
-      ['CPU', 0.34, CYAN],
-      ['GPU', 0.61, VIOLET],
-      ['RAM', 0.47, PINK],
-    ].entries()) {
-      const y = 11.9 - k * 2.2
-      type(kit, word, [22.8, y], 0.17, WHITE, 0.03)
-      flat(kit, [26.4, 36.4], [y - 1.1, y - 0.3], [26, 28, 40], 0.02)
-      flat(kit, [26.4, 26.4 + 10 * load], [y - 1.1, y - 0.3], tint, 0.03)
-    }
-    type(kit, '144', [38.6, 11.7], 0.5, paint(110, 255, 140), 0.03)
-    type(kit, 'FPS', [41, 7.2], 0.2, WHITE, 0.03)
-    type(kit, 'DAG EVI', [4, 10.8], 0.36, WHITE, 0.03)
+  const { x, y, z } = PANELS.cover
+  kit.at([x, 0, 0], SIDE, () => flat(kit, y, z, [4, 5, 9], 0.01))
+  light.at([x, 0, 0], SIDE, () => {
+    type(light, 'DAG EVI', [4, 10.8], 0.36, WHITE, 0.03)
     glowing(
-      kit,
+      light,
       [
         [4, 6.6, 0.03],
         [18.6, 6.6, 0.03],
@@ -431,16 +444,18 @@ function shroud(kit) {
     )
   })
 }
+// Returns what stands in the case and what shines there, two kits of their own.
 export function tower(kit, lamps) {
-  shell(kit)
-  board(kit)
-  card(kit)
-  water(kit)
-  shroud(kit)
+  const kits = { goods: new Kit(), light: new Kit() }
+  for (const one of Object.values(kits)) one.frame = kit.frame
+  shell(kit, kits.light)
+  board(kits)
+  card(kits)
+  water(kit, kits)
+  shroud(kits)
   // Three large fans behind the front glass, one at the back.
-  for (const k of [0, 1, 2])
-    kit.at([W / 2 - 0.5, D - 2, 13.4 + k * 19.4], OUT, () => rotor(kit, 8.4, k * 0.3))
-  kit.at([15, 3.6, 47], OUT, () => rotor(kit, 5.4, 0.6))
+  for (const { at, r, hue } of FANS.filter(({ side }) => !side))
+    both(kits, at, OUT, () => rotor(kits, r, hue))
   const glass = (corners, n) => kit.face('Cam', corners, n, [10, 12, 16], { gloss: -0.2 })
   glass(
     [
@@ -468,4 +483,5 @@ export function tower(kit, lamps) {
   ])
     lamps.push({ at: kit.place([-6, y, z]), tone: tone(hue(k)), power: 0.04 })
   lamps.push({ at: kit.place([W / 2, D + 6, 34]), tone: tone(hue(0.72)), power: 0.06 })
+  return kits
 }

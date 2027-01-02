@@ -1,6 +1,5 @@
 // Small letters for screens, five dots wide and eight high. Each letter becomes a few flat bars, so
 // it stays sharp at any distance. No picture is added to the model.
-import { paint } from './avlu-sekil.mjs'
 
 // One byte per column, the lowest bit on top. From the space up to the tilde.
 const DOTS = `0000000000 00005f0000 0007000700 147f147f14 242a7f2a12 2313086462 3649562050 0008070300
@@ -64,23 +63,4 @@ export function type(kit, text, [x, y], dot, tint, z = 0.03) {
       )
   })
   return x + text.length * 6 * dot
-}
-const INKS = {
-  plain: paint(214, 220, 244),
-  word: paint(208, 160, 255),
-  text: paint(166, 232, 158),
-  call: paint(122, 184, 255),
-  count: paint(255, 178, 122),
-  note: paint(112, 120, 148),
-  kind: paint(255, 222, 148),
-}
-export { INKS }
-const TOKEN =
-  /(\/\/.*$)|('[^']*'|`[^`]*`)|\b(import|from|export|const|let|class|extends|return|if|else|for|of|new|async|await|function|type|this|private|true|false|null)\b|\b([A-Z]\w*)|(\w+)(?=\()|\b(\d[\d.]*)|(\s+)|(\w+|[^\w\s])/g
-// One line of TypeScript in the colours of an editor.
-export function code(kit, line, [x, y], dot, z) {
-  for (const m of line.matchAll(TOKEN)) {
-    const ink = ['note', 'text', 'word', 'kind', 'call', 'count'].find((_, k) => m[k + 1])
-    if (!m[7]) type(kit, m[0], [x + m.index * 6 * dot, y], dot, INKS[ink ?? 'plain'], z)
-  }
 }

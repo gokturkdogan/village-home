@@ -2,6 +2,7 @@
 // speakers, a lamp of salt and small things. The computer is in scripts/ev-calisma-kasa.mjs. Each is
 // drawn around its own middle: x to the right, y toward the one who sits there, z up. Sizes are
 // centimetres.
+import { HALF } from '../src/bilgisayar.ts'
 import { paint, random } from './avlu-sekil.mjs'
 import { circle } from './avlu-kati.mjs'
 import { MATT, OUT, UP, plateOf } from './ev-ebeveyn-ortak.mjs'
@@ -61,20 +62,19 @@ export function glowing(kit, points, wide, tint, up = [0, 0, 1], parts = 1) {
     }
 }
 
-// A screen of 32 inches with a slim frame, seen from the front. `draw` fills it as if it had 27, so
-// everything on it grows with it.
-export const HALF = [35.6, 20]
-const PICTURE = [29.9, 16.8]
-export function monitor(kit, draw) {
+// A screen of 32 inches with a slim frame, seen from the front. It is dark: src/bilgisayar-model.ts lays
+// the picture over it once the computer runs.
+export function monitor(kit) {
   const [w, h] = HALF,
     body = { ...slim, cell: 20 }
   kit.box('Renk', [-w - 0.7, w + 0.7], [-1.2, 0], [-h - 1.3, h + 0.7], MATT, { ...body, soft: 0.3 })
   kit.box('Renk', [-w + 6, w - 6], [-4.2, -1.2], [-h + 4, h - 4], COAL, { ...body, soft: 1 })
-  kit.at(
-    [0, 0.02, 0],
-    OUT.map((v) => v.map((c) => (c * w) / PICTURE[0])),
-    () => draw(kit, PICTURE),
-  )
+  kit.box('Renk', [-w, w], [0, 0.02], [-h, h], [1.2, 1.3, 1.7], {
+    shade: false,
+    skip: '-y',
+    cell: 12,
+    gloss: 0.05,
+  })
   block(kit, [-w, w], [-3, -0.2], [-h, h])
   // Its name and a small lamp in the lower edge.
   kit.box('Renk', [w - 3, w - 1.6], [0, 0.05], [-h - 0.85, -h - 0.55], CYAN, shine)
@@ -302,31 +302,6 @@ export function mouse(kit) {
     )
 }
 
-// One fan with a ring of every colour, seen from the front.
-export function fan(kit, r, from = 0) {
-  kit.prism('Renk', circle(r + 1, 32), [0, 0.3], [4, 4, 5], { backs: false })
-  kit.lathe(
-    'Renk',
-    [
-      [r + 0.1, 0.45],
-      [r - 0.85, 0.45],
-    ],
-    (a, b) => hue(b / 48 + from),
-    { around: 48, gloss: -1 },
-  )
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * 2 * Math.PI,
-      p = (q, s) => [s * Math.cos(a + q), s * Math.sin(a + q), 0.5]
-    kit.face(
-      'Renk',
-      [p(0, 1.6), p(0.1, r - 1.2), p(0.52, r - 1.2), p(0.6, 1.6)],
-      [0, 0, 1],
-      hue(k / 9 + from).map((v) => 5 + v * 0.1),
-      { gloss: -1 },
-    )
-  }
-  kit.prism('Renk', circle(1.8, 20), [0.5, 0.85], [12, 12, 14], { backs: false, gloss: 0.08 })
-}
 // A studio speaker: a cone of kevlar, a dome above it and a slot for the bass below.
 export function speaker(kit, s = 1) {
   const [w, d, h] = [9 * s, 11 * s, 28 * s]

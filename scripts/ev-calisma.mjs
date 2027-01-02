@@ -1,9 +1,11 @@
 // The study left of the stairs: a lit desk from wall to wall with three screens and all that belongs
-// to them, a seat in the dormer and a bar from wall to wall in the corner. The things on the desk are in scripts/ev-calisma-masa.mjs, the computer in ev-calisma-kasa.mjs, the
-// chair in ev-calisma-koltuk.mjs, the bar in ev-calisma-bar.mjs. Sizes are plan centimetres, z
-// counts from the floor.
+// to them, a seat in the dormer and a bar from wall to wall in the corner. The things on the desk are
+// in scripts/ev-calisma-masa.mjs, the computer in ev-calisma-kasa.mjs, the chair in
+// ev-calisma-koltuk.mjs, the bar in ev-calisma-bar.mjs. Places of what moves or can be switched on come
+// from src/bilgisayar.ts. Sizes are plan centimetres, z counts from the floor.
+import { CHAIR, HALF, SCREENS, TOWER } from '../src/bilgisayar.ts'
 import { paint, random } from './avlu-sekil.mjs'
-import { circle } from './avlu-kati.mjs'
+import { Kit, circle } from './avlu-kati.mjs'
 import { headset } from './ev-cocuk.mjs'
 import { FLOOR, STUDY, lining } from './ev-cati-olcu.mjs'
 import { MATT, OUT, UP, facingWall, plateOf } from './ev-ebeveyn-ortak.mjs'
@@ -12,14 +14,12 @@ import { herb } from './ev-mutfak.mjs'
 import { block } from './ev-wc.mjs'
 import { cover, rug, seat, wash, wood } from './ev-cati-esya.mjs'
 import { amber, bar } from './ev-calisma-bar.mjs'
-import { browser, editor, terminal } from './ev-calisma-ekran.mjs'
-import { TOWER, tower } from './ev-calisma-kasa.mjs'
+import { tower } from './ev-calisma-kasa.mjs'
 import { chair } from './ev-calisma-koltuk.mjs'
 import {
   COAL,
   CYAN,
   GREY,
-  HALF,
   PINK,
   SILVER,
   VIOLET,
@@ -49,13 +49,14 @@ const [X0, X1] = STUDY.x,
   DARK = [40, 25, 16],
   SLATE = paint(70, 76, 88),
   // Where one sits, and the top of the desk.
-  MID = 160,
+  MID = SCREENS[1].x,
   TOP = 74,
   DEEP = 80
 const solid = (kit, x, y, z) => block(kit, x, y, z),
   high = (x, y) => lining(x, y) - FLOOR
-// Everything on and around the desk. y comes out of the wall behind it.
+// Everything on and around the desk. y comes out of the wall behind it. Returns the kits of the case.
 function desk(kit, lamps) {
+  let made
   facingWall(kit, 'rear', [0, Y0], () => {
     const [x0, x1] = [X0 + 6, X1 - 4]
     // A black top with a soft bevel. Light runs around it in every colour, let into the edge.
@@ -204,7 +205,7 @@ function desk(kit, lamps) {
             ),
         )
     })
-    kit.at([X1 - 8 - TOWER[0], 6, TOP], UP, () => tower(kit, lamps))
+    kit.at([TOWER.x, TOWER.y - Y0, TOWER.z - FLOOR], UP, () => (made = tower(kit, lamps)))
     herb(kit, [68, 70, TOP], 4.6, 13, 5, [20, 44, 14], [150, 146, 140])
     // A phone on its charger.
     kit.turn([229, 58, TOP], 14, () => {
@@ -239,6 +240,7 @@ function desk(kit, lamps) {
       )
     })
   })
+  return made
 }
 function drawers(kit, [a, b]) {
   kit.box('Renk', [a, b], [8, DEEP - 10], [4, TOP - 5], COAL, { ...slim, cell: 20, soft: 0.4 })
@@ -291,16 +293,9 @@ function subwoofer(kit, [x, y]) {
   })
 }
 function screens(kit, lamps) {
-  const z = TOP + 34,
-    y = 25,
-    a = 24,
-    // Half a screen with its frame, and how far out the middle of the outer ones stands.
-    half = HALF[0] + 0.8,
-    [cos, sin] = [Math.cos((a * Math.PI) / 180), Math.sin((a * Math.PI) / 180)],
-    lit = [0.62, 0.72, 1],
-    out = half + 0.7 + half * cos
-  const one = (draw) => {
-    monitor(kit, draw)
+  const lit = [0.62, 0.72, 1]
+  const one = () => {
+    monitor(kit)
     lamps.push({
       at: kit.place([0, 9, 0]),
       tone: lit,
@@ -310,24 +305,24 @@ function screens(kit, lamps) {
     })
     lamps.push({ at: kit.place([0, -9, 0]), tone: tone(VIOLET), power: 0.05 })
   }
-  kit.at([MID, y, z], UP, () => {
-    one(editor)
-    kit.at([0, -0.6, HALF[1] + 0.7], UP, () => lightBar(kit))
-    lamps.push({
-      at: kit.place([0, 8, HALF[1]]),
-      tone: [1, 0.9, 0.74],
-      power: 0.16,
-      dir: [0, 0.35, -0.94],
-      beam: 2,
+  for (const { x, y, z, turn } of SCREENS)
+    kit.turn([x, y - Y0, z - FLOOR], turn, () => {
+      one()
+      if (turn) return
+      kit.at([0, -0.6, HALF[1] + 0.7], UP, () => lightBar(kit))
+      lamps.push({
+        at: kit.place([0, 8, HALF[1]]),
+        tone: [1, 0.9, 0.74],
+        power: 0.16,
+        dir: [0, 0.35, -0.94],
+        beam: 2,
+      })
     })
-  })
-  for (const [way, draw] of [
-    [-1, terminal],
-    [1, browser],
-  ])
-    kit.turn([MID + way * out, y + half * sin, z], way * a, () => one(draw))
   // One post carries all three on its arms.
-  const arm = { around: 12, gloss: 0.08 }
+  const arm = { around: 12, gloss: 0.08 },
+    [, middle, right] = SCREENS,
+    z = middle.z - FLOOR,
+    y = middle.y - Y0
   kit.rod('Renk', [MID, 11, TOP], [MID, 11, z + 4], 1.7, COAL, arm)
   kit.box('Renk', [MID - 6, MID + 6], [4, 16], [TOP, TOP + 1.6], COAL, { ...slim, soft: 0.4 })
   kit.rod('Renk', [MID, 11, z], [MID, y - 4, z], 2.4, COAL, arm)
@@ -337,7 +332,7 @@ function screens(kit, lamps) {
     kit.rod(
       'Renk',
       [MID + s * 44, 10, z],
-      [MID + s * out + s * 1.6, y + half * sin - 4, z],
+      [MID + s * (right.x - MID + 1.6), right.y - Y0 - 4, z],
       1.4,
       COAL,
       arm,
@@ -570,8 +565,10 @@ function chest(kit, lamps) {
   })
 }
 
-export function furnish(kit, cloth, lamps) {
-  desk(kit, lamps)
+// `own` takes what is no fixed part of the room: each a node with its kits.
+export function furnish(kit, cloth, lamps, made, { own }) {
+  const { goods, light } = desk(kit, lamps)
+  own.push({ name: 'bilgisayar-ic', kits: [goods] }, { name: 'bilgisayar-isik', kits: [light] })
   backdrop(kit, lamps)
   seams(kit, lamps)
   facingWall(cloth, 'west', [-41, 520], () =>
@@ -593,5 +590,9 @@ export function furnish(kit, cloth, lamps) {
   bar(kit, lamps)
   chest(kit, lamps)
   rug(cloth, [66, 268], [238, 392], paint(62, 66, 78), paint(122, 128, 146))
-  chair(kit, cloth, lamps, [222, 284], -128)
+  const seated = [new Kit(), new Kit()]
+  for (const one of seated) one.frame = kit.frame
+  // A turn of 0 looks along x, a yaw of 0 to the rear.
+  chair(...seated, lamps, [CHAIR.x, CHAIR.y], (CHAIR.yaw * 180) / Math.PI - 90)
+  own.push({ name: 'bilgisayar-koltuk', origin: [CHAIR.x, CHAIR.y, CHAIR.z], kits: seated })
 }
