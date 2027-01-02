@@ -177,6 +177,8 @@ whole[top : top + 312, 80:280] = np.clip(back * 1.45, 0, 255)
 whole[top : top + 312, 300:480] = np.clip(side * 1.25, 0, 255)
 whole[568 : 568 + 224, :1280] = stones()
 whole[804 : 804 + 469, :704] = field()
+# The heap of broken stone before the yard, as the photo shows it.
+whole[804 : 804 + 204, 712 : 712 + 448] = photos[2][2346 : 2346 + 204, 2532 : 2532 + 448]
 im = Image.fromarray(np.clip(whole + 0.5, 0, 255).astype(np.uint8))
 path = os.path.join(HERE, 'briket.webp')
 im.save(path, quality=int(sys.argv[2]) if len(sys.argv) > 2 else 52, method=6)

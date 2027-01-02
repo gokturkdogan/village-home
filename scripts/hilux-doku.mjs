@@ -49,8 +49,7 @@ export function small({ name, bytes }, by, quality = 88) {
     for (let x = 0; x < width; x++)
       for (let c = 0; c < 3; c++) {
         let sum = 0
-        for (let j = 0; j < by; j++)
-          for (let i = 0; i < by; i++) sum += at(x * by + i, y * by + j, c)
+        for (let j = 0; j < by; j++) for (let i = 0; i < by; i++) sum += at(x * by + i, y * by + j, c)
         data[(y * width + x) * 4 + c] = Math.round(sum / (by * by))
       }
   return { name, mimeType: 'image/jpeg', bytes: jpeg.encode({ data, width, height }, quality).data }

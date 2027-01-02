@@ -864,15 +864,32 @@ function pilon(k, h) {
     BROWN = paint(62, 44, 40),
     r = (w) => 46 - 24 * (w / h),
     at = (j, w) => [r(w) * (j === 0 || j === 3 ? -1 : 1), r(w) * (j < 2 ? -1 : 1), w],
-    steps = Math.round(h / 84)
+    steps = Math.round(h / 84),
+    // A flat iron from one leg to the next needs one face, one sees it from both sides.
+    flat = (j, p, q, half, tint) => {
+      const out = [
+          [0, -1, 0],
+          [1, 0, 0],
+          [0, 1, 0],
+          [-1, 0, 0],
+        ][j],
+        d = unit(q.map((v, i) => v - p[i])),
+        n = [
+          (d[1] * out[2] - d[2] * out[1]) * half,
+          (d[2] * out[0] - d[0] * out[2]) * half,
+          (d[0] * out[1] - d[1] * out[0]) * half,
+        ],
+        off = (a, s) => a.map((v, i) => v + n[i] * s)
+      k.face('Renk', [off(p, -1), off(q, -1), off(q, 1), off(p, 1)], tint, { out })
+    }
   k.box('Köy sıvası', [-66, 66], [-66, 66], [-120, 16], dye('Köy sıvası', GREY), { skip: 'e' })
   for (let j = 0; j < 4; j++) {
     k.bar(at(j, 0), at(j, h), 3.6, RUSTED, 'Renk')
     for (let n = 0; n < steps; n++) {
       const [a, b] = [(h * n) / steps, (h * (n + 1)) / steps],
         m = (j + 1) % 4
-      k.bar(at(n % 2 ? j : m, a), at(n % 2 ? m : j, b), [2.2, 1], shade(RUSTED, 0.9), 'Renk')
-      k.bar(at(j, b), at(m, b), [2, 1], RUSTED, 'Renk')
+      flat(j, at(n % 2 ? j : m, a), at(n % 2 ? m : j, b), 2.6, shade(RUSTED, 0.9))
+      flat(j, at(j, b), at(m, b), 2.4, RUSTED)
     }
   }
   const pot = ([u, v, w], axis, n = 4) =>

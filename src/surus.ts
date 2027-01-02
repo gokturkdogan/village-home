@@ -38,6 +38,7 @@ export class Ride {
   trail = { yaw: 0, away: 5.6, up: 0, slope: 0 }
   shake = 0
   clock = 0
+  fresh = 0 // seconds for which a switch in the car still asks for pictures, also at rest
   shutAfter = 0
   shutter: Shutter
   constructor(walker: Walk, gates: Gates) {
@@ -210,12 +211,14 @@ export class Ride {
     if (!this.drives) return false
     if (code === 'KeyV') {
       this.outsideView = !this.outsideView
+      this.fresh = 0.12
       this.yaw = this.pitch = 0
       this.trail = { yaw: this.car.yaw, away: 5.6, up: this.car.z / 100, slope: this.car.pitch.at }
       return true
     }
     if (code === 'KeyL') {
       this.car.lamps = !this.car.lamps
+      this.fresh = 0.12
       return true
     }
     return false
@@ -229,7 +232,8 @@ export class Ride {
   // One moment. Returns whether anything moved.
   update(dt: number, pedals?: Pedals) {
     const { walker, car } = this
-    let moved = false
+    let moved = this.fresh > 0
+    this.fresh -= dt
     for (const other of this.cars)
       if (other !== car && other.stands) {
         moved = other.drive(dt) || moved

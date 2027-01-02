@@ -29,6 +29,7 @@ import {
   type Piece,
   type Point,
 } from './koy.ts'
+import * as briket from './briket.ts'
 import { APRONS } from './ince.ts'
 import * as inis from './inis.ts'
 import * as sirt from './sirt.ts'
@@ -36,7 +37,7 @@ import * as tepe from './tepe.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
 const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS, ...sirt.BANKS, ...tepe.BANKS],
-  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES, ...sirt.RISES, ...tepe.RISES]
+  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES, ...sirt.RISES, ...briket.RISES, ...tepe.RISES]
 const NONE = -1e6,
   FLAT = -49,
   // The level the map has for our garden. The land of the village runs toward it, our hill rises there.
@@ -131,7 +132,8 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
         all += w
       }
       const want = sum / all
-      if (run[k] - past > 350) {
+      // The lane beside the brick house is cut into a slope that stays as it is.
+      if (run[k] - past > 350 && !briket.RISES.includes(marks)) {
         past = run[k]
         if (tepe.RISES.includes(marks)) {
           // Around our hill the land goes up and down with the road, but not beyond the places from
@@ -172,7 +174,11 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
 // The height of each road along its line, in the points of the line: the slope below it, evened out
 // over 50 m and never too steep. Where a road meets an earlier one it takes the height of that.
 const levels: Float64Array[] = [],
-  YARDS = [yamac, vadi, inis, sirt, tepe].reduce((sum, { OPEN }) => sum + OPEN.length, APRONS.length)
+  YARDS = [yamac, vadi, inis, sirt, tepe, briket].reduce(
+    (sum, { OPEN }) => sum + OPEN.length,
+    APRONS.length,
+  ),
+  GRAVEL = tepe.OPEN.length + briket.OPEN.length + APRONS.length
 {
   const onEarlier = (n: number, [x, y]: Point, far = 200) => {
     let best = [Infinity, 0]
@@ -242,7 +248,7 @@ const levels: Float64Array[] = [],
       }
     }
     // The yards along the photos lie level with the road they open onto and with the place they lead to.
-    if (n >= roads.length - (kind === 'beton' ? YARDS : tepe.OPEN.length + APRONS.length))
+    if (n >= roads.length - (kind === 'beton' ? YARDS : GRAVEL))
       line.forEach((at, k) => {
         const pad = PADS.find((p) => outsideBox(p.at, p.a, p.half, ...at) < 100)
         out[k] = onEarlier(n, at, 320) ?? pad?.level ?? out[k]
@@ -492,9 +498,13 @@ export type Leaf = { i: number; j: number; n: number }
 type Cell = Leaf & { near: Piece[]; kids?: Cell[] | null }
 const gravel = new Set(tepe.BANKS.map(({ from, to }) => stretch(from, to).road))
 const seen = [
-  ...[[yamac.RISES[0][0], yamac.RISES[0].at(-1)!], ...vadi.SEEN, ...inis.SEEN, ...sirt.SEEN].map(
-    ([a, b]) => stretch([a[0], a[1]], [b[0], b[1]]),
-  ),
+  ...[
+    [yamac.RISES[0][0], yamac.RISES[0].at(-1)!],
+    ...vadi.SEEN,
+    ...inis.SEEN,
+    ...sirt.SEEN,
+    ...briket.SEEN,
+  ].map(([a, b]) => stretch([a[0], a[1]], [b[0], b[1]])),
   ...tepe.SEEN.map(({ from, to }) => stretch(from, to)),
 ]
 const wanted = (x: number, y: number, size: number, near: Piece[]) => {

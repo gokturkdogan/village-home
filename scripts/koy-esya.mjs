@@ -6,6 +6,7 @@ import { Shape, mix, paint } from './avlu-sekil.mjs'
 import { AGED, HONEY, pot } from './koy-ev.mjs'
 import { DARK, IRON, LIT, WHITE, Yapi, clamp, dye, shade } from './koy-sekil.mjs'
 import { letters, table } from './koy-yapi.mjs'
+import { THINGS as BRICK } from './briket-esya.mjs'
 import { THINGS } from './sirt-esya.mjs'
 import { YARD } from './vadi-teras-avlu.mjs'
 
@@ -253,6 +254,7 @@ const MAKE = {
   bank: bench,
   tabela: sign,
   ...THINGS,
+  ...BRICK,
   // Around the house with the terrace.
   ...YARD,
 }

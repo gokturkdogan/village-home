@@ -8,7 +8,9 @@ import {
   flank,
   fromHouses,
   nearestOn,
+  dust,
   ours,
+  parched,
   paved,
   piecesNear,
   planted,
@@ -18,6 +20,7 @@ import {
   soil,
   things,
 } from '../src/koy.ts'
+import * as briket from '../src/briket.ts'
 import { LEAVES as SLOPE, ours as down } from '../src/inis.ts'
 import { LEAVES as EDGES, MUD as EARTH, WET as PUDDLES, ours as gravelled } from '../src/tepe.ts'
 import { LEAVES, MUD, WET as VALLEY, mossy } from '../src/vadi.ts'
@@ -217,16 +220,18 @@ const slice = (poly, far) => {
   })
   return sides.map((side) => (side.length > 2 ? side : undefined))
 }
+const YARDS = briket.OPEN.filter(({ kind }) => kind === 'toprak')
 const closest = (lines, far) => (x, y) =>
     lines.reduce((most, [half, line]) => {
       if (Math.abs(x - line[0][0]) > far || Math.abs(y - line[0][1]) > far) return most
       const [d] = nearestOn(line, x, y)
       return Math.max(most, clamp(1.25 - d / half, 0, 1))
     }, 0),
-  wet = closest([...WET, ...VALLEY, ...PUDDLES], 4000),
-  fallen = closest([...LEAVES, ...SLOPE, ...EDGES], 9000),
-  mud = closest(MUD, 9000),
-  earth = closest(EARTH, 4000)
+  wet = closest([...WET, ...VALLEY, ...PUDDLES, ...briket.WET], 4000),
+  fallen = closest([...LEAVES, ...SLOPE, ...EDGES, ...briket.LEAVES], 9000),
+  mud = closest([...MUD, ...briket.MUD], 9000),
+  earth = closest(EARTH, 4000),
+  trodden = (x, y) => YARDS.some(({ line, half }) => nearestOn(line, x, y)[0] < half + 200)
 // How bright a slope lies in the evening light, 1 on level ground.
 const sunny = (dx, dy) => clamp(1 + 0.42 * dx - 0.3 * dy, 0.62, 1.34)
 // Pieces of ground 435 m wide, so only those in view are drawn.
@@ -261,7 +266,10 @@ function ground(edge) {
       // Blue means water there.
       c = mix(c, [c[1] * 0.62, c[1], c[1] * 1.24], wet(x, y))
     } else if (name === 'taş') c = [175, 170, 170].map((v) => v * (1 + 0.03 * noise))
-    else if (name === 'toprak' && gravelled(x, y)) {
+    else if (name === 'toprak' && trodden(x, y)) {
+      // The yard of the brick house: crushed stone driven into the earth.
+      c = paint(186, 164, 150).map((v) => v * (1 + 0.08 * noise + 0.08 * patch(x * 5, y * 5)))
+    } else if (name === 'toprak' && gravelled(x, y)) {
       // Grey gravel. The last number says how far its edge is, up to 190 cm, the rest happens in
       // src/koy-isik.ts: wheel tracks, grass between them, leaves, and water where it is blue.
       c = paint(212, 211, 214).map((v) => v * (1 + 0.05 * noise + 0.07 * patch(x * 2, y * 2)))
@@ -289,9 +297,15 @@ function ground(edge) {
       // Dry leaves and old grass beside the gravel to our house.
       const verge = wild && gravelled(x, y) ? clamp(1.4 - f[2] / 300, 0, 1) : 0
       c = mix(c, paint(172, 138, 104), verge * (0.62 + 0.3 * noise))
+      // The picture is that of green grass: this much red and blue makes it straw.
+      if (parched(x, y) && !dust(x, y)) {
+        c = mix(c, [255, 98 + 16 * noise, 200], 0.95)
+        last = 255
+      }
       // The sides of the mound are browner, in patches as the rain left them.
       if (flank(x, y))
         c = mix(c, paint(192, 146, 104), clamp(0.74 + 0.16 * noise + 0.3 * patch(x * 5, y * 5), 0, 1))
+      else if (dust(x, y)) c = mix(c, paint(176, 158, 130), 0.74 + 0.2 * noise)
       else if (soil(x, y)) c = mix(c, paint(178, 104, 70), 0.72 + 0.2 * noise)
       // Moss on the damp side of the bank below our garden.
       if (x > -6000 && soil(x, y) && gravelled(x, y))
@@ -310,7 +324,9 @@ function ground(edge) {
   }
   let shape
   const emit = (kind, poly, joint = 1) => {
-    const [, material, size] = PIECES[kind] ?? [0, 'Çayır', SCALE.Çim],
+    const [, material, scale] = PIECES[kind] ?? [0, 'Çayır', SCALE.Çim],
+      // Finer stones in the yard of the brick house.
+      size = kind === 2 && trodden(poly[0][0], poly[0][1]) ? 1 / 110 : scale,
       part = shape.part(material),
       first = part.p.length / 3
     for (const [x, y, z, ...f] of poly) {

@@ -470,7 +470,10 @@ function skirt(model: Object3D, name: string, lever: Object3D, [low, high]: read
     for (const { rest, back, at } of skins) {
       rest.forEach((p, k) => {
         const t = MathUtils.smoothstep(p.y, low, high)
-        v.copy(p).applyQuaternion(last).lerp(p, 1 - t).applyMatrix4(back)
+        v.copy(p)
+          .applyQuaternion(last)
+          .lerp(p, 1 - t)
+          .applyMatrix4(back)
         at.setXYZ(k, v.x, v.y, v.z)
       })
       at.needsUpdate = true

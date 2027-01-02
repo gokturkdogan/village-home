@@ -32,7 +32,7 @@ const BARK = paint(126, 112, 98),
 const toRoad = (k) =>
   onRoad(...k.world([0, -70, 0]).slice(0, 2)) < onRoad(...k.world([0, 70, 0]).slice(0, 2)) ? -1 : 1
 
-function mozaik(k, { half: [U, V], top: [from, to] }) {
+function mozaik(k, { half: [U, V], top: [from, to], look }) {
   const g = under(k),
     level = (u) => from + ((to - from) * (u + U)) / (2 * U) - k.z,
     foot = (u) => Math.min(g(u, -V), g(u, V)) - 24,
@@ -81,7 +81,8 @@ function mozaik(k, { half: [U, V], top: [from, to] }) {
   const stone = (u, w, rx, ry) => {
     const turn = k.rand() * 0.8 - 0.4,
       corners = 6 + Math.floor(3 * k.rand()),
-      colour = STONES[Math.floor(k.rand() * STONES.length)],
+      // The short arm beside the brick house is of pale stones.
+      colour = look ? paint(196, 184, 162) : STONES[Math.floor(k.rand() * STONES.length)],
       k0 = 0.78 + 0.42 * k.rand()
     k.face(
       'Renk',

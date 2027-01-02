@@ -580,8 +580,8 @@ function camli(k, house, ground, far) {
   const peak = (u) => TOP + (U - Math.abs(u)) * pitch
   gables(k, far, [-U, U], [-V, V], TOP, pitch, 'Köy sıvası', ASH, { across: true })
   cover(k, far, [-U - 90, U + 90], [-V - 70, V + 110], TOP - 90 * pitch, pitch, {
-    tiles: 'Köy kiremidi',
-    tint: paint(150, 134, 110),
+    // Dark blue sheets since the roof was renewed.
+    tint: paint(50, 56, 74),
     hip: false,
     across: true,
     wood: shade(CONCRETE, 0.95),

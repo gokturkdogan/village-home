@@ -176,7 +176,6 @@ export const HOMES: Record<number, Own> = {
   158: { look: 'gri ev', roof: 'sac' },
   160: { look: 'camlı ev' },
   66: { look: 'tuğla köşe evi' },
-  67: { look: 'taş duvarlı ev', z: -4560 },
 }
 export const GONE = [84]
 
@@ -474,7 +473,7 @@ export const MASTS: Mast[] = [
   { kind: 'kafes', at: [-31425, -35486], h: 760, lamp: true, to: [] },
   { kind: 'ahşap', at: [-21300, -28060], h: 820, lamp: false, to: [13] },
   { kind: 'beton', at: [-20830, -27060], h: 800, lamp: true, to: [] },
-  { kind: 'ahşap', at: [-23564, -29481], h: 800, lamp: false, to: [] },
+  { kind: 'eski', at: [-23558, -29502], h: 640, lamp: false, to: [] },
   // The transmitters on the ridge above, 750 m from the road, where the photos from five places along
   // it meet.
   { kind: 'verici', at: [18300, 42780], h: 2900, lamp: false, to: [] },

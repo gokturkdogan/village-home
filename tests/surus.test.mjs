@@ -304,6 +304,25 @@ test('F ile binilir, sürülür ve dururken inilir, inen arabanın yanında ayak
   for (let k = 0; k < 60; k++) walker.update(DT, 0, 1, false, false, false)
   assert(Math.hypot(walker.x - x, walker.y - y) > 60, 'inince yürüyemiyor')
 })
+test('Duran arabada far ve kamera tuşu da görüntüyü yeniler, sonra sahne yine durur', () => {
+  for (let own = 0; own < KINDS.length; own++) {
+    const { ride, car, walker, run } = home(own)
+    car.place(-1500, 2270, -Math.PI / 2)
+    walker.spawn(...car.at(1.7, 0.1), car.z, (car.yaw * 180) / Math.PI + 90, -8)
+    ride.press('KeyF')
+    run(8)
+    assert(ride.drives, car.kind.id + ' binilemedi')
+    assert(!ride.update(DT), car.kind.id + ' dururken çiziliyor')
+    // Long enough for the dials, which are drawn a few times a second.
+    for (const key of ['KeyL', 'KeyL', 'KeyV', 'KeyV']) {
+      ride.press(key)
+      let shown = 0
+      while (ride.update(DT) && shown < 9) shown += DT
+      assert(shown > 0.08, car.kind.id + ' ' + key + ' görünmedi ' + shown)
+      assert(shown < 9, car.kind.id + ' ' + key + ' sonrası durmadı')
+    }
+  }
+})
 test('Duvar dibinde öbür yandan inilir', () => {
   const { ride, walker, car, run } = home()
   // The left side close to the wall of the garage.
@@ -420,6 +439,7 @@ test('Çağrılan arabanın nerede beklediği söylenir', () => {
       'Garajda · 10 m',
       'Evin önünde · 18 m',
       'Evin önünde · 17 m',
+      'Çağırınca gelir',
       'Çağırınca gelir',
       'Çağırınca gelir',
       'Çağırınca gelir',

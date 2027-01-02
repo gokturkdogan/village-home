@@ -285,7 +285,7 @@ test('Her arabaya kendi kapısından binilir, bakılan kapı sunulur, inince yan
   ride.cars[3].place(-1700, 2290, -Math.PI / 2)
   ride.cars[4].place(-1040, 2270, -Math.PI / 2)
   ride.cars[5].place(1300, 2270, -Math.PI / 2)
-  ride.cars[6].place(-2400, 2300, -Math.PI / 2)
+  ride.cars[6].place(2000, 2270, -Math.PI / 2)
   ride.cars.slice(1).forEach((car) => {
     const turn = (car.yaw * 180) / Math.PI
     car.kind.doors.forEach(({ side, hinge, long, object, eye }, k) => {

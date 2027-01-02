@@ -2,11 +2,11 @@
 
 ## Öncelik
 
-1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 103.525.976 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına Aktaş köyü kurulur (`widen`). Özgün dokular ve malzemeler aynı baytlardır, köyünkiler arkalarına eklenir. SHA-256 değerleri sırayla:
+1. `assets/Dag-Evi.glb` önceki 3B turdan doğrudan kopyalanmış ikili kaynaktır, 37.197.136 bayt, değişmez. Yayındaki `assets/Dag-Evi-2.glb` bundan `npm run model` ile üretilir, 103.552.060 bayt. Önce bahçe ve garaj kurulur (`garden`), sonra ev her yandan 1 m büyütülür, merdiven ile ana giriş yer değiştirir, giriş katı yeniden döşenir ve çatı katı yenilenir, en sonda dış cephe kaplanır, bahçenin dışına Aktaş köyü kurulur (`widen`). Özgün dokular ve malzemeler aynı baytlardır, köyünkiler arkalarına eklenir. SHA-256 değerleri sırayla:
 
 ```text
 f14ac8295e8ac65ca28e466547c0e5c1448fb0474c1577e0db8fe819a220886c
-cd601bfd7ef04966c23a4fb67b49281bed366014ab35ae681f11250e2d00fb38
+fd853b3f9b5c04d1cf3f849775cfcec5c18723c954bc04f9e87e837f8d9fb18b
 ```
 
 2. `assets/ufuk.jpg` aynı turun dağ dokusudur. Tarayıcıda yalnız ufuk küresinde gösterilir. `assets/walk.bin` görsel geometriye eklenmeyen yardımcı zemindir. İkisi de `world.lock.json` ile doğrulanır.
@@ -169,6 +169,7 @@ Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede d
 | `src/inis.ts` | Mezarlıklı çataldan aşağı inen yolun ve iki kolunun 21 fotoğraftan alınmış planı. Aynı kayıtlar, ek olarak yolların çizgisi (`COURSE`), çıplak toprak (`SOIL`) ve gri beton bölgesi (`ours`) |
 | `src/sirt.ts` | Dört yoldan kuzeye giden yolun 4 fotoğraftan alınmış planı. Aynı kayıtlar, ek olarak park yeri (`BAY`), haritada olmayan ev (`MORE`), açık bakışlar (`BARE`), karşı yamacın kış ormanı (`WINTER`). Yerler `spot(boyuna, sağa)` ile metredir |
 | `src/tepe.ts` | İnce'den evin tepesine gelen yolun 43 fotoğraftan alınmış planı. Aynı kayıtlar, ek olarak evin tepesi (`HILL`), evin yolu (`DRIVE`), çay bahçesi (`GARDENS`), yabani yerler (`WILD`), açık bakışlar (`BARE`), yapraksız kış ormanı (`WINTER`), çamur ve su (`MUD`), çakılın başındaki toprak tepe (`MOUND`) |
+| `src/briket.ts` | Mezarlarla İnce yolunun arasındaki briket evin (67) ve yanındaki yolun 4 fotoğraftan alınmış planı. Yerler `yard(boyuna, derine)` ile evin çerçevesinde santimetredir. Aynı kayıtlar, ek olarak yan yolun yükseklikleri (`LANE`), taş duvarlar (`WALLS`), kuru ot (`DRY`), otsuz toprak (`DUST`) |
 | `src/cevre.ts` | Zeminin yüksekliği (`land`), üçgen ağ (`leaves`), engeller (`blocks`), yürünen yer (`meadow`), boş alan (`space`) |
 | `src/bitki.ts` | Modeldeki bitki örneklerini oyunda yerlerine çoğaltır |
 | `src/koy-esya.ts` | Araçları, odun yığınlarını ve kovanları modeldeki örneklerinden yamaca oturtur, arabaların rengini seçer |
@@ -181,6 +182,7 @@ Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede d
 | `scripts/inis-*.mjs` | Çataldan inen yolun evleri `inis-evler.mjs`, `inis-evler-2.mjs`, duvarları ve bahçesi `inis-esya.mjs`, avluların eşyaları ve ladinler `inis-avlu.mjs`, ortak araçlar `inis-ortak.mjs` |
 | `scripts/sirt-*.mjs` | Dört yoldan kuzeye giden yolun dört evi `sirt-evler.mjs`, eşyaları `sirt-esya.mjs` |
 | `scripts/tepe-esya.mjs` | Evin tepesine gelen yolun eşyaları, duvarları ve saç damlı evi |
+| `scripts/briket-*.mjs` | Briket ev `briket-ev.mjs`, duvarlar, yığınlar, mezarlar ve avlunun eşyaları `briket-esya.mjs`. Kaplamasını `briket-foto.py` fotoğraflardan bir kez elle üretir |
 | `scripts/aktas-uzak.mjs` | Çevredeki tepeler (15 km'ye kadar) ve deniz. Yükseklikleri `scripts/aktas-uzak-veri.mjs` içindedir |
 
 - Model ve `Walk` aynı kaydı okur. Bir yapıyı, eşyayı veya evimizin yolunu değiştirmek için `src/koy.ts` içindeki kaydı değiştir, `npm run model` çalıştır. `tests/koy.test.mjs` yolda duran evi, içinden geçilen eşyayı, zeminin deliğini, bahçeye taşan yamacı ve ulaşılamayan durağı bulur.
@@ -193,16 +195,17 @@ Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede d
 - Dört yoldan kuzeye giden yol: (−28200, −33690) noktasından başlar, 70 m sürer. Merdivenli tuğla evin yanında yüzde 15 ile iner, oradan sonra yüzde 4-5 ile neredeyse düz gider, mavi sundurmalı ev (solda) ile gri pembe evin (sağda) bitimine kadar uzanır. Ucunda ve iki yanında arazi düşer. Sağdaki evden hemen önce, 48. metrede sağa 5 m derinliğinde, 4,3 m eninde bir park yeri açılır (`BAY`, kullanıcı istedi, 4. fotoğrafta orada duran araba görünür). Uydudan tek çatı görünen 65 iki evdir: tuğla ev ve saçaklı gri ev (`MORE`). Kamera yerleri dört fotoğraftan birlikte çözüldü, yerler ve yükseklikler oradan okundu. Yolda araba yoktur, kullanıcı şimdilik kaldırttı (`minibüs` çizimi `scripts/ince-esya.mjs` içinde durur). Evlerin fotoğrafı olmayan arka yüzleri sadedir. Sırtın doğusu dar olduğu için yükseklik düzeltmesi 24-42 m içinde biter (`climb`). `tests/sirt.test.mjs` bu yolu, park yerini ve vadideki yeşil çatının tepeden göründüğünü denetler.
 - Evin tepesine gelen yol: dört yoldan (−28290, −33130) 610 m boyunca çıkar. Beton yokuş mezarları geçer, çakıl yol çayın içinden sulu viraja (−17460, 1600) ve kış ormanından geniş çatala (−4798, 1940) gelir, Z −6934'ten −997'ye yükselir. Düz kol evin önünden geçmez: tepenin eteğini dolanır, yüzde 5-6 ile iner, arka bahçenin altından haritadaki eski yola (5570, −9350) bağlanır ve çimden 9,5-18 m aşağıda kalır. Uydu çizgisi orada bahçenin hemen arkasından geçiyordu, `COURSE` onun yerini alır. Sağ kol tepeyi dolanan köy yoludur, 90 m sonrası ((−43, 8436) noktasından öte) haritadaki gibidir. Evin yolu (`DRIVE`, 61 m) köy yolundan (−1000, 5547) sola ayrılır, kapıların önüne çıkar, fotoğraflarda yoktur, tasarımdır. Yükseklikler fotoğraflardan kestirildi (`RISES`). `tests/tepe.test.mjs` bu yolu denetler.
 - Çakılın başındaki tepe (`MOUND`): yolun sağında, 130. ile 176. metre arasında. Yerini, biçimini ve genişliğini kullanıcı söyledi, yalnız 10. fotoğraf bir ucunu gösterir. Üstü yoldan 4,5 m yüksektir (üç araba). Yola bakan yüzü dik toprak duvardır (`FACE`, `flank`), kenarı `RIM` çizgisidir, kenarında çalılar durur. Kamyonların döndüğü genişlik solda olduğu gibi sağda da vardır (`BAY`, 150.-170. metre), duvar onun arkasından dolanır, çakıl yığını ve lastikler dibindedir. Arkası yaklaşık 20 m boyunca yumuşak iner (en çok yüzde 57) ve arkadaki çaylıklara karışır (`foot`), baştan aşağı çaydır. Eskiden orada duran taflan duvarı kaldırıldı.
+- Briket ev (67): merkezi (−23766, −28853), açısı 110, zemini Z −6020, 9,6 m × 10,6 m. Dört fotoğrafın çekildiği yerler evin köşelerinden birlikte çözüldü. Yerler evin çerçevesinde okundu: `along` cephe boyunca yan yolun köşesinden vadiye, `deep` cepheden içeri. Cephe, taş duvarlar ve taş yığını fotoğrafların düze açılmış hâliyle kaplıdır (`assets/doku/briket.webp`). Yan yol evin yanında düz gider, arkada tırmanır (`LANE`). Karşısındaki dört parça taş duvarın arkasında çay, üstünde mezarlar durur. Mezarlık duvarının köşesi bu fotoğraflara göre 1,4 m kaydırıldı (`src/tepe.ts`). Avludan vadiye bakış açık kalsın diye balkonun ilerisindeki çay 1,4 m alçaktadır. Evin arka ve vadi yüzünü kimse çekmedi: oradaki pencereler ve duvar tasarımdır. Arkasındaki lacivert çatılı ev (160) 2. fotoğrafta oyundakinden yaklaşık 5 m alçakta görünür, yeri öbür yolun fotoğraflarından alındığı için değiştirilmedi. `tests/briket.test.mjs` denetler.
 - Beton döküm derzleri `scripts/avlu-cevre.mjs` içinde yol ağına kesilir. Betonun köşe renginde alfa kenara yakınlığı (1 orta, 0 kenar), mavi suyu anlatır. Kırmızısı yeşiline yakın, biraz mavi bir gri ise gölgedeki betondur, su sayılmaz (`src/inis.ts` bölgesi).
 - Zemin ağının gözü yollarda 1,7 m'dir, fotoğraflı yokuşta ve dik kıyıların yanında 85 cm'dir, uzakta büyür. Yol kenarları tam yol çizgisinden kesilir. Yollar yamaca yerleşir, betonun eğimi 0,32'yi, toprağınki 0,36'yı aşmasın diye düzeltilir. Birkaç dar bağlantı daha diktir.
 - Duvarların çevresinde X −2100…2500, Y −2500…3000 düzdür (Z −49). Arka bahçeden dağ manzarası açık kalır, test bunu denetler.
 - Yürüyüş ızgarasında olmayan yerde `Walk` yüksekliği `meadow(x, y)` ile bu ağdan alır. Yamaç −2000'in çok altına indiği için `meadow` girilemeyen yerde −1.000.000 verir. Izgarada ve `Walk.ground` içinde girilemeyen yer −2000 kalır.
 - 95.000 orman ağacı ve çay ocakları dosyada tek tek yazılı değildir, `src/koy.ts` yerlerini hesaplar. 46 m'den yakın ağaç bütün yapraklarıyla, uzağı üç dik resimle çizilir. Çay 26 m içinde yapraklı, 80 m'ye kadar sade ocaklardır, ot ve çiçek 23 m içinde belirir, ötesinde zeminin resmi görünür.
 - Köyün evleri 150 m'den uzakta yalnız duvar ve çatıyla çizilir (`… uzaktan`), en çok dört malzemeyle. Araçlar 110 m'den uzakta birkaç yüzdür, 900 m'den sonra çizilmez.
-- `Çayır` ile başlayan 21 malzeme köyle eklendi. Fotoğrafları `assets/doku/` içindedir, kaynakları [KAYNAKLAR.md](KAYNAKLAR.md) içindedir. `Çay`, `Örtü` ve `Ağaç` resimlerini `scripts/koy-doku.mjs` modelin kendisinden çizer.
+- `Çayır` ile başlayan 22 malzeme köyle eklendi. Fotoğrafları `assets/doku/` içindedir, kaynakları [KAYNAKLAR.md](KAYNAKLAR.md) içindedir. `Çay`, `Örtü` ve `Ağaç` resimlerini `scripts/koy-doku.mjs` modelin kendisinden çizer.
 - Köyün duvar ve çatılarında köşe renginin alfası temizliktir: 1 yeni, 0 yağmur ve yosun içinde. `Köy camı` alfası lambadır: 1 yanan oda. `Köy boyası` ve `Köy parçası` alfası parlaklıktır: 0 lastik, 0,5 boya, 1 krom. Bu ikisinde köşelerin yönü (NORMAL) de vardır, ışıkları oyunda hesaplanır.
 - Araç, odun yığını ve kovan modelde birer kez, planın başlangıcında durur. Yerleri `src/koy.ts` içindeki `things`, çarpışmaları oradaki `half` kutusudur.
-- `Dag-Evi-2.glb` 100 MiB'nin altında kalmalıdır, GitHub daha büyüğünü almaz. Test payıyla denetler, sınırı 103.809.024 bayttır. Dosya sınıra 97 KB yakındır: modele yeni bir şey eklemeden önce yer aç. Bu yüzden `scripts/ev-glb.mjs` alansız ve üst üste çizilen üçgenleri atar, yüzde bir milimetreden yakın noktaları birleştirir, tekrarlanmayan resimlerin koordinatlarını iki baytla yazar, başı aynı olan nokta sıralarını bir kez saklar. İnce çıtaların görünmeyen yan yüzleri çizilmez (`board`, `scripts/sirt-evler.mjs`).
+- `Dag-Evi-2.glb` 100 MiB'nin altında kalmalıdır, GitHub daha büyüğünü almaz. Test payıyla denetler, sınırı 103.809.024 bayttır. Dosya sınıra 256 KB yakındır: modele yeni bir şey eklemeden önce yer aç. Bu yüzden `scripts/ev-glb.mjs` alansız ve üst üste çizilen üçgenleri atar, yüzde bir milimetreden yakın noktaları birleştirir, tekrarlanmayan resimlerin koordinatlarını iki baytla yazar, başı aynı olan nokta sıralarını bir kez saklar. İnce çıtaların görünmeyen yan yüzleri çizilmez (`board`, `scripts/sirt-evler.mjs`).
 - `src/scene.ts` her kareyi iki kez çizer: önce uzaktaki araziyi, sonra 60 m'den yakını (`depths`). Böylece hem sıva ile duvar ayrılır hem de 15 km ötedeki tepeler titremez. Ev hiçbir zaman ikiye bölünmez. `nearest` kameranın yakın sınırını evde, bahçede ve duvar diplerinde 2,2 cm, açıkta 25 cm tutar. Evden 60 m uzaklaşınca içindeki eşyalar (`FAR`), 180 m uzaklaşınca bahçenin küçük eşyaları (`FARTHER`) çizilmez.
 
 ## Köpek
@@ -260,7 +263,7 @@ Kepenk ve araç kapısı, altında veya önünde araba varken de bekler. Araban�
 
 ## Araba
 
-Altı araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
+Yedi araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
 
 | Araba | Dosya | Varsayılan yeri |
 | --- | --- | --- |
@@ -270,8 +273,9 @@ Altı araba vardır, hepsinin kaydı `src/araclar.ts` içindedir:
 | Ford F-150 Raptor | `assets/Raptor.glb`, 9.286.048 bayt | Yok. Çağrılana kadar hiçbir yerde durmaz, çizilmez, çarpmaz, haritada görünmez |
 | Ford Transit | `assets/Transit.glb`, 4.399.240 bayt | Yok, Raptor gibi yalnız çağrılınca gelir. Köyde duran beyaz Transit ayrı bir kayıttır |
 | Fiat Egea | `assets/Egea.glb`, 5.220.952 bayt | Yok, Raptor gibi yalnız çağrılınca gelir |
+| Toyota Hilux | `assets/Hilux.glb`, 9.843.708 bayt | Yok, Raptor gibi yalnız çağrılınca gelir |
 
-Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X −300'e kadar) ve bahçe kapısının yolu (X 204–338) boş kalır. Ayarlardaki `Yerlerine götür` üçünü de buraya döndürür, Raptor'u, Transit'i ve Egea'yı ortadan kaldırır. `src/araba.ts` içinde `here` modelin geldiğini, `stands` arabanın bir yerde durduğunu söyler.
+Yol X 900'de biter, kamyonetler o uçta durur. Araç kapısının taşları (X −300'e kadar) ve bahçe kapısının yolu (X 204–338) boş kalır. Ayarlardaki `Yerlerine götür` üçünü de buraya döndürür, Raptor'u, Transit'i, Egea'yı ve Hilux'u ortadan kaldırır. `src/araba.ts` içinde `here` modelin geldiğini, `stands` arabanın bir yerde durduğunu söyler.
 
 ### BMW
 
@@ -324,9 +328,20 @@ Dört çekişli, altı vitesli ve turbo dizeldir. `tests/transit.test.mjs` model
 
 Önden çekişli, altı vitesli ve turbo dizeldir (1.6 Multijet, 130 beygir). `tests/egea.test.mjs` modeli denetler.
 
+### Hilux
+
+`npm run hilux` kullanıcının verdiği `assets/hilux/Hilux.glb` dosyasından üretir, dosya değişmez, betik SHA-256 değerini denetler. 2021 Hilux Revo'dur. Verilen model gerçeğinden yüzde 3 küçüktü, betik onu dingil aralığı 3,085 m olacak biçimde büyütür: boy 5,34 m, aynalarla en 2,07 m, tavan 1,79 m, antenle 1,89 m. Boya koyu gridir.
+
+- Verilen araba Tayland'dandır, direksiyonu sağdadır. `scripts/hilux-ic.mjs` bütün kabini aynalayıp sola alır. Direksiyon, göstergeler ve pedallar aynalanmadan taşınır. Yazılar ve simgeler yerlerinde geri çevrilir, yalnız ters okunanlar. Kabin zaten ayrıntılıdır, yeniden çizilmedi.
+- `Needle_Rpm` ve `Needle_Speed` modelin kendi ibreleridir, `src/araba-model.ts` döndürür. `Shifter` ve `Handbrake` kollarıdır, `Shifter_Boot` ve `Handbrake_Boot` derileri onlarla eğilir. `Sign_Park` el freni çekiliyken, `Sign_Lights` farlar yanarken görünür.
+- Haritalı ekran, göstergelerin arasındaki küçük ekran, klima ve saat `Gauges` malzemesidir, `src/hilux-ekran.ts` çizer. Yerleri aynı dosyadaki `PANEL` kaydındadır, model de oradan okur: değişince `npm run hilux`.
+- `scripts/hilux-dis.mjs` 53 HL 240 plakalarını çizer, `scripts/hilux-doku.mjs` resimleri küçültür.
+
+Dört çekişli, altı vitesli ve turbo dizeldir (2.4 D-4D, 150 beygir). `tests/hilux.test.mjs` modeli denetler.
+
 ### Çağırma ve haritalar
 
-- G araba çağırma menüsünü açar, seçilen arabanın yerini `src/cagir.ts` bulur. Ev ve bahçe için yer garajın önüdür (X −680…−300, Y 1190…1480, burnu yola): arabanın çıkabildiği tek bahçe parçası orasıdır, arka bahçeye araba geçemez. Oraya tek araba sığar. Raptor orada kuyruğu kepengin, burnu içeri açılan araç kapısının dibinde, (−496, 1268)'de durur: birkaç santim öne veya arkaya kayarsa biri ona takılır. Doluysa çağrılan kamyonet yoldaki kendi yerine, o da doluysa araba kapının köy tarafındaki yola (X −1000'den öteye) veya yolun öbür ucuna (X 720…1250) gelir, son ikisi (−1750, 2215) ve (−2440, 2215)'e. Hiçbir araba öbürünün sürücü kapısını kapatmaz. Köyde 30 m içindeki yolun sağ yarısı, yoksa 16 m içindeki açık düzlük, o da yoksa en yakın yol seçilir. Ağaçların arasına konmaz. Eğim 0,38'i aşmaz, çünkü park eden araba 0,45'ten dik çayırda kayar.
+- G araba çağırma menüsünü açar, seçilen arabanın yerini `src/cagir.ts` bulur. Ev ve bahçe için yer garajın önüdür (X −680…−300, Y 1190…1480, burnu yola): arabanın çıkabildiği tek bahçe parçası orasıdır, arka bahçeye araba geçemez. Oraya tek araba sığar. Raptor orada kuyruğu kepengin, burnu içeri açılan araç kapısının dibinde, (−496, 1268)'de durur: birkaç santim öne veya arkaya kayarsa biri ona takılır. Doluysa çağrılan kamyonet yoldaki kendi yerine, o da doluysa araba kapının köy tarafındaki yola (X −1000'den öteye) veya yolun öbür ucuna (X 720…1250) gelir, son üçü (−1750, 2215), (−2440, 2215) ve (−3130, 2215)'e. Hiçbir araba öbürünün sürücü kapısını kapatmaz. Köyde 30 m içindeki yolun sağ yarısı, yoksa 16 m içindeki açık düzlük, o da yoksa en yakın yol seçilir. Ağaçların arasına konmaz. Eğim 0,38'i aşmaz, çünkü park eden araba 0,45'ten dik çayırda kayar.
 - `src/harita.ts` iki haritayı aynı plandan çizer. Sol alttakinde bakılan yön, büyüğünde plandaki −Y (dağlar) yukarıdadır. K işareti kuzeydir, yaw −100°. Bahçedeki yapıların dikdörtgenleri `OURS` ve `ROUND` kayıtlarındadır. Evin bahçesinde bir yapının yeri değişirse onları da değiştir. Büyük harita M menüsünde önizleme olarak durur, basınca tam ekran açılır.
 - `src/ucus.ts` köye havadan bakışları plan santimetresiyle tutar. İlk ekranın kamerası İnce'nin karşısındaki yamaçta, kullanıcının haritada işaretlediği yerdedir (merkez (5000, −59500), yarıçap yaklaşık 120 m): (−3500, −48700) ile (−7500, −59500) arasında 160 saniyede gidip gelir, Z −800'dedir, oranın zemini yaklaşık Z −11000'dir. Solda İnce evleri, sağda köyün kalanı, cami ve deniz görünür.
 

@@ -55,7 +55,7 @@ function room(k, far, side, [s0, s1, w0, w1], deep, wall = BRICKS) {
   )
 }
 
-// Four floors of bare brick and pale blocks under a dark roof of sheet metal, whose ridge lies far
+// Four floors of bare brick and pale blocks under a maroon roof of sheet metal, whose ridge lies far
 // off the middle. Only the ground floor got a white wall and a door, plastic hangs in some windows.
 function dortKatli(k, house, ground, far) {
   const [U, V] = house.half,
@@ -274,7 +274,8 @@ function dortKatli(k, house, ground, far) {
     [U + 62, EAVES - 18],
     [-V - 56, V + 150],
     {
-      tint: paint(66, 54, 62),
+      // Maroon in the sun, as one sees it from the yard of the brick house.
+      tint: paint(118, 34, 46),
       wood: paint(120, 96, 78),
       trim: paint(48, 44, 48),
       thick: 14,

@@ -11,12 +11,11 @@ export const PANEL = {
   screen: [0, 0, 1024, 612],
   info: [1036, 0, 300, 494],
   climate: [0, 624, 860, 84],
-  clock: [1036, 624, 300, 78],
+  clock: [1036, 624, 300, 85],
 } as const
 
 type Pen = CanvasRenderingContext2D
-const font = (size: number, weight = 700) =>
-    `${weight} ${size}px Arial, 'Helvetica Neue', sans-serif`,
+const font = (size: number, weight = 700) => `${weight} ${size}px Arial, 'Helvetica Neue', sans-serif`,
   PALE = '#eef2f6',
   SOFT = '#9fb0c0',
   BLUE = '#8fd0ff',

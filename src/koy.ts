@@ -3,6 +3,7 @@
 // the ground below it and keeps visitors out of the walls. Sizes are design centimetres, see
 // docs/HARITA.md.
 import { RAISE, clamp, lone, roofs, share, slope, ways, type Point, type Roof } from './aktas.ts'
+import * as briket from './briket.ts'
 import * as ince from './ince.ts'
 import * as inis from './inis.ts'
 import * as sirt from './sirt.ts'
@@ -14,6 +15,7 @@ const RAD = Math.PI / 180
 // Six stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins,
 // src/vadi.ts goes on from its crossing around the valley, src/inis.ts leaves its fork beside the
 // graves, src/sirt.ts leads from the crossing to the nose of the ridge, and src/tepe.ts to our house.
+// src/briket.ts is a single house between them with the lane beside it.
 // The last yards are those of the slopes, see src/cevre.ts.
 const HOMES = {
     ...ince.HOMES,
@@ -22,6 +24,7 @@ const HOMES = {
     ...inis.HOMES,
     ...sirt.HOMES,
     ...tepe.HOMES,
+    ...briket.HOMES,
   },
   OPEN = [
     ...ince.OPEN,
@@ -30,6 +33,7 @@ const HOMES = {
     ...inis.OPEN,
     ...sirt.OPEN,
     ...tepe.OPEN,
+    ...briket.OPEN,
     ...ince.APRONS,
   ],
   WIDER: { from: Point; to: Point; half: number; kind?: Kind }[] = [
@@ -48,9 +52,18 @@ const HOMES = {
     ...tepe.PIECES,
     ...sirt.PIECES,
     ...vadi.LATER,
+    ...briket.PIECES,
   ],
   // Chance goes by the place in these lists, what is new belongs at their end.
-  TREES = [...ince.TREES, ...yamac.TREES, ...vadi.TREES, ...inis.TREES, ...tepe.TREES, ...sirt.TREES],
+  TREES = [
+    ...ince.TREES,
+    ...yamac.TREES,
+    ...vadi.TREES,
+    ...inis.TREES,
+    ...tepe.TREES,
+    ...sirt.TREES,
+    ...briket.TREES,
+  ],
   GONE = [...ince.GONE, ...tepe.NONE]
 export const PADS = [
   ...ince.PADS,
@@ -59,10 +72,11 @@ export const PADS = [
   ...inis.PADS,
   ...sirt.PADS,
   ...tepe.PADS,
+  ...briket.PADS,
 ].map((pad) => ({ ...pad, level: pad.level - RAISE }))
 // Each list counts from its own first pole. −1 is the very first one of all, −2 the next: there a
 // cable goes on that another list began.
-export const MASTS: ince.Mast[] = [ince, yamac, vadi, inis, tepe, sirt].flatMap(
+export const MASTS: ince.Mast[] = [ince, yamac, vadi, inis, tepe, sirt, briket].flatMap(
   ({ MASTS: list }, n, all) => {
     const before = all.slice(0, n).reduce((sum, { MASTS }) => sum + MASTS.length, 0)
     return list.map((m) => ({ ...m, to: m.to.map((k) => (k < 0 ? -1 - k : k + before)) }))
@@ -536,7 +550,7 @@ houses.forEach((h) => {
 export const things: Thing[] = [
   sign(-109348, -54909, 'AKTAŞ KÖYÜ', 'SOĞUKSU MEVKİİ'),
   sign(-124516, -8854, 'AKTAŞ KÖYÜ', 'ÇİÇEKÖREN MEVKİİ'),
-  sign(-20400, -24775, 'AKTAŞ KÖYÜ', 'İNCE MEVKİİ'),
+  sign(-24820, -26530, 'AKTAŞ KÖYÜ', 'İNCE MEVKİİ'),
   ...[
     { name: 'çeşme', u: -560, v: 560, a: 180, half: [150, 95] },
     { name: 'bank', u: -230, v: 660, a: 180, half: [95, 32] },
@@ -604,6 +618,7 @@ const clearings = strips([
   ...inis.BARE,
   ...sirt.BARE,
   ...tepe.BARE,
+  ...briket.BARE,
 ])
 const bare = (x: number, y: number) =>
   clearings.some(
@@ -612,7 +627,7 @@ const bare = (x: number, y: number) =>
   )
 // How much of the wood has lost its leaves, 1 beside the way to our house. Around our garden it stays
 // green.
-const cold = strips([...tepe.WINTER, ...sirt.WINTER])
+const cold = strips([...tepe.WINTER, ...sirt.WINTER, ...briket.WINTER])
 const winter = (x: number, y: number) =>
   x > -2500 && y < 4600
     ? 0
@@ -729,12 +744,22 @@ export const garden = within([
     ...inis.GARDENS,
     ...sirt.GARDENS,
     ...tepe.GARDENS,
+    ...briket.GARDENS,
   ]),
-  wild = within([...ince.WILD, ...yamac.WILD, ...vadi.WILD, ...inis.WILD, ...tepe.WILD]),
+  wild = within([
+    ...ince.WILD,
+    ...yamac.WILD,
+    ...vadi.WILD,
+    ...inis.WILD,
+    ...tepe.WILD,
+    ...briket.WILD,
+  ]),
   // Earth the photos show bare.
-  soil = within([...inis.SOIL, ...sirt.SOIL, ...tepe.SOIL]),
+  soil = within([...inis.SOIL, ...sirt.SOIL, ...tepe.SOIL, ...briket.SOIL]),
+  dust = within(briket.DUST),
+  parched = within(briket.DRY),
   // Tea cut back to its brown wood.
-  pruned = within(vadi.PRUNED)
+  pruned = within([...vadi.PRUNED, ...briket.PRUNED])
 // The mound beside the gravel, and its wall of bare earth toward the road.
 export const onMound = within([tepe.ON_MOUND]),
   onTop = within([tepe.TOP]),

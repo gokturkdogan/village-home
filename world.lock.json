@@ -1,9 +1,9 @@
 {
   "model": {
     "source": "Dag-Evi-2.glb",
-    "sha256": "cd601bfd7ef04966c23a4fb67b49281bed366014ab35ae681f11250e2d00fb38",
-    "bytes": 103525976,
-    "packed": "ev-cd601bfd7ef04966.bin"
+    "sha256": "fd853b3f9b5c04d1cf3f849775cfcec5c18723c954bc04f9e87e837f8d9fb18b",
+    "bytes": 103552060,
+    "packed": "ev-fd853b3f9b5c04d1.bin"
   },
   "grid": {
     "source": "walk.bin",
@@ -55,9 +55,9 @@
   },
   "hilux": {
     "source": "Hilux.glb",
-    "sha256": "69ef49a77db93092372db2f26462d63b214fd251d49bb0c396797dcc8e92c85c",
-    "bytes": 9843704,
-    "packed": "araba-69ef49a77db93092.bin"
+    "sha256": "45f155a4e90613ed90dfbd98d0dba5b6933b4ef9670c633a3d830f62924f323a",
+    "bytes": 9843708,
+    "packed": "araba-45f155a4e90613ed.bin"
   },
   "dog": {
     "source": "Kopek.glb",

@@ -7,7 +7,7 @@ Rize Pazar'ın Aktaş köyünde bir tepede duran üç katlı evde ve köyün yol
 | Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
 | Görüntü | Three.js r180, WebGL 2, GLTFLoader |
 | Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | `Dag-Evi-2.glb`, 253 düğüm, 3.789.345 üçgen, 44 malzeme, 39 gömülü resim, ayrı dağ ufku ve sürülebilir altı araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`) ve köpek (`Kopek.glb`) |
+| Sahne | `Dag-Evi-2.glb`, 253 düğüm, 3.786.256 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve köpek (`Kopek.glb`) |
 | Uygulama verisi | Oturum belleği. Veritabanı, kullanıcı girişi ve API yok |
 | Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
 
@@ -29,7 +29,7 @@ npm run dev
 | M | Tam ekran menü: Harita, Işınlan (Ev, İnce mevkii), Kontroller, Ayarlar. Q ve E sayfa değiştirir, M yeniden basınca gezinti sürer |
 | Menüde haritaya tıkla veya Enter | Tam ekran harita: yerini ve arabaları gösterir. Sürüklenir, tekerlekle veya iki parmakla yakınlaştırılır, bir noktaya basınca oraya ışınlanırsın. Esc menüye döner, M gezintiyi sürdürür |
 | Esc | Oyunda yalnız fareyi serbest bırakır, sahneye tıklayınca fare yeniden kilitlenir. Tam ekran haritadan, ilk ekranın sayfalarından ve araba çağırma menüsünden geri döner |
-| G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet, Mitsubishi L200, Ford F-150 Raptor, Ford Transit veya Fiat Egea. Dokun, tıkla ya da 1, 2, 3, 4, 5, 6'ya bas, seçtiğin araba gelir. Raptor, Transit ve Egea yalnız çağırınca vardır |
+| G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet, Mitsubishi L200, Ford F-150 Raptor, Ford Transit, Fiat Egea veya Toyota Hilux. Dokun, tıkla ya da 1, 2, 3, 4, 5, 6, 7'ye bas, seçtiğin araba gelir. Raptor, Transit, Egea ve Hilux yalnız çağırınca vardır |
 | E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
 | F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |
 | Arabada W S A D veya oklar | Gaz, fren ve geri, direksiyon |
@@ -38,7 +38,7 @@ npm run dev
 | Sol alttaki harita | Baktığın yön yukarıdadır. Köyün yollarını ve evlerini, arabaları ve uzaktayken evin yönünü gösterir |
 | Telefon | Solda hareket çubuğu, üstünde harita ve araba çağırma düğmesi, sağda sürükleme, koşma düğmesi. Arabada solda direksiyon, sağda gaz ve fren |
 
-`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli, `npm run araba` verilen BMW 218i modelinden (SketchUp), `npm run kamyonet` verilen Isuzu modelinden, `npm run l200` verilen Mitsubishi L200 modelinden, `npm run raptor` verilen Raptor modelinden, `npm run transit` verilen Transit modelinden, `npm run egea` verilen Egea modelinden sürülebilir arabaları, `npm run kopek` verilen şivava modelinden kulübenin yanındaki köpeği üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
+`npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli, `npm run araba` verilen BMW 218i modelinden (SketchUp), `npm run kamyonet` verilen Isuzu modelinden, `npm run l200` verilen Mitsubishi L200 modelinden, `npm run raptor` verilen Raptor modelinden, `npm run transit` verilen Transit modelinden, `npm run egea` verilen Egea modelinden, `npm run hilux` verilen Hilux modelinden sürülebilir arabaları, `npm run kopek` verilen şivava modelinden kulübenin yanındaki köpeği üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
 
 ## Sıra
 

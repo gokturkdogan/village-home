@@ -21,9 +21,9 @@ const YARD = { x: [-482, -300, -680], y: [1190, 1480] } as const
 const SHUTTER = 940,
   GATE = { x: [-713, -279], y: 1720, leaf: 216 } as const
 // It holds one car. The next ones wait on the right half of the lane, clear of the way out of the
-// gate, their noses to the village: before the gate, then where it ends, the last two further down.
+// gate, their noses to the village: before the gate, then where it ends, the last three further down.
 const LANE = {
-  x: [-1000, -1060, 900, 840, 780, 720, 1250, -1750, -2440],
+  x: [-1000, -1060, 900, 840, 780, 720, 1250, -1750, -2440, -3130],
   y: 2215,
   yaw: -Math.PI / 2,
   // The way out of the gate.

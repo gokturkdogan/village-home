@@ -27,15 +27,15 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'cd601bfd7ef04966c23a4fb67b49281bed366014ab35ae681f11250e2d00fb38')
+  assert.equal(lock.model.sha256, 'fd853b3f9b5c04d1cf3f849775cfcec5c18723c954bc04f9e87e837f8d9fb18b')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
   assert.equal(json.meshes.length, 252)
   assert.equal(json.nodes.length, 253)
-  assert.equal(json.materials.length, 44)
-  assert.equal(json.images.length, 39)
+  assert.equal(json.materials.length, 45)
+  assert.equal(json.images.length, 40)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
   assert(json.buffers.every((b) => !b.uri))
   assert.equal(json.cameras.length, 1)
@@ -104,7 +104,7 @@ test('Model özgün GLB dosyasından üretilir, bahçedeki her şey eve eski uza
   const own = [
       ...['Çayır', 'Beton yol', 'Çakıl', 'Çay', 'Orman tabanı', 'Örtü', 'Yaprak', 'Ağaç', 'Uzak'],
       ...['Kabuk', 'Köy sıvası', 'Köy kiremidi', 'Köy sacı', 'Köy taşı', 'Kuru taş', 'Köy tahtası'],
-      ...['Kir', 'Köy tuğlası', 'Köy camı', 'Köy boyası', 'Köy parçası'],
+      ...['Kir', 'Köy tuğlası', 'Köy briketi', 'Köy camı', 'Köy boyası', 'Köy parçası'],
     ],
     count = old.materials.length
   assert.deepEqual(
@@ -886,7 +886,7 @@ test('Dış cephe dört yanda ve garajda tek kaplamadır, eski sıva kalmaz, pen
       [],
     )
 })
-test('Three.js geometriyi, renkleri ve kullanılan 37 dokuyu okuyabiliyor', async (t) => {
+test('Three.js geometriyi, renkleri ve kullanılan 38 dokuyu okuyabiliyor', async (t) => {
   // Node has no DOM. Use a real JPEG decoder only for the ImageBitmap boundary.
   const oldSelf = globalThis.self,
     oldBitmap = globalThis.createImageBitmap
@@ -933,7 +933,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 37 dokuyu okuyabiliyor', asyn
     json.materials.filter((_, i) => !shown.has(i)).map(({ name }) => name),
     ['Monitör', 'Yardımcı ekran'],
   )
-  assert.equal(count, 37)
+  assert.equal(count, 38)
   let primitives = 0,
     triangles = 0,
     mapCount = 0
@@ -950,8 +950,8 @@ test('Three.js geometriyi, renkleri ve kullanılan 37 dokuyu okuyabiliyor', asyn
     triangles += m.geometry.index.count / 3
   })
   assert(mapCount > 20)
-  assert.equal(primitives, 901)
-  assert.equal(triangles, 3789345)
+  assert.equal(primitives, 905)
+  assert.equal(triangles, 3786256)
   // The samples of plants and cars stand at the origin of the plan. src/bitki.ts and
   // src/koy-esya.ts take them out.
   for (const o of gltf.scene.children.filter((o) => /^(Örnek|Eşya) \| /.test(o.userData.name)))

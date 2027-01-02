@@ -21,6 +21,7 @@ import {
 import { patch } from '../src/nav-patches.ts'
 import * as tepe from '../src/tepe.ts'
 import { Walk } from '../src/world.ts'
+import { THINGS as BRICK } from '../scripts/briket-esya.mjs'
 import { THINGS } from '../scripts/tepe-esya.mjs'
 
 const { AHEAD, BEND, DRIVE, DOWN, HILL, LEAVES_AT, MASTS, NONE, OLD, OPEN, PADS, PIECES, RIGHT } = tepe,
@@ -55,7 +56,7 @@ const { AHEAD, BEND, DRIVE, DOWN, HILL, LEAVES_AT, MASTS, NONE, OLD, OPEN, PADS,
 
 test('Tepeye giden yolda her eşyanın çizimi vardır', () => {
   for (const { name } of PIECES) {
-    assert.equal(typeof THINGS[name], 'function', name)
+    assert.equal(typeof (THINGS[name] ?? BRICK[name]), 'function', name)
     assert(!loose(name), name)
   }
   for (const n of NONE) assert(!houses.some((h) => h.n === n), 'mezarların yerinde ev var ' + n)

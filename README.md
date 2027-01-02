@@ -107,6 +107,7 @@
 | 🗺️ | Yollar ve yer adları | [© OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright) | ODbL 1.0 |
 | 🛻 | [Mitsubishi L200 Double Cab](https://sketchfab.com/3d-models/mitsubishi-l200-double-cab-91514abc6abe4621abd7928af4e44e9b) | Nieve5677 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | 🚗 | [Fiat Tipo / Egea](https://sketchfab.com/3d-models/fiat-tipo-egea-d08a2c634d814a3194265a7a733b76e7) | KOElkastasbers | [Sketchfab Standard](https://sketchfab.com/licenses) |
+| 🛻 | [Toyota Hilux Revo Prerunner 2021](https://sketchfab.com/3d-models/toyota-hilux-revo-prerunner-2021-04ae6d8e07e84f55a9e1d7e3261be171) | Asadawut.Kaewma | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | 🐕 | [Dog-Chihuahua](https://sketchfab.com/3d-models/dog-chihuahua-84a3f9020b3a4788986bc1d525324c4e) | thanatosforest | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | 🐦 | Karatavuk | Taka | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
 | 🐦 | Kızılgerdan | Amada44 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

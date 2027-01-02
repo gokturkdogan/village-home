@@ -188,13 +188,11 @@ const INSIDE =
 // Every part of the given car in our axes, grown to its size.
 function parts({ json, meshes }) {
   const found = [],
-    ours = new Matrix4().makeScale(GROWN, GROWN, GROWN).multiply(
-      new Matrix4().makeTranslation(
-        -GIVEN.aside,
-        -GIVEN.low,
-        -(GIVEN.front + GIVEN.rear) / 2,
+    ours = new Matrix4()
+      .makeScale(GROWN, GROWN, GROWN)
+      .multiply(
+        new Matrix4().makeTranslation(-GIVEN.aside, -GIVEN.low, -(GIVEN.front + GIVEN.rear) / 2),
       ),
-    ),
     walk = (k, above) => {
       const {
           name,
@@ -224,7 +222,9 @@ function parts({ json, meshes }) {
       const v = new Vector3(),
         straight = new Matrix3().getNormalMatrix(own),
         // The name of the mesh ends with that of its material, written in the way of the file.
-        id = name.replace(/_(?:Material #\d+|[a-z][a-z_0-9]*?)_0$/, '').replace(/^(Object\d+)_.*$/, '$1'),
+        id = name
+          .replace(/_(?:Material #\d+|[a-z][a-z_0-9]*?)_0$/, '')
+          .replace(/^(Object\d+)_.*$/, '$1'),
         all = { id, given, p: [], n: [], t: t && Array.from(t), i: Array.from(i) }
       for (let a = 0; a < p.length; a += 3) {
         all.p.push(...v.fromArray(p, a).applyMatrix4(own))
@@ -252,7 +252,10 @@ function housed(q, inside) {
     const [x, , z] = [0, 1, 2].map((a) => p[q.i[0] * 3 + a]),
       tag = (z > 0 ? 'F' : 'R') + (x > 0 ? 'L' : 'R')
     // Callipers and drums do not turn. The disc is the flat one with few points.
-    return (id === 'Object010' || id === 'Object028' || /^Object0(05|35)$/.test(id) ? 'Brake_' : 'Wheel_') + tag
+    return (
+      (id === 'Object010' || id === 'Object028' || /^Object0(05|35)$/.test(id) ? 'Brake_' : 'Wheel_') +
+      tag
+    )
   }
   const door = DOORS.find(([is]) => is.test(id))
   if (door) return 'Door_' + door[inside ? 2 : 1]

@@ -3,9 +3,11 @@
 // samples by the thousand while one walks, so the wood and the tea add little to the download.
 import { AREA, share } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
+import { PIECES as LANE } from '../src/briket.ts'
 import { PIECES as DESCENT } from '../src/inis.ts'
 import { PIECES as HILL } from '../src/tepe.ts'
 import {
+  dust,
   flank,
   garden,
   houses,
@@ -22,6 +24,7 @@ import {
 import { LATER, PIECES as AROUND } from '../src/vadi.ts'
 import { Shape, random } from './avlu-sekil.mjs'
 import { masts } from './ince-esya.mjs'
+import { HOMES as BRICK } from './briket-ev.mjs'
 import { HOMES } from './ince-evler.mjs'
 import { HOMES as DOWN } from './inis-evler.mjs'
 import { Bitki, hydrangeas, kinds, smallOnes, stones, teaBush } from './koy-agac.mjs'
@@ -50,6 +53,7 @@ const DRAW = {
   ...DOWN,
   ...RIDGE,
   ...UPHILL,
+  ...BRICK,
 }
 // The far trees: three upright pictures through one axis, 1 m high.
 function screens({ wide, high }, n, count) {
@@ -142,7 +146,7 @@ export function village(glb, nodes) {
     map(AREA, 250, (x, y) => [
       wood(x, y),
       Math.max(0, Math.min(1, 0.5 + tea(x, y))),
-      flank(x, y) ? 1 : garden(x, y) ? 0 : share(3, x, y),
+      flank(x, y) || dust(x, y) ? 1 : garden(x, y) ? 0 : share(3, x, y),
     ]),
     'image/png',
     1,
@@ -159,6 +163,7 @@ export function village(glb, nodes) {
   photograph('Köy tahtası', 'tahta')
   photograph('Kir', 'kir')
   photograph('Köy tuğlası', 'tugla')
+  photograph('Köy briketi', 'briket')
   // Rooms behind the windows. src/koy-isik.ts lets the sky shine in the panes and in the car paint.
   picture('Köy camı', photo('pencere'), 'image/webp', 1)
   plain('Köy boyası')
@@ -210,6 +215,7 @@ export function village(glb, nodes) {
         [LATER, valley],
         [DESCENT, bend],
         [HILL, hill],
+        [LANE, hill],
       ].flatMap(([pieces, shape]) => pieces.map(({ at }) => [at, shape])),
     ),
     wires = new Shape(),

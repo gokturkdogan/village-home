@@ -1,8 +1,9 @@
 // What covers the steep banks beside the road from Soğuksu to İnce and around the valley: ivy, ferns and the stiff leaves of
 // laurel, as the photos show them. Cards of leaves lie on the slope like shingles, a few stand off.
-// Where they grow is written in src/yamac.ts, src/vadi.ts, src/inis.ts and src/tepe.ts.
+// Where they grow is written in src/yamac.ts, src/vadi.ts, src/inis.ts, src/tepe.ts and src/briket.ts.
 import { brook, land } from '../src/cevre.ts'
 import { onRoad } from '../src/koy.ts'
+import { COVER as LANE } from '../src/briket.ts'
 import { COVER as DOWN } from '../src/inis.ts'
 import { COVER as HILL } from '../src/tepe.ts'
 import { COVER as VALLEY } from '../src/vadi.ts'
@@ -51,6 +52,20 @@ const KINDS = {
       [176, 124, 88],
     ],
   },
+  // Long grass of last summer that hangs over the edge of a bank.
+  'kuru ot': {
+    size: 118,
+    every: 52,
+    off: 15,
+    tilt: 0.75,
+    cells: ['ot', 'başak', 'ot', 'eğrelti'],
+    tints: [
+      [255, 142, 190],
+      [255, 122, 170],
+      [226, 108, 160],
+      [190, 100, 140],
+    ],
+  },
   defne: {
     size: 132,
     every: 68,
@@ -69,7 +84,7 @@ export function cover(shape) {
     rand = random(71),
     // Squares of 30 cm that already carry a card, so two strips do not cover each other twice.
     taken = new Set()
-  for (const { line, up, what } of [...COVER, ...VALLEY, ...DOWN, ...HILL]) {
+  for (const { line, up, what } of [...COVER, ...VALLEY, ...DOWN, ...HILL, ...LANE]) {
     const { size, every, off, tilt, cells, tints } = KINDS[what]
     for (let n = 1; n < line.length; n++) {
       const [p, q] = [line[n - 1], line[n]],

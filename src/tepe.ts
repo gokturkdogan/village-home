@@ -343,7 +343,7 @@ export const OPEN: { kind: 'beton' | 'toprak'; half: number; line: Point[] }[] =
 
 // The wall of dark field stones in white mortar below the graves, from its corner on.
 const WALL: [at: Point, top: number][] = [
-  [[-22473, -28998], -4440],
+  [[-22341, -28944], -4438],
   [[-21970, -28190], -4338],
   [[-21600, -27430], -4268],
 ]
@@ -736,13 +736,13 @@ const grave = (name: string, u: number, v: number, half: Point, rest: Partial<Pi
   ...rest,
 })
 export const PIECES: Piece[] = [
-  // The wall around the corner, above it graves of blocks and marble behind a white rail.
+  // The wall around the corner, above it graves with low frames of dark marble, see src/briket.ts.
   ...WALL.slice(1).map((b, k) => wall(WALL[k], b)),
-  wall([[-22489, -28988], -4440], [[-22790, -28800], -4470]),
-  grave('briket mezar', 300, 190, [130, 78]),
-  grave('briket mezar', 700, 200, [130, 78], { paint: 1 }),
-  grave('briket mezar', 1150, 200, [130, 78]),
-  grave('beyaz mezar', 620, 560, [150, 100]),
+  { ...wall([[-22341, -28944], -4438], [[-22487, -28885], -4490]), look: 'taş' },
+  grave('mermer mezar', 560, 170, [130, 62]),
+  grave('mermer mezar', 860, 180, [130, 62]),
+  grave('mermer mezar', 1210, 190, [130, 62]),
+  grave('mermer mezar', 1060, 590, [130, 62]),
   // On the left before the hut stands the trunk of an alder. Hut and pillar of the old ropeway and
   // its box.
   L('varangel kulübesi', 112.5, 460, [215, 95]),

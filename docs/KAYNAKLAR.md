@@ -19,11 +19,11 @@ Aşağıdaki bağlantılar uygulamanın çalışması için gerekmeyen resmî ba
 | Çatıların yeri, ölçüsü ve rengi, orman, çay ve toprak alanları, tek ağaçlar, haritada olmayan yollar | Esri World Imagery uydu görüntüsü | Görüntünün kendisi projede yoktur, üstünden elle ve betikle çizildi |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), bu bölgede SRTM | Yaklaşık 30 m çözünürlük. Yamaçtaki küçük basamaklar görünmez |
 
-Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun mezarlıklı çataldan aşağı inen yolun ve dört yoldan evin tepesine gelen yolun evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
+Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun, mezarlıklı çataldan aşağı inen yolun, dört yoldan evin tepesine gelen yolun ve onun yanındaki briket evin evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Yalnız briket evin cephesi, karşısındaki taş duvar ve avludaki taş yığını bu fotoğraflardan düze açılıp kaplama yapıldı (`assets/doku/briket.webp`). Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
 
 ## Köyün fotoğrafları
 
-`assets/doku/` içindeki kaplamalar 1 Ocak 2027'de aşağıdaki fotoğraflardan bir kez hazırlandı. Hepsi CC0'dır: ad yazma zorunluluğu yoktur, değiştirilip dağıtılabilir. Uygulama, derleme ve `npm run model` bu adreslere bağlanmaz.
+`assets/doku/` içindeki kaplamalar 1 Ocak 2027'de aşağıdaki fotoğraflardan bir kez hazırlandı. `briket` dışında hepsi CC0'dır: ad yazma zorunluluğu yoktur, değiştirilip dağıtılabilir. Uygulama, derleme ve `npm run model` bu adreslere bağlanmaz.
 
 | Kaplama | Fotoğraf | Kaynak |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, �
 | `cayir` | Grass001 ve forrest_ground_01 | [ambientCG](https://docs.ambientcg.com/license/), Poly Haven |
 | `yaprak`, geniş yapraklar | LeafSet001, 005, 009, 014, 017, 022, 024, 025 | ambientCG |
 | `yaprak`, ladin, eğrelti, ısırgan ve çiçekler | fir_tree_01, fern_02, nettle_plant, dandelion_01, celandine_01 | Poly Haven |
+| `briket` | Ev sahibinin 4 fotoğrafı, 2 Ocak 2027: `scripts/briket-foto.py` cepheyi, duvarı ve taşları düze açar | Ev sahibi |
 | `pencere` | Fotoğraf yok, betik çizer: perdeler, oda ve araba içi | |
 
 Yeniden üretmek için Python, Pillow ve numpy gerekir: `python3 scripts/koy-foto.py <kaynak klasörü> [yuzey|pencere|yaprak]`. Betik eksik fotoğrafları klasöre indirir. `yaprak.webp` modele girer, aynı resmin küçüğü olan `yaprak.png` dosyasını `scripts/koy-doku.mjs` uzak ağaçları çizerken okur.
@@ -71,6 +72,8 @@ Yeniden üretmek için Python, numpy ve ffmpeg gerekir: `python3 scripts/ses-kay
 `assets/transit/Transit.glb` içindeki Ford Transit L2H2 modelini kullanıcı verdi (`ford-transit-l2h2.zip`). Yanında lisans dosyası yoktur, yapanı bulunamadı. Dosyanın içindeki ad (`Ford_Transit_(Mk5f)_PanelVan_L2H2_HQinterior_2018`) satılan modellerin adlarına benzer. Yapanı ve izni belli olmadan kamuya açık veya ticari bir yayında kullanma, Ford markası için de ayrıca denetle. Ölçüler ile motor değerleri (2.0 EcoBlue, 170 PS, 390 Nm, altı vites, dönüş çapı 11,9 m) [Ultimate Specs](https://www.ultimatespecs.com/car-specs/Ford/147994/Ford-Transit-2020-Kombi-L2H2-330-20-EcoBlue-170HP.html) sayfasındandır. Vites oranları, son hız ve 0-100 yaklaşıktır.
 
 `assets/egea/Egea.glb` [Fiat Tipo / Egea](https://sketchfab.com/3d-models/fiat-tipo-egea-d08a2c634d814a3194265a7a733b76e7) modelidir, yapan [KOElkastasbers](https://sketchfab.com/koelkastasbers), lisans dosyanın kendi künyesine göre [Sketchfab Standard](https://sketchfab.com/licenses). Kullanıcı verdi. Yapanın adı oyunda yazar, kaldırma. Bu lisans Creative Commons değildir, modelin dosya olarak paylaşılmasına izin vermeyebilir: depoyu veya siteyi kamuya açmadan önce lisans metnini ve satın alma ya da indirme kaydını denetle, Fiat markası için de ayrıca bak. Motor değerleri (1.6 Multijet II, 130 beygir, 320 Nm, 0-100 9,6 saniye, 212 km/h) [auto-data.net](https://www.auto-data.net/en/fiat-egea-356-facelift-2020-1.6-multijet-ii-130hp-43992) sayfasındandır. Vites oranları, dönüş çapı ve dingil aralığı yaklaşıktır, resmî kaynakla karşılaştırılmadı.
+
+`assets/hilux/Hilux.glb` [Toyota Hilux Revo Prerunner 2021](https://sketchfab.com/3d-models/toyota-hilux-revo-prerunner-2021-04ae6d8e07e84f55a9e1d7e3261be171) modelidir, yapan [Asadawut.Kaewma](https://sketchfab.com/Asadawut.Kaewma), lisans [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (dosyanın kendi künyesinden). Kullanıcı verdi. Oyundaki Hilux ondan üretilir: gerçek boyuna büyütülür, direksiyonu ve kabini sola alınır, kapıları ayrılır, ekranları ve plakaları değişir, az görünen parçaları sadeleştirilir. Yapanın adı ve lisansı oyunda yazar, kaldırma. Toyota markası için ayrıca denetle. Soldan direksiyonlu kabinin düzeni [CarGuide.ph](https://www.carguide.ph/2020/06/heres-our-first-look-at-left-hand-drive_4.html) sayfasındaki fotoğraflarla karşılaştırıldı, fotoğrafların kendisi depoda ve oyunda yoktur. Motor ve vites değerleri (2.4 D-4D, 150 beygir, 400 Nm, altı vites) [Toyota UK teknik verisi](https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/220217M-Hilux-Tech-Spec.pdf), [Toyota RC şanzıman](https://wikipedia.com/wiki/Toyota_RC_transmission) ve auto-data.net ([2.4 D-4D 4WD](https://www.auto-data.net/tr/toyota-hilux-extra-cab-viii-2.4-d-4d-150hp-4wd-24137), [2024 2.4d 4x4](https://www.auto-data.net/tr/toyota-hilux-double-cab-viii-facelift-2024-2.4d-150hp-4x4-51426)) sayfalarındandır. Ağırlık ve dönüş çapı yaklaşıktır, kaynakla karşılaştırılmadı.
 
 ## Köpek
 

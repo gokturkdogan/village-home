@@ -27,6 +27,7 @@ import { fromWalls, land, shape } from './cevre.ts'
 import {
   GROVE,
   chance,
+  dust,
   flank,
   fromHouses,
   fromThings,
@@ -36,6 +37,7 @@ import {
   onMound,
   onRoad,
   ours,
+  parched,
   planted,
   pruned,
   stands,
@@ -149,6 +151,10 @@ float wave=sin(p.x*.031+1.7*sin(p.y*.027))*sin(p.y*.037+1.3*sin(p.x*.019)),
 float steep=1.4*(1.-vColor.a);
 vec3 shine=vColor.rgb/vec3(.806,.787,.723),
  c=twice(map,vMapUv,.35+.25*far)*vColor.rgb*(1.+.07*wave);
+// Where the grass has withered the colour is that of straw for green leaves. Earth keeps its own.
+float dead=smoothstep(1.1,1.5,vColor.b/max(vColor.g,.01));
+shine=mix(shine,shine.r*vec3(.84,.82,.8),dead);
+c*=1.+.75*dead;
 // Tea stands in rows along the slope, a narrow path between them.
 float garden=smoothstep(.5,.58,lie.g+.012*small);
 float row=abs(fract(vPlace.y*.42+.06*small)-.5)*2.;
@@ -426,6 +432,7 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
     set.all = sample(name).map((m) => copies(m, set.most, set.reach, set.from))
   // Small plants by squares of 8 m, worked out when somebody first comes by.
   const PATCH = 800
+  type Tone = [number, number, number]
   type Row = [
     x: number,
     y: number,
@@ -435,8 +442,8 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
     high: number,
     light: number,
     warm: number,
-    // Cut back to brown wood.
-    bare?: boolean,
+    // Cut back to brown wood, or withered: how much of red, green and blue is left of the leaf.
+    bare?: boolean | Tone,
   ]
   type Grown = Record<string, { seats: Float32Array; tints: Float32Array; n: number }>
   const patchwork = (
@@ -458,9 +465,11 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           list.forEach(([x, y, z, turn, wide, high, light, warm, bare], n) => {
             seat(seats, n, x, y, z, turn, wide, high)
             tints.set(
-              bare
-                ? [light * 1.5, light * 0.78, light * 1.7]
-                : [light * (0.88 + 0.3 * warm), light, light * (1.04 - 0.3 * warm)],
+              Array.isArray(bare)
+                ? bare.map((v) => v * light)
+                : bare
+                  ? [light * 1.5, light * 0.78, light * 1.7]
+                  : [light * (0.88 + 0.3 * warm), light, light * (1.04 - 0.3 * warm)],
               n * 3,
             )
           })
@@ -545,7 +554,7 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           [steep, sun] = fall(x, y, z),
           wood = woods(x, y) > 0.45
         // No stone holds on to the banks of red earth below our house, nor to the sides of the mound.
-        if ((steep > 1.5 && gravelled(x, y)) || flank(x, y)) continue
+        if ((steep > 1.5 && gravelled(x, y)) || flank(x, y) || parched(x, y)) continue
         // Stones come to light in the wood and on steep banks.
         if (wood || steep > 0.55) {
           if (s < 0.013 && wood && steep < 0.6)
@@ -578,19 +587,32 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           wall = fromHouses(x, y)
         if (road < 14 || wall < 34 || fromThings(x, y) < 0) continue
         // Only a tuft here and there holds on to the earth of the mound.
-        if (s > 0.1 && flank(x, y)) continue
+        if (s > 0.1 && (flank(x, y) || dust(x, y))) continue
         const z = land(x, y),
           [steep, sun] = fall(x, y, z),
           wood = woods(x, y) > 0.45,
           // Short by the garden walls and the houses, high out on the slope.
           wild = clamp((Math.min(off, wall * 1.6, road * 4 + 160) - 60) / 900, 0.12, 1),
-          put2 = (name: string, wide: number, high: number, light: number, warm: number) =>
+          put2 = (name: string, wide: number, high: number, light: number, warm: number, dead?: Tone) =>
             // On a bank the lower edge of a tuft must not hang in the air.
-            put(name, [x, y, z - 2 - 26 * steep * wide, t * 40, wide, high, sun * light, warm]),
+            put(name, [x, y, z - 2 - 26 * steep * wide, t * 40, wide, high, sun * light, warm, dead]),
           size = 0.6 + 0.8 * s,
           // Beside the gravel to our house the grass is dry, and no flowers stand in it.
           dry = off > 700 && road < 400 && gravelled(x, y) ? 1 - road / 560 : 0
-        if (dry && p < 1.3 * dry) {
+        if (parched(x, y)) {
+          // Bracken and grass of last summer lie over each other.
+          const tone = 0.62 + 0.6 * p
+          if (t < 0.1)
+            put2('başak', (0.44 + 0.3 * q) * size, (0.26 + 0.26 * q) * size, tone, 0, [3.3, 1.5, 2])
+          else if (t < 0.84)
+            put2('ot', (0.9 + 0.5 * q) * size, (0.24 + 0.1 * q) * size, tone, 0, [
+              4.2,
+              1.4 + 0.3 * q,
+              3.1,
+            ])
+          else if (t < 0.95) put2('eğrelti', 1.05 * size, 0.36 * size, tone, 0, [4.2, 1.4, 3.4])
+          else if (t < 0.965) put2('yaban', 0.4 * size, 0.34 * size, 0.8, 0.5)
+        } else if (dry && p < 1.3 * dry) {
           if (t < 0.1) put2('başak', (0.34 + 0.2 * q) * size, (0.28 + 0.24 * q) * size, 0.75, 1.2)
           else if (t < 0.44) put2('ot', 0.42 * size, 0.24 * size, 0.85, 1.4)
           else if (t < 0.58) put2('eğrelti', 0.8 * size, 0.5 * size, 0.8, q < 0.7 ? 1.7 : 0.35)

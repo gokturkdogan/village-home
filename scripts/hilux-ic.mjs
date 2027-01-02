@@ -4,7 +4,7 @@
 // pedals, whose order never changes. Signs and letters are mirrored in their place, then turned back in
 // the direction in which one reads them. Metres in our axes, see scripts/hilux.mjs.
 import { PANEL } from '../src/hilux-ekran.ts'
-import { Part, pieces, unit } from './araba-kes.mjs'
+import { Part, cross, pieces, unit } from './araba-kes.mjs'
 import { sheet } from './araba-sac.mjs'
 
 const numbered = (list) => new RegExp('^Object(' + list + ')$'),
@@ -64,8 +64,9 @@ const mirrored = (q) => ({
   i: q.i.map((_, k) => q.i[k % 3 === 0 ? k : k % 3 === 1 ? k + 1 : k - 1]),
 })
 
-// The direction in which the picture runs to the right, over the points `ids`.
-function reading({ p, t }, ids) {
+// The direction in which the picture runs to the right over the points `ids`, and whether it reads
+// backwards. The sheet of signs stands on its head.
+function reading({ p, n, t }, ids) {
   const mean = (at) => ids.reduce((s, v) => s + at(v), 0) / ids.length,
     [mu, mv] = [mean((v) => t[v * 2]), mean((v) => t[v * 2 + 1])],
     m = [0, 1, 2].map((a) => mean((v) => p[v * 3 + a]))
@@ -84,9 +85,13 @@ function reading({ p, t }, ids) {
       pv[a] += v * (p[k * 3 + a] - m[a])
     }
   }
-  return unit(pu.map((v, a) => v * vv - pv[a] * uv))
+  const right = unit(pu.map((v, a) => v * vv - pv[a] * uv)),
+    up = pv.map((v, a) => v * uu - pu[a] * uv),
+    way = cross(right, up)
+  return [right, way.reduce((s, v, a) => s + v * mean((k) => n[k * 3 + a]), 0) < 0]
 }
-// Signs that were mirrored, readable again: each piece is mirrored once more about its own middle.
+// Signs that were mirrored, readable again: each piece is mirrored once more about its own middle. One or
+// two were backwards in the file and are right already.
 function readable(q) {
   const out = { ...q, p: [...q.p], n: [...q.n], i: [...q.i] },
     groups = new Map()
@@ -102,12 +107,13 @@ function readable(q) {
     const faces = group.flatMap((g) => g.faces),
       main = group.reduce((a, b) => (b.faces.length > a.faces.length ? b : a)),
       points = (list) => [...new Set(list.flatMap((f) => q.i.slice(f, f + 3)))],
-      flat = group.length > 1,
-      e = flat ? [-1, 0, 0] : reading(q, points(main.faces)),
+      [right, back] = reading(q, points(main.faces)),
+      e = group.length > 1 ? [-1, 0, 0] : right,
       c = mid([
         [0, 1, 2].map((a) => Math.min(...group.map((g) => g.low[a]))),
         [0, 1, 2].map((a) => Math.max(...group.map((g) => g.high[a]))),
       ])
+    if (!back) continue
     for (const v of points(faces)) {
       const at = [0, 1, 2].map((a) => q.p[v * 3 + a]),
         n = [0, 1, 2].map((a) => q.n[v * 3 + a]),
@@ -179,11 +185,7 @@ export function cabin(list) {
   const cluster = carried(of(CLUSTER)).filter(({ id }) => LAMPS[id] || !DARK.test(id)),
     weave = cluster.find(({ id }) => id === 'Object106'),
     // The axes of the needles go through the two woven discs, a little below their middle.
-    below = (c, far) => [
-      c[0],
-      c[1] - far * Math.cos(DIALS.lean),
-      c[2] - far * Math.sin(DIALS.lean),
-    ],
+    below = (c, far) => [c[0], c[1] - far * Math.cos(DIALS.lean), c[2] - far * Math.sin(DIALS.lean)],
     axis = (left) => {
       const own = pieces(weave).filter(({ low }) => low[0] > mid(ends([weave]))[0] === left)
       return below(
@@ -247,7 +249,11 @@ function rings() {
       ring = (r) =>
         Array.from({ length: 65 }, (_, k) => {
           const a = (k / 64) * 2 * Math.PI
-          return [o[0] + r * Math.cos(a), o[1] + r * Math.sin(a) * ups[1], o[2] + r * Math.sin(a) * ups[0]]
+          return [
+            o[0] + r * Math.cos(a),
+            o[1] + r * Math.sin(a) * ups[1],
+            o[2] + r * Math.sin(a) * ups[0],
+          ]
         })
     sheet(part, DIALS.ring.map(ring), () => n)
   }

@@ -28,6 +28,7 @@ import {
   transit,
   turned,
 } from '../src/koy.ts'
+import { OPEN as BRICK } from '../src/briket.ts'
 import { OPEN as DESCENT } from '../src/inis.ts'
 import { OPEN as VALLEY } from '../src/vadi.ts'
 import { DRIVE, OPEN as HILL } from '../src/tepe.ts'
@@ -40,7 +41,7 @@ import { Walk, room, stops, floors } from '../src/world.ts'
 import { open } from '../scripts/ev-glb.mjs'
 
 const NONE = -1e6,
-  OPEN = [...SLOPE, ...VALLEY, ...DESCENT, ...HILL]
+  OPEN = [...SLOPE, ...VALLEY, ...DESCENT, ...HILL, ...BRICK]
 const buf = readFileSync('assets/walk.bin'),
   grid = patch(new Int16Array(buf.buffer, buf.byteOffset, buf.length / 2)),
   { nodes } = open(readFileSync('assets/Dag-Evi-2.glb')),
