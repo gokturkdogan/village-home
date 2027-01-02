@@ -4,6 +4,7 @@ import type { Pedals } from './araba.ts'
 import type { createWorld } from './scene.ts'
 import { CarSound } from './ses-araba.ts'
 import { Nature } from './ses-cevre.ts'
+import { ComputerSound } from './ses-bilgisayar.ts'
 import { DogSound } from './ses-kopek.ts'
 import { Desk, fetchAll, prepare, type Store } from './ses-masa.ts'
 
@@ -11,14 +12,19 @@ export function createSound({
   walker,
   gates,
   ride,
+  study,
   camera,
   pet,
-}: Pick<Awaited<ReturnType<typeof createWorld>>, 'walker' | 'gates' | 'ride' | 'camera' | 'pet'>) {
+}: Pick<
+  Awaited<ReturnType<typeof createWorld>>,
+  'walker' | 'gates' | 'ride' | 'study' | 'camera' | 'pet'
+>) {
   const store: Store = new Map()
   let ctx: AudioContext | undefined,
     desk: Desk | undefined,
     nature: Nature | undefined,
     dog: DogSound | undefined,
+    computer: ComputerSound | undefined,
     cars: CarSound[] = [],
     ready: Promise<void> | undefined,
     playing = false,
@@ -40,6 +46,7 @@ export function createSound({
     desk = new Desk(ctx, store)
     nature = new Nature(desk, walker, gates, ride.car.earth.kind)
     dog = new DogSound(desk, walker, gates, ride.car.earth.kind)
+    computer = new ComputerSound(desk, walker, gates)
     const made = ride.cars.map((car) => new CarSound(desk!, ride, car))
     cars = made
     level(0.5)
@@ -86,6 +93,7 @@ export function createSound({
       }
       const here = pet()
       if (here) dog?.update(here.mind, here.body.steps.splice(0))
+      computer?.update(study)
       nature.update(dt, ride.inside, cars.find((car) => car.inside)?.shut ?? 0)
     },
     get volume() {

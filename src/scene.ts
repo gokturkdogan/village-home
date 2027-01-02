@@ -30,6 +30,8 @@ import { Ride } from './surus.ts'
 import { createCars } from './araba-model.ts'
 import { createDog } from './kopek.ts'
 import { Mind } from './kopek-akil.ts'
+import { Study } from './bilgisayar.ts'
+import { createComputer } from './bilgisayar-model.ts'
 import { frame, type View } from './ucus.ts'
 import { forget, keep, lacks } from './cevrimdisi.ts'
 
@@ -151,7 +153,7 @@ function soften(root: Object3D) {
 export const FAR = 6000,
   FARTHER = 18000
 export const indoors =
-  /^(Mutfak ve|Salon$|Giriş holü|Üst kat \| Koridor|Ortak banyo|Ebeveyn (odası$|giyinme|banyosu)|Çocuk odası|Çatı \| (Sahanlık|Yazılım|Sinema)|(Sauna|Sıcak havuz|Ateş çukuru|Çardak) eşyaları)/
+  /^(Mutfak ve|Salon$|Giriş holü|Üst kat \| Koridor|Ortak banyo|Ebeveyn (odası$|giyinme|banyosu)|Çocuk odası|Çatı \| (Sahanlık|Yazılım|Sinema)|bilgisayar-|(Sauna|Sıcak havuz|Ateş çukuru|Çardak) eşyaları)/
 export const little =
   /^(Garaj düzeni|Bahçe eşyaları|Bahçe odunları|Mısır|Salatalık|Sıcak havuz$|Ateş çukuru$|Odun kırma|Duvar lambaları|Çatı \| Taşıyıcılar|Üst kat \| Bölmeler|Giriş katı \| Bölmeler|kapi-(wc|garaj|vestiyer|cocuk|ebeveyn|giyinme|ebeveyn-banyo|ortak-banyo|calisma|sinema|dolap|camasir|kurutma|sicak-oda))/
 // The shutter winds up in the box over the garage door. What rises past the lower edge of the
@@ -181,7 +183,7 @@ export function depths(x: number, y: number) {
 const CLEAR = 150,
   // From the air one looks at it, and nothing else is drawn whole.
   ALOFT = 700
-const TRIANGLES = 3783676
+const TRIANGLES = 3770188
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
@@ -200,7 +202,8 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   progress(88)
   const walker = new Walk(patch(new Int16Array(grid))),
     gates = new Gates(),
-    ride = new Ride(walker, gates)
+    ride = new Ride(walker, gates),
+    study = new Study(walker)
   walker.stops = (x, y, from) => gates.stops(x, y, from) || ride.stops(x, y, from)
   const house = await new GLTFLoader()
     .parseAsync(model, '')
@@ -216,6 +219,13 @@ export async function createWorld(canvas: HTMLCanvasElement, progress: (percent:
   soften(house.scene)
   gleam(house.scene, sky, Math.min(4, renderer.capabilities.getMaxAnisotropy()))
   scene.add(house.scene)
+  const computer = createComputer(
+    house.scene,
+    study,
+    gates,
+    camera,
+    matchMedia('(pointer:coarse)').matches,
+  )
   const inner = house.scene.children.filter((o) => indoors.test(o.userData.name ?? o.name)),
     small = house.scene.children.filter((o) => little.test(o.userData.name ?? o.name))
   // The land and the village leave the house, each is drawn on its own.
@@ -321,6 +331,13 @@ float tree(vec2 q){
     shown = dog.seen(camera)
     return shown || before
   }
+  // The place on the desktop of the computer below a point of the canvas, both in their own pixels.
+  function touch(x: number, y: number): [number, number] | undefined {
+    const { left, top, width, height } = canvas.getBoundingClientRect(),
+      { wide, high } = computer.desktop,
+      at = study.hit((2 * (x - left)) / width - 1, 1 - (2 * (y - top)) / height, fov, camera.aspect)
+    return at && [at[0] * wide, at[1] * high]
+  }
   let fov = 61
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
@@ -328,6 +345,8 @@ float tree(vec2 q){
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, Math.sqrt(1920000 / (w * h))))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
+    // On a phone held sideways the way out stands beside the screen of the computer.
+    study.aside = computer.desktop.touch && w > h ? 128 / w : 0
     fov = Math.min(87, Math.max(56, (2 * Math.atan(1.06 / camera.aspect) * 180) / Math.PI))
   }
   // The village from the air.
@@ -355,9 +374,10 @@ float tree(vec2 q){
   }
   function draw() {
     for (const turn of leaves) turn()
+    computer.pose()
     camera.fov = fov
-    if (ride.inside) {
-      const { position, turn } = ride.view()
+    if (ride.inside || study.sitting) {
+      const { position, turn } = ride.inside ? ride.view() : study.view(fov, camera.aspect)
       camera.position.copy(position)
       camera.quaternion.copy(turn)
     } else {
@@ -423,6 +443,10 @@ float tree(vec2 q){
     walker,
     gates,
     ride,
+    // The computer upstairs: who sits at it, what runs on it, and where a finger meets its screen.
+    study,
+    computer,
+    touch,
     resize,
     draw,
     hover,

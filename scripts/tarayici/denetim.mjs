@@ -194,6 +194,41 @@ async function houseWalk({ ok }, ...which) {
   ok(!(await p.eval(gateState, 4)).text.includes('Vestiyer'), 'üst katta kapı düğmesi')
   return p
 }
+// The point of the page over a place on the sheet of the computer upstairs.
+const over = (u, v) => {
+  let [x0, x1, y0, y1] = [0, innerWidth, 0, innerHeight]
+  for (let k = 0; k < 30; k++) {
+    const x = (x0 + x1) / 2,
+      y = (y0 + y1) / 2,
+      [a, b] = window.ev.touch(x, y)
+    if (a < u) x0 = x
+    else x1 = x
+    if (b < v) y0 = y
+    else y1 = y
+  }
+  return [x0, y0]
+}
+// What the computer does, which buttons show, and how often the picture was drawn.
+const deskState = () => {
+  const { study, computer, renderer } = window.ev,
+    words = (id) => {
+      const o = document.getElementById(id)
+      return o.checkVisibility() ? o.innerText.replace(/\s+/g, ' ').trim() || o.ariaLabel : ''
+    }
+  return {
+    state: study.state,
+    using: study.using,
+    power: study.machine.power,
+    rpm: study.machine.rpm,
+    act: words('act'),
+    ride: words('ride'),
+    away: words('away'),
+    map: !!words('map') || document.getElementById('map').checkVisibility(),
+    lock: !!document.pointerLockElement,
+    top: computer.desktop.top?.program.id ?? '',
+    frames: renderer.info.render.frame,
+  }
+}
 // The garage shutter from inside: it holds while closed, E raises it, W walks out below it.
 async function shutterWalk({ ok, note }) {
   const p = await browser.page()
@@ -984,6 +1019,246 @@ const groups = {
     await p.lift(1)
     return p
   },
+  // To the desk upstairs, the computer on and off, its screen with mouse and keys.
+  async 'bilgisayar-klavye'({ ok, note }) {
+    const p = await browser.page({ size: [1440, 900] }),
+      look = () => p.eval(deskState),
+      place = (u, v) => p.eval(over, u, v),
+      click = async (u, v) => p.click(await place(u, v)),
+      type = async (text) => {
+        for (const key of text)
+          await p.cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key })
+        await wait(60)
+      },
+      // Pictures in half a second.
+      drawn = async () => {
+        const { frames } = await look()
+        await wait(500)
+        return (await look()).frames - frames
+      }
+    // Each car that arrives draws once.
+    ok(await p.until(carHere, [], 20000), 'araba gelmedi')
+    await p.walk()
+    await p.eval(() => window.ev.walker.spawn(150, 330, 612, 0, -8))
+    await wait(200)
+    let s = await look()
+    ok(s.act === 'E Bilgisayarın başına geç' && !s.ride, 'ayakta: ' + JSON.stringify(s))
+    await p.press('KeyE')
+    await wait(1200)
+    s = await look()
+    ok(
+      s.state === 'sit' && s.act === 'E Bilgisayarı aç' && s.ride === 'F Kalk' && s.lock && s.map,
+      'otururken: ' + JSON.stringify(s),
+    )
+    ok((await drawn()) === 0, 'kapalıyken çizim sürüyor')
+    await p.key('down', 'KeyW')
+    await wait(300)
+    await p.key('up', 'KeyW')
+    ok((await look()).state === 'sit', 'yürüme tuşu kaldırdı')
+    if (photo) await p.photo('bilgisayar-kapali')
+    // A click does what E does.
+    await p.click([720, 450])
+    await wait(1500)
+    s = await look()
+    ok(s.power === 'açılıyor' && s.rpm > 1000, 'açılmadı: ' + JSON.stringify(s))
+    ok(await p.until(() => window.ev.study.machine.power === 'açık', [], 7000), 'masaüstü gelmedi')
+    await wait(900)
+    s = await look()
+    ok(s.act === 'E Ekranı kullan', 'açıkken: ' + s.act)
+    if (photo) await p.photo('bilgisayar-acik')
+    await p.press('KeyE')
+    await wait(900)
+    s = await look()
+    ok(
+      s.using && !s.lock && !s.map && !s.ride && s.away === 'Esc Ekrandan çık',
+      'ekranda: ' + JSON.stringify(s),
+    )
+    // The sheet shows the village behind its signs, as a picture of many colours.
+    const tints = await p.eval(() => {
+      const { image } = window.ev.scene
+          .getObjectByName('bilgisayar-ekran')
+          .children.map((o) => o.material.map)
+          .find((m) => m?.image.width === 1920),
+        { data } = image.getContext('2d').getImageData(700, 300, 600, 400)
+      return new Set(Array.from({ length: 3000 }, (_, k) => data.slice(k * 320, k * 320 + 3).join()))
+        .size
+    })
+    ok(tints > 300, 'duvar kâğıdı yok, ' + tints + ' renk')
+    const idle = await drawn()
+    ok(idle <= 4, 'boş ekranda yarım saniyede çizim ' + idle)
+    // Twice on a sign. What one types stays with the computer.
+    for (let k = 0; k < 2; k++) await click(60, 126)
+    await wait(200)
+    ok((await look()).top === 'not', 'not defteri açılmadı')
+    await type('Merhaba, M E G F ğüş')
+    await p.press('KeyM')
+    await p.cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 's', modifiers: 2 })
+    await wait(150)
+    const kept = await p.eval(() => localStorage.getItem('dag-evi-bilgisayar'))
+    ok(kept?.includes('Merhaba, M E G F ğüşm'), 'not kaydedilmedi: ' + kept?.slice(0, 90))
+    ok((await p.state()).state === 'playing', 'yazarken menü açıldı')
+    if (photo) await p.photo('bilgisayar-not')
+    // The wallpaper behind a window answers too: a window is dragged by its head.
+    const drag = await p.eval(() => [...window.ev.computer.desktop.top.box])
+    await p.mouse('mouseMoved', ...(await place(drag[0] + 200, drag[1] + 12)))
+    await p.mouse('mousePressed', ...(await place(drag[0] + 200, drag[1] + 12)), 1)
+    await p.mouse('mouseMoved', ...(await place(drag[0] + 300, drag[1] + 62)), 1)
+    await p.mouse('mouseReleased', ...(await place(drag[0] + 300, drag[1] + 62)))
+    const moved = await p.eval(() => [...window.ev.computer.desktop.top.box])
+    ok(
+      Math.hypot(moved[0] - drag[0] - 100, moved[1] - drag[1] - 50) < 4,
+      'pencere taşınmadı ' + [drag, moved],
+    )
+    // The menu and back: one still sits at the screen.
+    await p.click('#pause')
+    await wait(200)
+    ok((await p.state()).state === 'menu', 'duraklatmadı')
+    await p.walk()
+    await wait(200)
+    s = await look()
+    ok(s.using && !s.lock && s.away, 'menüden dönünce: ' + JSON.stringify(s))
+    await p.press('Escape')
+    await wait(800)
+    s = await look()
+    ok(s.state === 'sit' && !s.using && !s.away && s.act, 'Esc: ' + JSON.stringify(s))
+    // The case to the right: off again, until nothing moves.
+    await p.eval(() => window.ev.study.look(1.2, 0.1))
+    await wait(150)
+    ok((await look()).act === 'E Bilgisayarı kapat', 'kasaya bakınca: ' + (await look()).act)
+    const frames = await p.eval(
+      () =>
+        new Promise((done) => {
+          const all = []
+          let last = performance.now()
+          const step = (now) => {
+            all.push(now - last)
+            last = now
+            if (all.length < 90) requestAnimationFrame(step)
+            else done(all.slice(5).sort((a, b) => a - b)[80])
+          }
+          requestAnimationFrame(step)
+        }),
+    )
+    note('dönen fanlarla kare p95 ' + frames.toFixed(0) + ' ms')
+    if (photo) await p.photo('bilgisayar-kasa')
+    await p.press('KeyE')
+    ok(await p.until(() => window.ev.study.machine.power === 'kapalı', [], 4000), 'kapanmadı')
+    ok(await p.until(() => !window.ev.study.machine.moves, [], 9000), 'fanlar durmadı')
+    await wait(200)
+    ok((await drawn()) === 0, 'kapanınca çizim sürüyor')
+    await p.press('KeyF')
+    await wait(1200)
+    const up = await p.state()
+    await p.eval(() => (window.ev.walker.yaw = Math.PI))
+    await p.key('down', 'KeyW')
+    await wait(700)
+    await p.key('up', 'KeyW')
+    ok(!(await look()).state && near(up, await p.state()) > 60, 'kalkınca yürünmedi')
+    // Who goes elsewhere no longer sits.
+    await p.eval(() => {
+      window.ev.walker.spawn(150, 330, 612, 0, -8)
+      window.ev.study.sit()
+    })
+    await wait(1100)
+    await p.press('KeyM')
+    await p.click('#tripTab')
+    await p.click('[data-stop=Salon]')
+    await wait(300)
+    ok(!(await look()).state && (await p.state()).z < 50, 'ışınlanan masada kaldı')
+    return p
+  },
+  // The same with fingers, the phone held sideways and upright.
+  async 'bilgisayar-telefon'({ ok }) {
+    const p = await browser.page(wide),
+      look = () => p.eval(deskState),
+      poke = async (u, v, long = 50) => {
+        await p.touch(3, ...(await p.eval(over, u, v)))
+        await wait(long)
+        await p.lift(3)
+        await wait(120)
+      },
+      // Presses a word or key of the sheet where it stands now.
+      on = async (id, long) => {
+        const at = await p.eval((id) => {
+          const spot = window.ev.computer.desktop.pen.spots.find(
+            (s) => s.id === id || s.id.endsWith(id),
+          )
+          return spot && [spot.box[0] + spot.box[2] / 2, spot.box[1] + spot.box[3] / 2]
+        }, id)
+        if (!at) return ok(false, 'ekranda yok ' + id)
+        await poke(...at, long)
+      }
+    await p.walk()
+    await p.eval(() => window.ev.walker.spawn(150, 330, 612, 0, -8))
+    await wait(200)
+    await p.tap('#act')
+    await wait(1100)
+    let s = await look()
+    ok(s.state === 'sit' && /aç$/.test(s.act) && /Kalk/.test(s.ride), 'oturmadı: ' + JSON.stringify(s))
+    // A finger that looks around presses nothing.
+    for (let k = 0; k < 6; k++) {
+      await p.touch(1, 500 + k * 12, 180)
+      await wait(20)
+    }
+    await p.lift(1)
+    await wait(100)
+    ok(
+      (await look()).power === 'kapalı' && (await p.eval(() => window.ev.study.yaw)) > 0.1,
+      'bakış düğmeye bastı',
+    )
+    await p.tap('#act')
+    ok(await p.until(() => window.ev.study.machine.power === 'açık', [], 9000), 'açılmadı')
+    await wait(200)
+    // A tap leans to the screen.
+    await p.touch(1, 422, 180)
+    await wait(40)
+    await p.lift(1)
+    await wait(900)
+    s = await look()
+    ok(s.using && s.away && !s.map, 'ekrana dokununca: ' + JSON.stringify(s))
+    const beside = () =>
+      p.eval((over) => {
+        const at = new Function('return ' + over)(),
+          [x] = at(0, 200),
+          [, y] = at(200, 450),
+          b = document.getElementById('away').getBoundingClientRect()
+        return {
+          clear: b.right <= x || b.top >= y || b.bottom <= at(0, 0)[1],
+          size: Math.min(b.width, b.height),
+        }
+      }, over + '')
+    let b = await beside()
+    ok(b.clear && b.size >= 44, 'çıkış düğmesi ekranı örtüyor ' + JSON.stringify(b))
+    if (photo) await p.photo('bilgisayar-telefon')
+    await poke(68, 30 + 98)
+    ok((await look()).top === 'not', 'tek dokunuşla açılmadı')
+    const letter = (k) =>
+      p.eval((k) => {
+        // Rows of the keys on the screen, src/masaustu.ts.
+        const { desktop } = window.ev.computer,
+          spots = desktop.pen.spots.filter((s) => s.id.startsWith('-3:'))
+        return spots[1 + k]?.id
+      }, k)
+    for (const k of [4, 11 + 11]) await on(await letter(k))
+    const text = await p.eval(() => window.ev.computer.desktop.top.app.text)
+    ok([...text].length === 2, 'ekrandaki tuşlar yazmadı: ' + text)
+    if (photo) await p.photo('bilgisayar-telefon-not')
+    // Upright the button stands apart from the screen as well.
+    await p.resize(390, 844)
+    await wait(300)
+    b = await beside()
+    ok(b.clear && b.size >= 44, 'dik tutunca çıkış düğmesi ' + JSON.stringify(b))
+    if (photo) await p.photo('bilgisayar-telefon-dik')
+    await p.tap('#away')
+    await wait(800)
+    s = await look()
+    ok(s.state === 'sit' && !s.using && s.ride, 'çıkılmadı: ' + JSON.stringify(s))
+    await p.tap('#ride')
+    await wait(1200)
+    ok(!(await look()).state, 'kalkılmadı')
+    ok(await p.eval(() => document.getElementById('stick').checkVisibility()), 'yürüyüş kolu dönmedi')
+    return p
+  },
   async hibrit({ ok }) {
     const own = await openBrowser(url, [
       '--blink-settings=primaryPointerType=4,availablePointerTypes=6',
@@ -1082,6 +1357,22 @@ const groups = {
       await p.eval(() => window.ev.walker.spawn(120, 502, 306, -75, -12))
       await p.until(() => /makinesi/.test(document.getElementById('act').innerText))
       await see('kapak')
+      // At the desk upstairs, and with the nose at its screen.
+      await p.eval(() => {
+        const { walker, study } = window.ev
+        walker.spawn(150, 330, 612, 0, -8)
+        study.sit()
+        study.machine.press()
+      })
+      await p.until(() => /Kalk/.test(document.getElementById('ride').innerText))
+      await see('masa')
+      await p.eval(() => window.ev.study.use())
+      await wait(700)
+      await see('bilgisayar')
+      await p.eval(() => {
+        window.ev.study.leave()
+        window.ev.study.machine.stop()
+      })
       // Beside the car both buttons show, behind its wheel the whole dashboard.
       ok(await p.until(carHere, [], 15000), name + ' araba gelmedi')
       await p.eval(() => window.ev.walker.spawn(-250, 620, -44, -75, -14))
@@ -1105,7 +1396,7 @@ const groups = {
       await p.until(() => document.getElementById('cars').open)
       await see('arabalar')
     })
-    note(Object.keys(sizes).length + ' ekran × 5 durum')
+    note(Object.keys(sizes).length + ' ekran × 7 durum')
   },
   // The map in the lower left corner, and the car that comes when it is called.
   async 'harita-kose'({ ok }) {
@@ -1544,6 +1835,16 @@ const groups = {
     const room = await p.eval(level),
       dull = await p.eval(bright)
     ok(dull < birds - 10, `tizler odada ${dull}, bahçede ${birds}`)
+    // The fans of the computer upstairs follow its switch.
+    await p.eval(() => window.ev.walker.spawn(150, 330, 612, 0, -8))
+    await wait(1400)
+    const still = await p.eval(level)
+    await p.eval(() => window.ev.study.machine.press())
+    await wait(1700)
+    const fans = await p.eval(level)
+    ok(fans > still + 3, `fanlar duyulmadı, kapalı ${still}, açık ${fans}`)
+    await p.eval(() => window.ev.study.machine.stop())
+    note(`fan +${(fans - still).toFixed(0)} dB`)
     // The engine follows the car, and the gearbox.
     await p.eval(() => {
       const { ride } = window.ev

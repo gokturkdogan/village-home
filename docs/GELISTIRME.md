@@ -7,8 +7,8 @@ Rize Pazar'ın Aktaş köyünde bir tepede duran üç katlı evde ve köyün yol
 | Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
 | Görüntü | Three.js r180, WebGL 2, GLTFLoader |
 | Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | `Dag-Evi-2.glb`, 253 düğüm, 3.783.676 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve eve gelene koşan, peşinden gelen köpek (`Kopek.glb`) |
-| Uygulama verisi | Oturum belleği. Veritabanı, kullanıcı girişi ve API yok |
+| Sahne | `Dag-Evi-2.glb`, 255 düğüm, 3.770.188 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve eve gelene koşan, peşinden gelen köpek (`Kopek.glb`) |
+| Uygulama verisi | Oturum belleği. Yalnız çalışma odasındaki bilgisayarda kaydedilen notlar ve resimler tarayıcının kendi deposunda (`localStorage`) kalır, hiçbir yere gönderilmez. Veritabanı, kullanıcı girişi ve API yok |
 | Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
 
 ## Çalıştırma ve doğrulama
@@ -32,6 +32,7 @@ npm run dev
 | G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet, Mitsubishi L200, Ford F-150 Raptor, Ford Transit, Fiat Egea veya Toyota Hilux. Dokun, tıkla ya da 1, 2, 3, 4, 5, 6, 7'ye bas, seçtiğin araba gelir. Raptor, Transit, Egea ve Hilux yalnız çağırınca vardır |
 | E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
 | F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |
+| Üst kattaki bilgisayarda E, F, Esc | Çalışma odasında masaya bakıp E ile başına geç, E ile aç, E veya tıklamayla ekrana yaklaş. Ekrandayken fare ve tuşlar bilgisayarındır, Esc çıkarır, F kaldırır. Kasaya bakınca E onu kapatır. Telefonda ekrana dokun, çıkmak için soldaki düğme |
 | Arabada W S A D veya oklar | Gaz, fren ve geri, direksiyon |
 | Arabada Boşluk, V, L | El freni, iç ve dış kamera, farlar |
 | İlk ekranda veya menüde Ayarlar, Ses | Doğa, ev ve araba seslerini kıs veya kapat. Ses ilk basışta başlar, menüde susar |

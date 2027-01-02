@@ -150,6 +150,11 @@
       <div id="reticle"></div>
       <button id="act" class="glass" hidden><kbd>E</kbd><span id="actText"></span></button>
       <button id="ride" class="glass" hidden><kbd>F</kbd><span id="rideText"></span></button>
+      <!-- Away from the screen of the computer upstairs. -->
+      <button id="away" class="glass" aria-label="Ekrandan çık" title="Ekrandan çık (Esc)" hidden>
+        <svg viewBox="0 0 24 24"><path d="M14 5H5v14h9M10 12h10m-4-4 4 4-4 4" /></svg>
+        <kbd>Esc</kbd><span>Ekrandan çık</span>
+      </button>
       <canvas id="map" role="img" aria-label="Çevrenin haritası"></canvas>
       <button id="call" class="glass" aria-label="Araba çağır" title="Araba çağır (G)" hidden>
         <svg viewBox="0 0 24 24">
@@ -245,6 +250,15 @@
           <p class="touched"><span>Direksiyon</span><span>Sol alttaki kol</span></p>
           <p class="touched"><span>Gaz ve fren</span><span>Sağ alttaki pedallar</span></p>
           <p class="touched"><span>Kamera, farlar</span><span>Haritanın yanındaki düğmeler</span></p>
+        </section>
+        <section>
+          <h3>Bilgisayarda</h3>
+          <p class="keyed"><span>Başına geç, aç, ekranı kullan</span><kbd>E</kbd></p>
+          <p class="keyed"><span>Ekrandan çık</span><kbd>Esc</kbd></p>
+          <p class="keyed"><span>Kalk</span><kbd>F</kbd></p>
+          <p class="touched"><span>Ekranı kullan</span><span>Ekrana dokun</span></p>
+          <p class="touched"><span>Sağ tuş</span><span>Basılı tut</span></p>
+          <p class="touched"><span>Ekrandan çık</span><span>Soldaki düğme</span></p>
         </section>
       </div>
       <div id="tunePage" role="tabpanel" aria-labelledby="tuneTab">

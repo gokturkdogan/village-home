@@ -94,14 +94,12 @@ export function attic(nodes) {
       room.draw(kit, lamps)
       const goods = [new Kit(), new Kit()],
         made = new Parts(),
-        // What moves or can be switched off is a node of its own: { name, origin, kits }.
+        // What can be switched off is a node of its own: { name, kit }.
         own = []
       shell.above(goods, (kits) => room.furnish(...kits, lamps, made, { study: before, own }))
       return { ...room, kit, goods, lamps, made, own }
     }),
-    solids = rooms.flatMap(({ kit, goods, own }) =>
-      [kit, ...goods, ...own.flatMap(({ kits }) => kits)].flatMap(({ solids }) => solids),
-    ),
+    solids = rooms.flatMap(({ kit, goods }) => [kit, ...goods].flatMap(({ solids }) => solids)),
     upper = nodes.find(({ name }) => name === 'Üst kat | Yapı'),
     body = new Parts()
   body.part('Renk')
@@ -121,15 +119,8 @@ export function attic(nodes) {
     body.join(bake(kit, light))
     for (const one of goods) made.join(bake(one, light, { small: !fine || one !== goods[1] }))
     nodes.push({ name, origin: undefined, parts: made.parts })
-    for (const { name, origin, kits } of own) {
-      const node = new Parts()
-      for (const one of kits)
-        node.join(
-          bake(one, light, { small: true }),
-          origin?.map((v) => -v),
-        )
-      nodes.push({ name, origin, parts: node.parts })
-    }
+    for (const { name, kit } of own)
+      nodes.push({ name, origin: undefined, parts: bake(kit, light, { small: true }).parts })
     upper.parts.set(
       'Meşe döşeme',
       relight(upper.parts.get('Meşe döşeme'), light, inside(...floor), BOARDS, edges),

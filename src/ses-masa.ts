@@ -57,7 +57,12 @@ export function slide(knob: AudioParam, to: number, now: number, time = 0.08) {
 export type Place = { x: number; y: number; z: number }
 const metres = ({ x, y, z }: Place) => [(x - 470) / 100, z / 100, (y - 425) / 100] as const
 // A sound that goes on, with its knobs.
-export type Voice = { gain: GainNode; stop: (time?: number) => void; move: (place: Place) => void }
+export type Voice = {
+  gain: GainNode
+  rate: AudioParam
+  stop: (time?: number) => void
+  move: (place: Place) => void
+}
 
 export class Desk {
   ctx: AudioContext
@@ -200,6 +205,7 @@ export class Desk {
     source.start(0, from + Math.random() * long * 0.98)
     return {
       gain,
+      rate: source.playbackRate,
       stop: (time = 0.25) => {
         gain.gain.setTargetAtTime(0, ctx.currentTime, time / 3)
         source.stop(ctx.currentTime + time * 2)

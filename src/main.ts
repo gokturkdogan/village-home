@@ -1,6 +1,7 @@
 import './style.css'
 import { createWorld } from './scene.ts'
 import { controls, tap } from './input.ts'
+import { Hands } from './bilgisayar-el.ts'
 import { install, renew } from './cevrimdisi.ts'
 import { createSound } from './ses.ts'
 import { createAtlas, createMap } from './harita.ts'
@@ -91,6 +92,7 @@ async function init() {
     walker = world.walker,
     gates = world.gates,
     ride = world.ride,
+    study = world.study,
     sound = createSound(world),
     map = createMap($<HTMLCanvasElement>('map'), walker, ride)
   if (failed) return
@@ -116,17 +118,21 @@ async function init() {
     rest()
     menu.open()
   }
-  // The gate within reach. Its button is also the touch control, E does the same.
+  // The gate, the car or the computer within reach. Its button is also the touch control, E does the same.
   const action = $<HTMLButtonElement>('act'),
     mount = $<HTMLButtonElement>('ride'),
-    summon = $<HTMLButtonElement>('call')
+    summon = $<HTMLButtonElement>('call'),
+    away = $<HTMLButtonElement>('away')
   let offer = '',
     invite = '',
-    driving = false
+    driving = false,
+    seated = false,
+    close = false
+  const coarse = matchMedia('(pointer:coarse)')
   function reach() {
-    const gate = ride.inside ? undefined : gates.near(walker),
+    const gate = ride.inside || study.sitting ? undefined : gates.near(walker),
       // A door of the car comes before the shutter behind it.
-      own = ride.door() === undefined && !ride.gate() ? undefined : ride.offer(),
+      own = ride.door() === undefined && !ride.gate() ? study.offer() : ride.offer(),
       text = own?.text ?? (gate ? gate.object + (gate.goal ? ' kapat' : ' aç') : '')
     if (text !== offer) {
       offer = text
@@ -135,8 +141,11 @@ async function init() {
       if (text) $('actText').textContent = text
     }
     const seat = ride.free(),
-      words =
-        seat !== undefined
+      words = study.sitting
+        ? study.state === 'sit' && !study.close
+          ? 'Kalk'
+          : ''
+        : seat !== undefined
           ? seat
             ? 'Arabaya otur'
             : 'Arabaya bin'
@@ -148,7 +157,25 @@ async function init() {
       mount.hidden = !words
       if (words) $('rideText').textContent = words
     }
-    summon.hidden = !ride.here || ride.inside
+    summon.hidden = !ride.here || ride.inside || study.sitting
+    if (study.sitting !== seated) {
+      seated = study.sitting
+      document.body.toggleAttribute('data-desk', seated)
+      if (seated)
+        input.toast(
+          coarse.matches
+            ? 'Sürükleyerek bak, ekrana dokununca yaklaşırsın.'
+            : 'Fareyle etrafına bak  ·  E bilgisayar  ·  F kalk',
+        )
+    }
+    if (study.close !== close) {
+      close = study.close
+      document.body.toggleAttribute('data-screen', close)
+      away.hidden = !close
+      // Held upright the phone leaves only a small screen.
+      if (close && coarse.matches && innerHeight > innerWidth)
+        input.toast('Telefonu yan çevirirsen ekran büyür.')
+    }
     document.body.toggleAttribute('data-seated', ride.inside)
     const drives = ride.drives
     if (drives !== driving) {
@@ -158,7 +185,7 @@ async function init() {
       input.releaseMove()
       if (drives)
         input.toast(
-          matchMedia('(pointer:coarse)').matches
+          coarse.matches
             ? 'Solda direksiyon, sağda gaz ve fren.'
             : 'W S gaz ve fren  ·  A D direksiyon  ·  Boşluk el freni  ·  V kamera  ·  L far',
         )
@@ -172,9 +199,16 @@ async function init() {
     }
   }
   function act() {
-    const own = ride.offer()
+    const own = ride.offer() ?? study.offer()
     if (own) own.act()
-    else if (!ride.inside) gates.near(walker)?.toggle(walker)
+    else if (!ride.inside && !study.sitting) gates.near(walker)?.toggle(walker)
+    redraw()
+    reach()
+  }
+  // From the screen of the computer back into the chair, and from there to one's feet.
+  function retreat() {
+    study.back()
+    redraw()
     reach()
   }
   function press(code: string) {
@@ -208,7 +242,7 @@ async function init() {
     }
   }
   function choose() {
-    if (!ride.here || ride.inside) return
+    if (!ride.here || ride.inside || study.sitting) return
     rest()
     park()
     fleet.showModal()
@@ -246,7 +280,8 @@ async function init() {
     if (car) call(car, e)
     else back(e)
   }
-  const input = controls(canvas, walker, pause, redraw, act, ride, choose)
+  const desk = new Hands(canvas, study, world.computer.desktop, world.touch),
+    input = controls(canvas, walker, pause, redraw, act, ride, choose, desk)
   release = () => {
     input.stop()
     sound.rest()
@@ -273,11 +308,12 @@ async function init() {
     }
     // The device that pressed the button decides. Some clicks do not name one.
     const kind = (event as PointerEvent).pointerType
-    input.start(kind ? kind === 'mouse' : !matchMedia('(pointer:coarse)').matches)
+    input.start(kind ? kind === 'mouse' : !coarse.matches)
     redraw()
   }
   function go(e: Event, stop: number) {
     ride.leave('once')
+    study.leave()
     walker.goto(stop)
     start(e)
   }
@@ -286,7 +322,8 @@ async function init() {
   $('start').onclick = start
   tap($<HTMLButtonElement>('pause'), pause)
   tap(action, act)
-  tap(mount, () => press('KeyF'))
+  tap(mount, () => (study.sitting ? retreat() : press('KeyF')))
+  tap(away, retreat)
   tap(summon, choose)
   tap($<HTMLButtonElement>('camera'), () => press('KeyV'))
   tap($<HTMLButtonElement>('lamps'), () => press('KeyL'))
@@ -351,6 +388,7 @@ async function init() {
         moved = true
       }
       moved = world.roam(dt) || moved
+      moved = world.computer.update(dt) || moved
       moved = gates.update(dt, walker, ride.rims(), world.pet()?.mind) || moved
       reach()
     }

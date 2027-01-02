@@ -1,11 +1,11 @@
 // The study left of the stairs: a lit desk from wall to wall with three screens and all that belongs
 // to them, a seat in the dormer and a bar from wall to wall in the corner. The things on the desk are
 // in scripts/ev-calisma-masa.mjs, the computer in ev-calisma-kasa.mjs, the chair in
-// ev-calisma-koltuk.mjs, the bar in ev-calisma-bar.mjs. Places of what moves or can be switched on come
-// from src/bilgisayar.ts. Sizes are plan centimetres, z counts from the floor.
-import { CHAIR, HALF, SCREENS, TOWER } from '../src/bilgisayar.ts'
+// ev-calisma-koltuk.mjs, the bar in ev-calisma-bar.mjs. The places of the computer come from
+// src/bilgisayar.ts. Sizes are plan centimetres, z counts from the floor.
+import { HALF, SCREENS, TOWER } from '../src/bilgisayar.ts'
 import { paint, random } from './avlu-sekil.mjs'
-import { Kit, circle } from './avlu-kati.mjs'
+import { circle } from './avlu-kati.mjs'
 import { headset } from './ev-cocuk.mjs'
 import { FLOOR, STUDY, lining } from './ev-cati-olcu.mjs'
 import { MATT, OUT, UP, facingWall, plateOf } from './ev-ebeveyn-ortak.mjs'
@@ -565,10 +565,10 @@ function chest(kit, lamps) {
   })
 }
 
-// `own` takes what is no fixed part of the room: each a node with its kits.
+// `own` takes what the computer switches on and off: each a node with its kit.
 export function furnish(kit, cloth, lamps, made, { own }) {
   const { goods, light } = desk(kit, lamps)
-  own.push({ name: 'bilgisayar-ic', kits: [goods] }, { name: 'bilgisayar-isik', kits: [light] })
+  own.push({ name: 'bilgisayar-ic', kit: goods }, { name: 'bilgisayar-isik', kit: light })
   backdrop(kit, lamps)
   seams(kit, lamps)
   facingWall(cloth, 'west', [-41, 520], () =>
@@ -590,9 +590,5 @@ export function furnish(kit, cloth, lamps, made, { own }) {
   bar(kit, lamps)
   chest(kit, lamps)
   rug(cloth, [66, 268], [238, 392], paint(62, 66, 78), paint(122, 128, 146))
-  const seated = [new Kit(), new Kit()]
-  for (const one of seated) one.frame = kit.frame
-  // A turn of 0 looks along x, a yaw of 0 to the rear.
-  chair(...seated, lamps, [CHAIR.x, CHAIR.y], (CHAIR.yaw * 180) / Math.PI - 90)
-  own.push({ name: 'bilgisayar-koltuk', origin: [CHAIR.x, CHAIR.y, CHAIR.z], kits: seated })
+  chair(kit, cloth, lamps, [222, 284], -128)
 }

@@ -1,5 +1,6 @@
 import { Walk, clamp } from './world.ts'
 import type { Pedals } from './araba.ts'
+import type { Hands } from './bilgisayar-el.ts'
 import type { Ride } from './surus.ts'
 
 // Browsers send no click for a second finger. Touch acts when the finger lifts, so a button
@@ -21,6 +22,7 @@ export function controls(
   act: () => void,
   ride: Ride,
   call: () => void,
+  desk?: Hands,
 ) {
   const stick = document.getElementById('stick')!,
     thumb = document.getElementById('thumb')!
@@ -33,6 +35,9 @@ export function controls(
   let active = false,
     yielding = false,
     boost = false,
+    // Whether a mouse looks around, and whether the computer upstairs had it at last.
+    mouse = false,
+    busy = false,
     sx = 0,
     sy = 0,
     moveId = -1,
@@ -62,6 +67,7 @@ export function controls(
     foot(0, -1)
     foot(1, -1)
     viewId = -1
+    desk?.release()
     boost = false
     sprint.setAttribute('aria-pressed', 'false')
     walker.vx = walker.vy = 0
@@ -72,10 +78,10 @@ export function controls(
     if (document.pointerLockElement === canvas) document.exitPointerLock()
   }
   function unlocked() {
-    if (active) toast('Sürükleyerek bak. Fareyi kilitlemek için sahneye tıkla.')
+    if (active && !desk?.busy) toast('Sürükleyerek bak. Fareyi kilitlemek için sahneye tıkla.')
   }
   function capture() {
-    if (!canvas.requestPointerLock) return
+    if (!canvas.requestPointerLock || desk?.busy) return
     try {
       canvas.requestPointerLock()?.catch(unlocked)
     } catch {
@@ -84,12 +90,19 @@ export function controls(
   }
   function start(lock: boolean) {
     active = true
+    mouse = lock
     canvas.focus({ preventScroll: true })
+    if (desk?.busy) return
     if (lock) capture()
+    // Who sits at the desk does not walk.
+    if (desk?.sitting) return
     toast(lock ? 'W A S D ile yürü  ·  G araba çağır  ·  M menü' : 'Sağ tarafta sürükleyerek bak.')
   }
   function look(x: number, y: number, k: number) {
-    ;(ride.inside ? ride : walker).look(x * k * options.sense, y * k * options.sense)
+    ;(ride.inside ? ride : desk?.sitting ? desk.study : walker).look(
+      x * k * options.sense,
+      y * k * options.sense,
+    )
     redraw()
   }
   // Esc is the browser's own key for freeing the mouse. The walk goes on without the lock.
@@ -120,14 +133,17 @@ export function controls(
     true,
   )
   canvas.onpointerdown = (e) => {
+    if (active) mouse = e.pointerType === 'mouse'
+    if (active && desk?.busy) return desk.down(e)
     if (!active || viewId !== -1 || (locked() && e.pointerType === 'mouse')) return
     viewId = e.pointerId
-    dragged = e.pointerType === 'mouse' ? 0 : Infinity
+    dragged = 0
     lastX = locked() ? NaN : e.clientX
     lastY = e.clientY
     hold(canvas, viewId)
   }
   canvas.onpointermove = (e) => {
+    if (active && desk?.busy) return desk.move(e)
     if (!active || e.pointerId !== viewId || locked()) return
     if (!Number.isNaN(lastX)) {
       dragged += Math.hypot(e.clientX - lastX, e.clientY - lastY)
@@ -140,12 +156,24 @@ export function controls(
     canvas.onpointercancel =
     canvas.onpointerup =
       (e) => {
+        desk?.up(e)
         if (e.pointerId === viewId) viewId = -1
       }
-  // The first request can be refused, for example right after Esc. A plain click retries it.
+  // The first request can be refused, for example right after Esc. A plain click retries it. At the
+  // desk a click does what E does, and so does a finger that only taps.
   canvas.onclick = () => {
-    if (active && !document.pointerLockElement && dragged < 5) capture()
+    if (!active || desk?.busy) return
+    const still = dragged < 5
+    if (desk?.sitting && (document.pointerLockElement || (!mouse && still))) act()
+    else if (mouse && !document.pointerLockElement && still) capture()
   }
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (active && desk?.busy) desk.wheel(e)
+    },
+    { passive: false },
+  )
   // A native menu would swallow the release of any held key or button.
   canvas.oncontextmenu = (e) => e.preventDefault()
   function pad(e: PointerEvent) {
@@ -199,6 +227,11 @@ export function controls(
     if (document.hidden && active) menu()
   })
   window.addEventListener('keydown', (e) => {
+    if (active && desk?.busy) {
+      desk.key(e)
+      redraw()
+      return
+    }
     // macOS sends no keyup for keys released while Command is down.
     if (e.metaKey) keys.clear()
     if (!active || e.metaKey || e.ctrlKey || e.altKey) return
@@ -214,6 +247,10 @@ export function controls(
     }
     if (e.code === 'KeyG' && !e.repeat) {
       call()
+      return
+    }
+    if (e.code === 'KeyF' && desk?.sitting) {
+      if (!e.repeat) desk.study.back()
       return
     }
     if (!e.repeat && ride.press(e.code)) {
@@ -253,11 +290,29 @@ export function controls(
     brake: Math.max(+(pressed[1] !== -1), has('KeyS'), has('ArrowDown')),
     hand: keys.has('Space'),
   })
+  // The mouse is free while it works on the screen of the computer, and locked again after it.
+  function lend() {
+    if (!desk) return
+    const { cursor } = desk
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor
+    if (desk.busy === busy) return
+    busy = desk.busy
+    release()
+    if (!busy) {
+      if (mouse) capture()
+      return
+    }
+    canvas.focus({ preventScroll: true })
+    if (document.pointerLockElement === canvas) document.exitPointerLock()
+  }
   function update(dt: number) {
     if (!active || ride.inside) return false
+    lend()
+    if (busy) return false
     const dx = has('ArrowRight') - has('ArrowLeft'),
       dy = has('ArrowDown') - has('ArrowUp')
     if (dx || dy) look(dx, dy, dt * 1.75)
+    if (desk?.sitting) return false
     return walker.update(
       dt,
       clamp(sx + has('KeyD') - has('KeyA'), -1, 1),

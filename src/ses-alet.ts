@@ -179,6 +179,20 @@ export const endless = {
     }
     return [peak(x, 0.7)]
   },
+  // The fans of a computer at 1500 turns a minute: air, and above it the blades, 9 to a turn.
+  fan: () =>
+    pair((r) => {
+      const air = filter(filter(noise(4.6, r), 620, 0.6, 'band'), 2600, 0.7, 'low')
+      return peak(
+        round(air, 0.6).map((v, n) => {
+          const t = (n / RATE) * TAU,
+            // Three that never run quite alike, each with whole turns in these 4 s.
+            hum = 0.5 * Math.sin(225 * t) + 0.3 * Math.sin(226.25 * t) + 0.16 * Math.sin(450.5 * t)
+          return v + 0.028 * hum * (1 + 0.2 * Math.sin(1.25 * t))
+        }) as Float32Array<ArrayBuffer>,
+        0.6,
+      )
+    }, 71),
 }
 export type Endless = keyof typeof endless
 
@@ -479,6 +493,62 @@ export const single = {
     for (let k = 0; k < 16; k++)
       add(x, burst(r, 1400 + 2600 * r(), 2, 0.008), 0.01 + 0.22 * r() ** 2, 0.6 * r())
     return [peak(x, 0.9)]
+  },
+  // The computer upstairs: the switch on its case, in and out again.
+  düğme: () => {
+    const r = dice(211),
+      x = empty(0.3)
+    latch(x, r, 0, 0.8, 1500)
+    latch(x, r, 0.085, 0.45, 1950)
+    return [peak(x, 0.5)]
+  },
+  // A key that reaches its bed.
+  tuş: () => {
+    const r = dice(212),
+      x = empty(0.12)
+    add(
+      x,
+      ring(
+        [
+          [310, 0.012, 0.7],
+          [880, 0.006, 0.5],
+          [2350, 0.003, 0.3],
+        ],
+        0.1,
+      ),
+      0.002,
+    )
+    add(x, burst(r, 3600, 1.1, 0.0035), 0, 0.9)
+    return [peak(x, 0.5)]
+  },
+  fare: () => {
+    const r = dice(213),
+      x = empty(0.12)
+    add(x, burst(r, 4200, 1.6, 0.002), 0, 1)
+    add(x, burst(r, 3100, 1.6, 0.002), 0.055, 0.5)
+    return [peak(x, 0.4)]
+  },
+  // Three notes, each like a small bell, once the desktop is there.
+  açılış: () => {
+    const x = empty(2.6)
+    ;[392, 587.33, 783.99].forEach((f, k) =>
+      add(
+        x,
+        ring(
+          [
+            [f, 0.55, 1],
+            [2 * f, 0.28, 0.35],
+            [3.01 * f, 0.12, 0.12],
+            [f / 2, 0.5, 0.3],
+          ],
+          2,
+        ),
+        0.14 * k,
+        0.7 + 0.15 * k,
+      ),
+    )
+    // Out softly, also where the last note is cut.
+    return [peak(x, 0.5).map((v, n) => v * Math.min(1, (x.length - n) / (0.4 * RATE)))]
   },
 }
 export type Single = keyof typeof single

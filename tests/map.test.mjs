@@ -27,13 +27,13 @@ test('Ev modeli, yürüyüş ağı ve dağ dokusu kilit kaydıyla aynı', () => 
     assert.equal(data.length, rec.bytes)
     assert.equal(createHash('sha256').update(data).digest('hex'), rec.sha256)
   }
-  assert.equal(lock.model.sha256, 'f16e185faa439bc7c13688d56134a9d0a79ca151841a82f75f55335c7c9491dd')
+  assert.equal(lock.model.sha256, 'c87ef8848d64f252e1eaccf1ced0f77d9532c83608275feae0c987d5dd9a3a40')
   assert.equal(input.toString('ascii', 0, 4), 'glTF')
   assert.equal(input.readUInt32LE(4), 2)
   assert.equal(input.readUInt32LE(8), input.length)
   const json = JSON.parse(input.toString('utf8', 20, 20 + input.readUInt32LE(12)))
-  assert.equal(json.meshes.length, 252)
-  assert.equal(json.nodes.length, 253)
+  assert.equal(json.meshes.length, 254)
+  assert.equal(json.nodes.length, 255)
   assert.equal(json.materials.length, 45)
   assert.equal(json.images.length, 40)
   assert(json.images.every((i) => i.bufferView != null && !i.uri))
@@ -384,22 +384,32 @@ test('Çalışma odası: üç büyük ekran, büyük kasa, tuz lambası ve duvar
       shine.filter(
         ({ mid: [x, y, z] }) => x > x0 && x < x1 && y > y0 && y < y1 && z > 612 + z0 && z < 612 + z1,
       ).length
-  // Letters are pieces of their own: some hundred on every screen.
+  // Letters are pieces of their own.
   for (const [name, box, least] of [
-    ['sol ekran', [55, 124, 172, 208, 87, 129], 300],
-    ['orta ekran', [124, 196, 174, 177, 87, 129], 900],
-    ['sağ ekran', [196, 265, 172, 208, 87, 129], 200],
     ['klavye', [144, 179, 200, 219, 74, 78], 150],
-    ['kasa', [293, 325, 155, 217, 74, 141], 300],
     // Labels of the bottles, one row on each shelf.
     ['alt raf', [18, 232, 680, 694, 111, 141], 120],
     ['üst raf', [18, 232, 680, 694, 147, 178], 160],
   ])
     assert(count(box) > least, [name, count(box)].join(' '))
-  // The view of the mountains on the right screen. The laptop showed a second one.
-  const views = pieces(parts.get('Ekran'))
-  assert.equal(views.length, 1)
-  assert(views[0].high[2] - views[0].low[2] > 28, 'ekran büyümedi')
+  // The screens are dark glass, src/bilgisayar-model.ts shows what runs on the computer. What can go
+  // dark in its case stands apart from the room. tests/bilgisayar.test.mjs looks closer.
+  assert.equal(parts.get('Ekran'), undefined)
+  for (const [name, least] of [
+    ['bilgisayar-ic', 100],
+    ['bilgisayar-isik', 60],
+  ]) {
+    const all = pieces(
+      open(input)
+        .nodes.find((n) => n.name === name)
+        .parts.get('Renk'),
+    )
+    assert(all.length > least, name + ' ' + all.length)
+    assert(
+      all.every(({ low, high }) => low[0] > 293 && high[0] < 325 && low[1] > 155 && high[1] < 217),
+      name + ' kasadan taşıyor',
+    )
+  }
   // Where the shelves stood the corner is empty from the wall to the chair, and so is the wall over
   // the rack where the print hung.
   for (const box of [
@@ -951,7 +961,7 @@ test('Three.js geometriyi, renkleri ve kullanılan 38 dokuyu okuyabiliyor', asyn
   })
   assert(mapCount > 20)
   assert.equal(primitives, 905)
-  assert.equal(triangles, 3783676)
+  assert.equal(triangles, 3770188)
   // The samples of plants and cars stand at the origin of the plan. src/bitki.ts and
   // src/koy-esya.ts take them out.
   for (const o of gltf.scene.children.filter((o) => /^(Örnek|Eşya) \| /.test(o.userData.name)))

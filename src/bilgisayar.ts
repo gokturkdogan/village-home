@@ -1,6 +1,6 @@
-// The computer of the study and the chair before it: its switch, its fans and how warm it gets, and
-// how one sits down, leans to the screen and gets up again. Nothing here draws. src/bilgisayar-model.ts
-// does, src/masaustu.ts is what runs on it, scripts/ev-calisma*.mjs take the places from here. Plan
+// The computer of the study: its switch, its fans and how warm it gets, and how one sits down at the
+// desk, leans to the screen and gets up again. Nothing here draws: src/bilgisayar-model.ts does, and
+// src/masaustu.ts is what runs on it. scripts/ev-calisma*.mjs take the places from here. Plan
 // centimetres, seconds and radians.
 import { Euler, Quaternion, Vector3 } from 'three'
 import { DEG, clamp, exp, type Walk } from './world.ts'
@@ -24,8 +24,9 @@ export const SCREENS = [-1, 0, 1].map((way) => {
       }
     : MIDDLE
 })
-// The chair as it stands while nobody sits in it, and where it stands at the desk. It looks along `yaw`.
-export const CHAIR = { x: 222, y: 284, z: FLOOR, yaw: -38 * DEG, desk: { x: 160, y: 264 } }
+// Where the eyes of somebody who sits at the desk are, and where one stands after getting up.
+export const SEAT = { x: 160, y: 260, z: FLOOR + 122 },
+  STAND = { x: 140, y: 292 }
 // The case: its lower left corner at the wall, and how wide, deep and high it is.
 export const TOWER = { x: 294, y: 156, z: FLOOR + 74, size: [30, 60, 66] as const }
 // Its fans, measured from that corner. Those of the card look to the glass at the side. `hue` is the
@@ -45,11 +46,8 @@ export const PANELS = {
 } as const
 // Its switch on the lid.
 export const SWITCH = { x: TOWER.x + 24, y: TOWER.y + 55, z: TOWER.z + TOWER.size[2] }
-// Where one stands after getting up, and how high the eyes of somebody who sits are.
-export const STAND = { x: 140, y: 292 },
-  EYE = 122
 const WALL = 338, // the study ends here
-  ENTER = 1.5, // seconds from the floor to the desk
+  ENTER = 0.95, // seconds from the floor to the desk
   LEAN = 0.5,
   // How much of the picture the screen leaves free around it.
   MARGIN = 1.14,
@@ -61,7 +59,7 @@ export const BOOT = 5.2,
   ROOM = 24 // degrees in the study
 export type Mode = 'sessiz' | 'dengeli' | 'tam'
 export type Glow = { mode: 'gökkuşağı' | 'düz' | 'kapalı'; hue: number }
-export type Noise = 'düğme' | 'açılış' | 'tuş' | 'fare' | 'koltuk'
+export type Noise = 'düğme' | 'açılış' | 'tuş' | 'fare'
 export class Machine {
   power: 'kapalı' | 'açılıyor' | 'açık' | 'kapanıyor' = 'kapalı'
   since = 0 // seconds in this state
@@ -77,6 +75,7 @@ export class Machine {
   effort = 0 // what the programs ask for. It wears off
   torture = 0 // seconds left of full load
   clock = 0
+  up = 0 // seconds since it started
   // What could be heard since somebody last listened.
   noises: Noise[] = []
   get on() {
@@ -112,6 +111,7 @@ export class Machine {
   update(dt: number) {
     this.clock += dt
     this.since += dt
+    this.up = this.on ? this.up + dt : 0
     this.effort *= 1 - exp(0.7, dt)
     this.torture = Math.max(0, this.torture - dt)
     if (this.power === 'açılıyor' && this.since > BOOT) {
@@ -139,8 +139,9 @@ export class Machine {
     this.rpm = spin(this.rpm, this.want)
     this.card = spin(this.card, this.want * 0.9 + 500 * this.load * +on)
     // The eye could not follow them: shown a fifth as fast one sees them run.
-    this.turn[0] += (this.rpm / 60) * 2 * Math.PI * 0.2 * dt
-    this.turn[1] += (this.card / 60) * 2 * Math.PI * 0.2 * dt
+    this.turn = [this.rpm, this.card].map(
+      (rpm, k) => (this.turn[k] + (rpm / 60) * 2 * Math.PI * 0.2 * dt) % (2 * Math.PI),
+    )
     const lit = +(on && this.power !== 'kapanıyor')
     this.glow += (lit - this.glow) * exp(lit ? 3.5 : 2.5, dt)
     if (Math.abs(lit - this.glow) < 0.004) this.glow = lit
@@ -164,15 +165,15 @@ const smooth = (v: number) => {
 export class Study {
   walker: Walk
   machine = new Machine()
-  // On the way into the chair, in it, or on the way out of it.
+  // On the way to the desk, at it, or on the way back.
   state: '' | 'in' | 'sit' | 'out' = ''
   time = 0
   close = false // whether one leans to the screen
   lean = 0 // and how far, 0 to 1
-  // Where one looks, against the desk, and how far the chair followed.
+  aside = 0 // the part of the picture that buttons need beside the screen
+  // Where one looks, against the desk.
   yaw = 0
   pitch = 0
-  swivel = 0
   start = { eye: new Vector3(), yaw: 0, pitch: 0 }
   constructor(walker: Walk) {
     this.walker = walker
@@ -193,46 +194,43 @@ export class Study {
   }
   // What E does here, with its words.
   offer(): { text: string; act: () => void } | undefined {
-    const { machine } = this,
+    const { machine, state } = this,
       off = machine.power === 'kapalı',
       press = {
         text: 'Bilgisayarı ' + (off ? 'aç' : 'kapat'),
         act: () => machine.press(),
-      }
-    if (machine.power === 'kapanıyor') return
-    if (!this.sitting) return this.faces(SWITCH, 150) > 0.8 ? press : undefined
-    if (this.state !== 'sit' || this.close) return
-    if (off || Math.abs(this.yaw - toward(CHAIR.desk, SWITCH)) < 0.42) return press
-    return { text: 'Ekranı kullan', act: () => this.use() }
-  }
-  // And what F does.
-  invite() {
-    if (!this.sitting) return this.faces(CHAIR, 135) > 0.6 ? 'Koltuğa otur' : ''
-    return this.state === 'sit' && !this.close ? 'Koltuktan kalk' : ''
-  }
-  // Returns whether the key meant something here.
-  press(code: string) {
-    if (code !== 'KeyF' || !this.invite()) return false
-    if (this.sitting) this.rise()
-    else this.sit()
-    return true
+      },
+      ready = machine.power !== 'kapanıyor'
+    if (!state) {
+      // Whatever one looks at more.
+      const button = this.faces(SWITCH, 200),
+        desk = this.faces(MIDDLE, 210)
+      if (button > 0.8 && button > desk) return ready ? press : undefined
+      return desk > 0.75 ? { text: 'Bilgisayarın başına geç', act: () => this.sit() } : undefined
+    }
+    if (state !== 'sit' || this.close || !ready) return
+    const tower = Math.abs(this.yaw - toward(SEAT, SWITCH)) < 0.35
+    if (tower || (off && Math.abs(this.yaw) < 1)) return press
+    if (Math.abs(this.yaw) < 1) return { text: 'Ekranı kullan', act: () => this.use() }
   }
   sit() {
     const { walker } = this
     this.start = { eye: seen({ ...walker, z: walker.eye }), yaw: walker.yaw, pitch: walker.pitch }
     this.state = 'in'
-    this.time = this.yaw = this.pitch = this.swivel = 0
-    this.machine.noises.push('koltuk')
+    this.time = this.yaw = this.pitch = 0
     // The way back is free while one sits.
     Object.assign(walker, { ...STAND, z: FLOOR, lift: FLOOR, eye: FLOOR + 153, vx: 0, vy: 0, bob: 0 })
   }
   rise() {
-    if (this.state !== 'sit') return
-    this.close = false
+    if (this.state !== 'sit' || this.close || this.lean) return
     this.state = 'out'
     this.time = 0
-    this.machine.noises.push('koltuk')
     Object.assign(this.walker, { yaw: this.yaw, pitch: clamp(this.pitch + DOWNWARD, -0.5, 0.35) })
+  }
+  // One step back: from the screen into the chair, from the chair to one's feet.
+  back() {
+    if (this.close) this.close = false
+    else this.rise()
   }
   // At once, for one who goes elsewhere. The computer stays as it is.
   leave() {
@@ -250,7 +248,7 @@ export class Study {
     this.yaw = clamp(this.yaw + x, -2.7, 2.7)
     this.pitch = clamp(this.pitch - y, -1.1, 1.2)
   }
-  // One moment. Returns whether the eye or the chair moved.
+  // One moment. Returns whether the eye moved.
   update(dt: number) {
     const { machine } = this
     machine.update(dt)
@@ -269,40 +267,25 @@ export class Study {
       this.lean = clamp(this.lean + (this.close ? dt : -dt) / LEAN, 0, 1)
       moved = true
     }
-    // The chair follows a look over the shoulder.
-    const want = this.state === 'sit' ? Math.sign(this.yaw) * Math.max(0, Math.abs(this.yaw) - 0.35) : 0
-    if (this.swivel !== want) {
-      this.swivel += (want - this.swivel) * exp(6, dt)
-      if (Math.abs(want - this.swivel) < 0.002) this.swivel = want
-      moved = true
-    }
     if (this.state === 'sit') this.walker.yaw = this.yaw
     return moved
-  }
-  // 0 on foot, 1 in the chair.
-  private get seated() {
-    const t = this.time / ENTER
-    return this.state === 'in' ? t : this.state === 'out' ? 1 - t : +this.sitting
-  }
-  // The chair rolls to the desk with whoever sat down.
-  get chair() {
-    const k = smooth((this.seated - 0.4) / 0.6),
-      { x, y, yaw, desk } = CHAIR
-    return { x: x + (desk.x - x) * k, y: y + (desk.y - y) * k, yaw: yaw * (1 - k) + this.swivel }
   }
   // How far the eye stays from the screen when one leans to it, so that all of it can be seen.
   distance(fov: number, aspect: number) {
     const t = Math.tan((fov * DEG) / 2)
-    return MARGIN * Math.max(HALF[1] / t, HALF[0] / (t * aspect))
+    return Math.max(
+      (MARGIN * HALF[1]) / t,
+      HALF[0] / (t * aspect * Math.min(1 / MARGIN, 1 - this.aside)),
+    )
   }
   // Where the eye is, in metres of the scene, and which way it looks.
   view(fov: number, aspect: number): { position: Vector3; turn: Quaternion } {
-    const { chair, walker, state } = this,
-      way = chair.yaw,
+    const { walker, state } = this,
       seat = seen({
-        x: chair.x - 4 * Math.sin(way),
-        y: chair.y + 4 * Math.cos(way),
-        z: FLOOR + EYE,
+        // The head goes a little with the look.
+        x: SEAT.x + 7 * Math.sin(this.yaw),
+        y: SEAT.y + 7 * (1 - Math.cos(this.yaw)),
+        z: SEAT.z,
       }),
       sit = turned(this.yaw, this.pitch + DOWNWARD)
     if (state === 'sit') {
@@ -312,10 +295,11 @@ export class Study {
     }
     const into = state === 'in',
       stand = into ? this.start : { ...walker, eye: seen({ ...walker, z: walker.eye }) },
-      k = smooth(this.seated / 0.72)
+      t = this.time / ENTER,
+      k = smooth(into ? t : 1 - t)
     return {
       position: stand.eye.clone().lerp(seat, k),
-      turn: turned(stand.yaw, stand.pitch).slerp(sit, smooth(this.seated)),
+      turn: turned(stand.yaw, stand.pitch).slerp(sit, k),
     }
   }
   // The place on the middle screen behind a point of the picture. The point runs from -1 to 1, to the

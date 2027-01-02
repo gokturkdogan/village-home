@@ -578,6 +578,25 @@ kbd {
 #call svg {
   display: none;
 }
+/* At the computer upstairs nobody walks, and whoever leans to its screen needs nothing but that. */
+[data-desk] :is(#stick, #sprint),
+[data-screen] :is(#map, #reticle, #ride) {
+  display: none !important;
+}
+#away {
+  position: fixed;
+  left: max(var(--pad), env(safe-area-inset-left));
+  top: calc(env(safe-area-inset-top) + 6px);
+  min-height: 44px;
+  padding: 0 16px 0 10px;
+  gap: 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  touch-action: none;
+}
+#away svg {
+  display: none;
+}
 /* What the driver needs: speed, camera and lamps, on a phone also the pedals. */
 #dash p {
   position: fixed;
@@ -1159,16 +1178,17 @@ body:has(#cars[open]) header {
     display: none !important;
   }
 }
-/* Aside in the car, above the map, where they hide neither the road nor the dials. */
+/* Aside in the car and at the desk, above the map, where they hide neither the road nor the dials, nor
+the keys of the computer. */
 @media not (pointer: coarse) {
-  [data-seated] :is(#act, #ride) {
+  :is([data-seated], [data-desk]) :is(#act, #ride) {
     left: max(var(--pad), env(safe-area-inset-left));
     transform: none;
   }
-  [data-seated] #act {
+  :is([data-seated], [data-desk]) #act {
     bottom: calc(var(--low) + var(--map) + 12px);
   }
-  [data-seated] #ride {
+  :is([data-seated], [data-desk]) #ride {
     bottom: calc(var(--low) + var(--map) + 68px);
   }
 }
@@ -1264,6 +1284,26 @@ body:has(#cars[open]) header {
   }
   #call svg {
     display: block;
+  }
+  /* Held sideways it has only a narrow strip beside the screen, like the button in the other corner. */
+  #away {
+    left: max(9px, env(safe-area-inset-left));
+    top: var(--top);
+    width: 46px;
+    min-height: 46px;
+    padding: 0;
+  }
+  #away :is(kbd, span) {
+    display: none;
+  }
+  #away svg {
+    display: block;
+  }
+  [data-screen] #expand {
+    display: none;
+  }
+  [data-screen] header {
+    right: max(9px, env(safe-area-inset-right));
   }
   /* Within reach of the right thumb, above the run button. */
   #act,
