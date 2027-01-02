@@ -241,7 +241,8 @@ export const HILL: [x: number, y: number, z: number, steep: number][] = [
 const BAY: Point[] = [up(152.5, 120), up(160, 250), up(167, 110)]
 // The mound beside it, where the concrete has just ended: as high as three cars on top of each other.
 // It lies where it was drawn on the map. Toward the road and around the wide place stands a wall of
-// earth. Behind its top it falls gently, full of tea, and becomes the fields behind it at `foot`.
+// earth. Behind its top it falls gently, full of tea, and becomes the foot of the tea hill of src/kubbe.ts
+// at `foot`.
 export const MOUND = {
   high: 450,
   wall: 3.4,

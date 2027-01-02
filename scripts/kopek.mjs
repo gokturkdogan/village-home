@@ -1,18 +1,18 @@
-// Makes assets/Kopek.glb, the chihuahua beside the dog house, from the model the user gave.
+// Makes assets/Kopek.glb, the chihuahua of the house, from the model the user gave.
 // npm run kopek
 // The given file stays as it is. It came without any colour, so the coat is painted here after the
 // photo of the user's own dog: a fawn back, a pale face, white throat, chest and belly, a brown nose,
-// dark rims and brown stains around the eyes, pink inside the ears. The garden has no lamps or sun of
-// its own, so daylight and the shadow on the lawn are worked into the colours as well. That ties them
-// to where the dog stands and looks: run this again after moving it in src/nav-patches.ts.
+// dark rims and brown stains around the eyes, pink inside the ears. It came as one piece that cannot
+// move either, so scripts/kopek-iskelet.mjs hangs its skin on bones. The fourth colour is how much of
+// the sky each point sees past the body itself. src/kopek.ts lights it from that, wherever it runs.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
-import { blocks } from '../src/nav-patches.ts'
+import { BONES, LONG, SIZE, lay } from '../src/kopek-kemik.ts'
 import { open } from './araba-glb.mjs'
-import { GROUND } from './avlu-sekil.mjs'
+import { all, between, lid, lips, mouth, sleeve, tongue, weigh } from './kopek-iskelet.mjs'
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 export const SOURCE = {
@@ -23,18 +23,9 @@ export const SOURCE = {
 // The given dog: x across with its middle at MID, y from the nose to the tail, z up from the ground.
 // One of its units is SIZE centimetres here, which makes it 24 cm high at the shoulder.
 const MID = 1.3157,
-  LONG = 3.6,
   EYES = [0.8735, 1.7575].map((x) => [x, 0.597, 3.571])
-export const SIZE = 7.3,
-  // Where it looks on the plan, to the house and to whoever comes from there.
-  AHEAD = [-Math.cos(0.6), -Math.sin(0.6)],
-  PLACE = blocks.find(({ name }) => name === 'Köpek').at,
-  // Its paws stand in the grass, not on top of it.
-  SINK = 0.3
 // Triangles up close and from some steps away.
-const MANY = { Köpek: 100000, 'Köpek uzaktan': 6000 }
-// The low sun of the whole scene, as in src/koy-isik.ts: x, up, y of the plan.
-const SUN = unit([-0.8, 0.24, 0.56])
+const MANY = { Köpek: 90000, 'Köpek uzaktan': 6000 }
 
 function unit(v) {
   const n = Math.hypot(...v) || 1
@@ -80,6 +71,7 @@ const COAT = Object.fromEntries(
     nose: [134, 94, 90],
     nostril: [44, 26, 25],
     lip: [92, 66, 58],
+    mouth: [84, 40, 38],
     rim: [50, 31, 24],
     stain: [160, 106, 74],
     pink: [205, 148, 140],
@@ -152,13 +144,13 @@ function coat(p, n) {
     over('stain', 0.7 * spot([side, y, z], [0.72, 1.56, 4.06], [0.12, 0.16, 0.16], 0.9))
   }
   // The dark skin around nose and mouth shows through thin white hair.
-  const mouth = y < 0.15 ? 3.2 - 0.47 * Math.max(0, y) : 3.13 - 0.13 * (y - 0.15),
-    gap = z - (side < 0.1 && y < 0.15 ? 3.2 - 0.6 * side : mouth)
+  const gap = z - (side < 0.1 && y < 0.15 ? 3.2 - 0.6 * side : lips(y))
   if (y < 0.75 && z < 3.55 && side < 0.5) {
     const near = ramp(0.5, 0.1, y)
     over('lip', 0.75 * near * ramp(0.26, 0.06, side) * ramp(0.2, 0.04, Math.abs(gap)))
     over('lip', 0.25 * near * (1 + 1.4 * rough))
     over('lip', 0.85 * ramp(0.6, 0.45, y) * ramp(0.03, 0.006, Math.abs(gap)))
+    over('mouth', 0.8 * ramp(0.62, 0.5, y) * ramp(0.016, 0.003, Math.abs(gap)))
     over('lip', 0.4 * ramp(0.5, 0.15, y) * ramp(0.02, -0.06, gap))
     over('nose', spot(p, [MID, 0.02, 3.392], [0.212, 0.2, 0.142], 0.22))
     over(
@@ -255,7 +247,8 @@ function fewer({ p, c, i, ball }, triangles, keepEyes) {
   return { points: [...ids.keys()], faces }
 }
 
-// Whether something stands in the way of a ray: boxes in boxes around triangles.
+// Whether something stands in the way of a ray, up to `reach` times its length: boxes in boxes around
+// triangles.
 function blocker(p, faces) {
   const all = []
   for (let f = 0; f < faces.length; f += 3) {
@@ -278,9 +271,9 @@ function blocker(p, faces) {
     return { low, high, kids: [grow(sorted.slice(0, half)), grow(sorted.slice(half))] }
   }
   const tree = grow(all)
-  const hits = (box, o, d) => {
+  const hits = (box, o, d, reach) => {
     let near = 0,
-      far = 1e9
+      far = reach
     for (let k = 0; k < 3; k++) {
       const a = (box.low[k] - o[k]) / d[k],
         b = (box.high[k] - o[k]) / d[k]
@@ -288,7 +281,7 @@ function blocker(p, faces) {
       far = Math.min(far, Math.max(a, b))
     }
     if (near > far) return false
-    if (box.kids) return hits(box.kids[0], o, d) || hits(box.kids[1], o, d)
+    if (box.kids) return hits(box.kids[0], o, d, reach) || hits(box.kids[1], o, d, reach)
     return box.list.some(({ a, u, v }) => {
       const h = cross(d, v),
         det = dot(u, h)
@@ -298,65 +291,48 @@ function blocker(p, faces) {
       if (m < 0 || m > 1) return false
       const q = cross(s, u),
         w = dot(d, q) / det
-      return w >= 0 && m + w <= 1 && dot(v, q) / det > 1e-4
+      const t = dot(v, q) / det
+      return w >= 0 && m + w <= 1 && t > 1e-4 && t < reach
     })
   }
-  return (o, d) => hits(tree, o, d)
+  return (o, d, reach = 1e9) => hits(tree, o, d, reach)
 }
 // Even directions around a point.
 const AROUND = Array.from({ length: 180 }, (_, k) => {
-    const up = 1 - (2 * k + 1) / 180,
-      r = Math.sqrt(1 - up * up),
-      a = k * Math.PI * (3 - Math.sqrt(5)) + 0.1
-    return [r * Math.cos(a), up, r * Math.sin(a)]
-  }),
-  SKY = [0.95, 0.98, 1.04],
-  LAWN = [0.44, 0.44, 0.38],
-  GLOW = [0.34, 0.29, 0.22],
-  // The sun is not a point, so its shadows have soft edges.
-  RAYS = [
-    [0, 0],
-    [0.09, 0],
-    [-0.09, 0],
-    [0, 0.09],
-    [0, -0.09],
-  ].map(([a, b]) => unit([SUN[0] + a * SUN[2], SUN[1] + b, SUN[2] - a * SUN[0]]))
-function daylight(at, n, hidden) {
-  const from = at.map((v, k) => v + n[k] * 0.0025),
-    sum = [0, 0, 0]
-  let most = 0
+  const up = 1 - (2 * k + 1) / 180,
+    r = Math.sqrt(1 - up * up),
+    a = k * Math.PI * (3 - Math.sqrt(5)) + 0.1
+  return [r * Math.cos(a), up, r * Math.sin(a)]
+})
+// How much of what is around it a point sees past the body, 0 to 1.
+function sees(at, n, hidden) {
+  const from = at.map((v, k) => v + n[k] * 0.0025)
+  let most = 0,
+    free = 0
   for (const d of AROUND) {
     const w = dot(n, d)
     if (w <= 0.02) continue
     most += w
-    // What hides the sky is itself lit a little.
-    const shut = hidden(from, d)
-    for (let k = 0; k < 3; k++) sum[k] += w * (shut ? 0.16 : d[1] > 0 ? SKY[k] : LAWN[k])
+    if (!hidden(from, d)) free += w
   }
-  const faces = Math.max(0, dot(n, SUN) + 0.2) / 1.2,
-    sun = faces && (faces * RAYS.filter((d) => !hidden(from, d)).length) / RAYS.length
-  return sum.map((v, k) => v / most + GLOW[k] * sun)
+  return free / most
 }
+// Directions turn into the scene as places do, without the way from the nose.
+const turn = ([x, y, z]) => [-x, z, y]
 
-// From the given axes to the scene: metres, x and y of the plan with up between them.
-const left = [-AHEAD[1], AHEAD[0]].map((v) => -v),
-  turn = ([x, y, z]) => [x * left[0] - y * AHEAD[0], z, x * left[1] - y * AHEAD[1]],
-  lay = ([x, y, z]) => turn([x - MID, y - LONG, z].map((v) => (v * SIZE) / 100))
-export const ORIGIN = [(PLACE[0] - 470) / 100, (GROUND - SINK) / 100, (PLACE[1] - 425) / 100]
-
-// The shadow on the lawn: how much of the sky and the sun the dog takes from it.
+// The shadow on the ground: how much of the sky the trunk takes from it. The paws have their own,
+// src/kopek.ts draws them. Its alpha counts.
 function shadow(hidden) {
-  const N = 44,
-    R = 0.52,
+  const N = 36,
+    R = 0.46,
     p = [],
+    n = [],
     c = [],
     i = []
   for (let b = 0; b <= N; b++)
     for (let a = 0; a <= N; a++) {
-      // It falls away from the sun, so it reaches farther there.
-      const x = ((a / N) * 2 - 1) * R - SUN[0] * 0.16,
-        y = ((b / N) * 2 - 1) * R - SUN[2] * 0.16,
-        at = [x, SINK / 100 + 0.006, y]
+      const [u, v] = [(a / N) * 2 - 1, (b / N) * 2 - 1],
+        at = [u * R, 0.004, v * R]
       let sky = 0,
         most = 0
       for (const d of AROUND) {
@@ -364,29 +340,44 @@ function shadow(hidden) {
         most += d[1]
         if (!hidden(at, d)) sky += d[1]
       }
-      const sun = RAYS.filter((d) => hidden(at, d)).length / RAYS.length,
-        edge = ramp(1, 0.72, Math.max(Math.abs((a / N) * 2 - 1), Math.abs((b / N) * 2 - 1)))
       p.push(at)
-      c.push([0.004, 0.008, 0.002, edge * Math.min(0.85, 0.9 * (1 - sky / most) + 0.24 * sun)])
+      n.push([0, 1, 0])
+      c.push([
+        0.004,
+        0.006,
+        0.004,
+        ramp(1, 0.55, Math.hypot(u, v)) * Math.min(0.85, 1.05 * (1 - sky / most)),
+      ])
       if (a < N && b < N) {
         const k = a + b * (N + 1)
         i.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2)
       }
     }
-  return { p, c, faces: i }
+  return { p, n, c, faces: i }
 }
 
 // Places with 16 bits, which is 0.01 mm here, and colours with 16 bits for the dark eyes.
 function write(parts) {
   const chunks = [],
+    // Where the bones stand, each against its parent, all without a turn.
+    spots = BONES.map(({ at }) => lay(at)),
+    above = BONES.map(({ parent }) => BONES.findIndex(({ name }) => name === parent)),
     json = {
       asset: { version: '2.0', generator: 'scripts/kopek.mjs' },
       scene: 0,
-      scenes: [{ nodes: parts.map((_, k) => k) }],
+      scenes: [{ nodes: [0, ...parts.map((_, k) => BONES.length + k)] }],
       extensionsUsed: ['KHR_materials_unlit', 'KHR_mesh_quantization'],
       extensionsRequired: ['KHR_mesh_quantization'],
-      nodes: [],
+      nodes: BONES.map(({ name }, k) => {
+        const children = above.flatMap((up, c) => (up === k ? [c] : []))
+        return {
+          name,
+          translation: spots[k].map((v, a) => v - (above[k] < 0 ? 0 : spots[above[k]][a])),
+          ...(children.length && { children }),
+        }
+      }),
       meshes: [],
+      skins: [],
       materials: ['Köpek', 'Köpek gölgesi'].map((name, k) => ({
         name,
         pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 },
@@ -404,7 +395,7 @@ function write(parts) {
     total += (bytes.length + 3) & ~3
     return json.bufferViews.length - 1
   }
-  for (const { name, p, c, faces } of parts) {
+  for (const { name, p, n, c, w, faces } of parts) {
     const low = [0, 1, 2].map((k) => p.reduce((m, v) => Math.min(m, v[k]), 9)),
       high = [0, 1, 2].map((k) => p.reduce((m, v) => Math.max(m, v[k]), -9)),
       mid = low.map((v, k) => (v + high[k]) / 2),
@@ -412,26 +403,42 @@ function write(parts) {
       // Neighbours in the list are neighbours on the dog.
       index = Uint32Array.from(faces),
       [to, count] = MeshoptEncoder.reorderMesh(index, true, true),
-      data = Buffer.alloc(count * 16),
+      step = w ? 28 : 20,
+      data = Buffer.alloc(count * step),
       ends = [
         [32767, 32767, 32767],
         [-32767, -32767, -32767],
       ]
     assert(count === p.length && count < 65536)
     p.forEach((at, v) => {
-      const o = to[v] * 16
+      const o = to[v] * step
       for (let k = 0; k < 3; k++) {
-        const w = Math.round(((at[k] - mid[k]) / half) * 32767)
-        ends[0][k] = Math.min(ends[0][k], w)
-        ends[1][k] = Math.max(ends[1][k], w)
-        data.writeInt16LE(w, o + k * 2)
+        const q = Math.round(((at[k] - mid[k]) / half) * 32767)
+        ends[0][k] = Math.min(ends[0][k], q)
+        ends[1][k] = Math.max(ends[1][k], q)
+        data.writeInt16LE(q, o + k * 2)
+        data.writeInt8(Math.round(n[v][k] * 127), o + 16 + k)
       }
-      for (let k = 0; k < 4; k++)
+      for (let k = 0; k < 4; k++) {
         data.writeUInt16LE(Math.round(Math.min(1, c[v][k] ?? 1) * 65535), o + 8 + k * 2)
+        if (w) {
+          data.writeUInt8(w[v].bones[k], o + 20 + k)
+          data.writeUInt8(w[v].parts[k], o + 24 + k)
+        }
+      }
     })
-    const points = view(data, { byteStride: 16, target: 34962 }),
+    const points = view(data, { byteStride: step, target: 34962 }),
       list = view(Buffer.from(Uint16Array.from(index).buffer), { target: 34963 }),
-      add = (a) => json.accessors.push(a) - 1
+      add = (a) => json.accessors.push(a) - 1,
+      row = (byteOffset, componentType, type, normalized) =>
+        add({
+          bufferView: points,
+          byteOffset,
+          componentType,
+          count,
+          type,
+          ...(normalized && { normalized }),
+        })
     json.meshes.push({
       name,
       primitives: [
@@ -446,26 +453,38 @@ function write(parts) {
               min: ends[0],
               max: ends[1],
             }),
-            COLOR_0: add({
-              bufferView: points,
-              byteOffset: 8,
-              componentType: 5123,
-              normalized: true,
-              count,
-              type: 'VEC4',
-            }),
+            COLOR_0: row(8, 5123, 'VEC4', true),
+            NORMAL: row(16, 5120, 'VEC3', true),
+            ...(w && { JOINTS_0: row(20, 5121, 'VEC4'), WEIGHTS_0: row(24, 5121, 'VEC4', true) }),
           },
           indices: add({ bufferView: list, componentType: 5123, count: index.length, type: 'SCALAR' }),
           material: name.endsWith('gölgesi') ? 1 : 0,
         },
       ],
     })
-    json.nodes.push({
-      name,
-      mesh: json.meshes.length - 1,
-      translation: mid.map((v, k) => v + ORIGIN[k]),
-      scale: [half, half, half],
-    })
+    const node = { name, mesh: json.meshes.length - 1 }
+    if (w) {
+      // The bones carry the places out of their 16 bits as well.
+      const carry = Float32Array.from(
+        spots.flatMap((at) => [
+          ...[half, 0, 0, 0, 0, half, 0, 0, 0, 0, half, 0],
+          ...mid.map((v, k) => v - at[k]),
+          1,
+        ]),
+      )
+      json.skins.push({
+        skeleton: 0,
+        joints: BONES.map((_, k) => k),
+        inverseBindMatrices: add({
+          bufferView: view(Buffer.from(carry.buffer)),
+          componentType: 5126,
+          count: BONES.length,
+          type: 'MAT4',
+        }),
+      })
+      node.skin = json.skins.length - 1
+    } else Object.assign(node, { translation: mid, scale: [half, half, half] })
+    json.nodes.push(node)
   }
   json.buffers[0].byteLength = total
   let text = Buffer.from(JSON.stringify(json))
@@ -482,33 +501,117 @@ function write(parts) {
   return Buffer.concat([head, text, mid, ...chunks])
 }
 
+// Points that lost all their triangles go.
+function tidy({ faces, ...rows }) {
+  const used = [...new Set(faces)],
+    to = new Map(used.map((k, v) => [k, v]))
+  for (const k of ['p', 'n', 'c', 'w']) rows[k] = used.map((v) => rows[k][v])
+  return { ...rows, faces: faces.map((v) => to.get(v)) }
+}
 export async function build(bytes) {
   await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready])
   // Needed to let colours count, not only the shape.
   MeshoptSimplifier.useExperimentalFeatures = true
-  const dog = whole(open(bytes).meshes)
+  const dog = whole(open(bytes).meshes),
+    own = dog.p.map(([x, y, z]) => [x - MID, y, z])
   dog.c = dog.p.map((at, k) => (dog.ball[k] < 0 ? coat(at, dog.n[k]) : eye(at, dog.ball[k])))
-  const places = dog.p.map(lay),
+  const places = own.map(lay),
     rough = fewer(dog, 9000, false),
-    hidden = blocker(
-      rough.points.map((k) => places[k]),
-      rough.faces,
-    ),
-    parts = Object.entries(MANY).map(([name, triangles]) => {
-      const { points, faces } = fewer(dog, triangles, name === 'Köpek')
-      return {
+    block = (p) =>
+      blocker(
+        rough.points.map((k) => p[k]),
+        rough.faces,
+      ),
+    hidden = block(places),
+    inside = block(own),
+    // The way to a bone begins a little below the skin.
+    weights = weigh(own, dog.i, (from, to) => {
+      const d = minus(to, from),
+        far = Math.hypot(...d)
+      if (far < 0.12) return false
+      const at = from.map((v, k) => v + (d[k] / far) * 0.06)
+      return inside(at, d, 1 - 0.07 / far)
+    }),
+    // How big the balls of the eyes are, for the lids over them.
+    balls = [0, 1].map((e) => {
+      const far = dog.p.flatMap((at, k) =>
+        dog.ball[k] === e ? [Math.hypot(...minus(at, EYES[e]))] : [],
+      )
+      return far.reduce((a, b) => Math.max(a, b))
+    }),
+    more = [
+      ...EYES.map(([x, y, z], e) =>
+        lid(e ? 0 : 1, [x - MID, y, z], balls[e] + 0.008, (t) =>
+          blend(COAT.rim, blend(COAT.fawn, COAT.pale, 0.4), ramp(0, 0.3, t)),
+        ),
+      ),
+      tongue((t, u, s) =>
+        blend(
+          [0.62, 0.2, 0.2],
+          [0.34, 0.08, 0.085],
+          Math.min(1, 0.75 * ramp(0.25, 0, Math.abs(u)) + (s < 0 ? 0.4 : 0)),
+        ),
+      ),
+      ...mouth(own, (t) => blend([0.085, 0.02, 0.021], [0.012, 0.003, 0.003], t)),
+      sleeve(own, ([x, y, z], n) => coat([x + MID, y, z], n)),
+    ]
+  const parts = Object.entries(MANY).map(([name, triangles]) => {
+    const { points, faces } = fewer(dog, triangles, name === 'Köpek'),
+      part = {
         name,
-        faces,
+        faces: [...faces],
         p: points.map((k) => places[k]),
-        c: points.map((k) => {
-          // Wet eyes shine by themselves, the lids only dim them.
-          const day = daylight(places[k], unit(turn(dog.n[k])), hidden)
-          return dog.c[k].map((v, a) => v * (dog.ball[k] < 0 ? day[a] : 0.6 + 0.4 * day[a]))
-        }),
+        n: points.map((k) => turn(dog.n[k])),
+        c: points.map((k) => [
+          ...dog.c[k],
+          // What lies in the folds of the neck comes to light when the dog bends it.
+          dog.ball[k] < 0
+            ? Math.max(
+                sees(places[k], unit(turn(dog.n[k])), hidden),
+                0.62 *
+                  ramp(1.7, 1.95, own[k][1]) *
+                  ramp(3.1, 2.8, own[k][1]) *
+                  ramp(1.9, 2.2, own[k][2]),
+              )
+            : 1,
+        ]),
+        w: points.map((k) => (dog.ball[k] < 0 ? weights[k] : all('baş'))),
       }
-    })
-  parts.push({ name: 'Köpek gölgesi', ...shadow(hidden) })
-  return { bytes: write(parts), parts }
+    if (name === 'Köpek') {
+      part.faces = part.faces.filter((_, f) => {
+        const t = f - (f % 3),
+          three = [0, 1, 2].map((k) => faces[t + k])
+        return !between(
+          three.map((k) => own[points[k]]),
+          three.map((k) => part.w[k]),
+        )
+      })
+      for (const { p, n, c, w, faces, bone } of more) {
+        const from = part.p.length
+        part.p.push(...p.map(lay))
+        part.n.push(...n.map(turn))
+        part.c.push(...c.map((rgb) => [...rgb, 0.85]))
+        part.w.push(...(w ?? p.map(() => all(bone))))
+        part.faces.push(...faces.map((k) => from + k))
+      }
+    }
+    return tidy(part)
+  })
+  // Without the legs.
+  const high = rough.faces.filter((_, f) => {
+    const t = f - (f % 3)
+    return [0, 1, 2].every((k) => own[rough.points[rough.faces[t + k]]][2] > 1.45)
+  })
+  parts.push({
+    name: 'Köpek gölgesi',
+    ...shadow(
+      blocker(
+        rough.points.map((k) => places[k]),
+        high,
+      ),
+    ),
+  })
+  return { bytes: write(parts), parts, balls }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

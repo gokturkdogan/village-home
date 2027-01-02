@@ -19,6 +19,7 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `harita-*` | `harita-kose` sol alttaki harita ve çağrılan arabanın haritadaki yeri, `harita-buyuk` tam ekran harita: sürükleme, yakınlaştırma ve ışınlanma, `harita-telefon` aynıları dokunarak |
 | `ses` | Hoparlöre giden ses: basmadan önce sessizlik, bahçe ve oda seviyesi, adımlar, motorun devri ve vitesi izlemesi, menüde ve sıfırda susma, kayıtlar gelmeyince gezintinin sürmesi. Kulakla dinleme yerine geçmez |
 | `yerlesim-*` | 10 ekranda (Dynamic Island dahil) taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
+| `kopek` | Kulübesinden salona koşması, karşılaması, havlaması, kapalı kapılardan sinemaya gelişi, uyurken seyrek çizim, ayrılınca yerine dönmesi, telefon |
 | `yukleme` | 9 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme, köpeğin gelişi ve onsuz açılış |
 | `cevrimdisi` | Kurulabilirlik, iOS açılış resimleri, internetsiz açılış, güncellemenin sonraki açılışta gelmesi, bozuk kopyadan kurtulma |
 | `tur-*` | Dokuz yürüyüş rotası, yolda kapalı ev kapılarını düğmeyle açma, dururken çizimin bitmesi |
@@ -49,6 +50,7 @@ try {
 
 ## Tuzaklar
 
+- `denetim.mjs` sayfaları köpeği indirmez: peşimizden gelir, kapı açar, görünürken çizimi sürdürür, bu da durgunluk ve kapı ölçümlerini bozar. Köpekli sayfa `browser.page({ dog: true })` ile açılır. Köpeğin davranışı değişince öbür grupları da bir kez köpekle dene.
 - Beklenmedik sonuçta önce betiği şüpheli say, olayları kaydedip bak.
 - Görünür pencere açma, kullanıcının ekranına karışır.
 - FPS ölçerken sayfaları tek tek koş ve `?stats=1` farkını yaz. `slow` yalnız işlemciyi yavaşlatır, telefon GPU'sunu göstermez.

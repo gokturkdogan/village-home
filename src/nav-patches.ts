@@ -240,8 +240,6 @@ export const blocks: (Box | Disc)[] = [
   { name: 'Çıra bölmesi', x: [1712, 1924], y: [592, 728] },
   { name: 'Köpek kulübesi', x: [1760, 1924], y: [1372, 1520] },
   { name: 'Mama kapları', x: [1722, 1778], y: [1342, 1430] },
-  // Drawn there by scripts/kopek.mjs, in a file of its own.
-  { name: 'Köpek', at: [1796, 1562], r: 46 },
   // The kitchen garden. Narrow gaps between beds in one row are closed too.
   { name: 'Mısırlar, ön', x: [-1548, -1384], y: [568, 992] },
   { name: 'Mısırlar, arka', x: [-1548, -1384], y: [28, 502] },

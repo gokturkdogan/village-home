@@ -216,16 +216,20 @@ export class Gates {
       return d < BODY && d < g.gap(from.x, from.y)
     })
   }
-  // `car` is the outline of every car. What one stands in waits for it too.
-  update(dt: number, visitor: Visitor & { z: number }, car?: readonly Rim[]) {
+  // `car` is the outline of every car. What one stands in waits for it too, and for the dog.
+  update(
+    dt: number,
+    visitor: Visitor & { z: number },
+    car: readonly Rim[] = [],
+    dog?: { z: number; rim: () => readonly Rim[] },
+  ) {
     let moved = false
     for (const g of this.all)
       moved =
-        g.update(
-          dt,
-          elsewhere(g, visitor.z) ? { x: Infinity, y: Infinity } : visitor,
-          g.floor ? [] : car,
-        ) || moved
+        g.update(dt, elsewhere(g, visitor.z) ? { x: Infinity, y: Infinity } : visitor, [
+          ...(g.floor ? [] : car),
+          ...(dog && !elsewhere(g, dog.z) ? dog.rim() : []),
+        ]) || moved
     return moved
   }
   // The gate within reach that the visitor looks toward, the one straight ahead first. Walls

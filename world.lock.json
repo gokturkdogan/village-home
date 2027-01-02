@@ -1,9 +1,9 @@
 {
   "model": {
     "source": "Dag-Evi-2.glb",
-    "sha256": "fd853b3f9b5c04d1cf3f849775cfcec5c18723c954bc04f9e87e837f8d9fb18b",
-    "bytes": 103552060,
-    "packed": "ev-fd853b3f9b5c04d1.bin"
+    "sha256": "f16e185faa439bc7c13688d56134a9d0a79ca151841a82f75f55335c7c9491dd",
+    "bytes": 103450868,
+    "packed": "ev-f16e185faa439bc7.bin"
   },
   "grid": {
     "source": "walk.bin",
@@ -61,8 +61,8 @@
   },
   "dog": {
     "source": "Kopek.glb",
-    "sha256": "bfafaf706a1fc5b2cbc3e0c02f8f6a76f3d326b98fb5ef0fb2da1152fd9d3985",
-    "bytes": 1542644,
-    "packed": "kopek-bfafaf706a1fc5b2.bin"
+    "sha256": "22fc9a31ba925496767853561da566da2d392833f573bf24d9fec01eff7d57c2",
+    "bytes": 2021340,
+    "packed": "kopek-22fc9a31ba925496.bin"
   }
 }

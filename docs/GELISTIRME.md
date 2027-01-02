@@ -7,7 +7,7 @@ Rize Pazar'ın Aktaş köyünde bir tepede duran üç katlı evde ve köyün yol
 | Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
 | Görüntü | Three.js r180, WebGL 2, GLTFLoader |
 | Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | `Dag-Evi-2.glb`, 253 düğüm, 3.786.256 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve köpek (`Kopek.glb`) |
+| Sahne | `Dag-Evi-2.glb`, 253 düğüm, 3.783.676 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve eve gelene koşan, peşinden gelen köpek (`Kopek.glb`) |
 | Uygulama verisi | Oturum belleği. Veritabanı, kullanıcı girişi ve API yok |
 | Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
 

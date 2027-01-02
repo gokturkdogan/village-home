@@ -19,7 +19,7 @@ Aşağıdaki bağlantılar uygulamanın çalışması için gerekmeyen resmî ba
 | Çatıların yeri, ölçüsü ve rengi, orman, çay ve toprak alanları, tek ağaçlar, haritada olmayan yollar | Esri World Imagery uydu görüntüsü | Görüntünün kendisi projede yoktur, üstünden elle ve betikle çizildi |
 | Yükseklik | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), bu bölgede SRTM | Yaklaşık 30 m çözünürlük. Yamaçtaki küçük basamaklar görünmez |
 
-Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun, mezarlıklı çataldan aşağı inen yolun, dört yoldan evin tepesine gelen yolun ve onun yanındaki briket evin evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Yalnız briket evin cephesi, karşısındaki taş duvar ve avludaki taş yığını bu fotoğraflardan düze açılıp kaplama yapıldı (`assets/doku/briket.webp`). Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
+Cepheler, kat sayıları, çeşme, direkler ve araçlar bu kaynaklarda yoktur, çizimdir. İnce mevkii yolunun, ona Soğuksu tarafından çıkan yolun, dört yoldan vadiyi dolanıp son evlere giden yolun, mezarlıklı çataldan aşağı inen yolun, dört yoldan evin tepesine gelen yolun ve onun yanındaki briket evin evleri, duvarları ve eşyaları ev sahibinin araba camından ve yürürken çektiği fotoğraflara göre çizildi, fotoğrafların kendisi projede yoktur. Vadi yolunun üstündeki çay tepesinin biçimi, çayı ve ağaçları ev sahibinin 2 Ocak 2027'de verdiği dört videodan ve bir fotoğraftan ölçüldü, onlar da projede yoktur. Yalnız briket evin cephesi, karşısındaki taş duvar ve avludaki taş yığını bu fotoğraflardan düze açılıp kaplama yapıldı (`assets/doku/briket.webp`). Kamuya açık veya ticari bir yayından önce Esri görüntüsü üstünden çizim yapmanın koşullarını ayrıca denetle.
 
 ## Köyün fotoğrafları
 
@@ -57,7 +57,15 @@ Yeniden üretmek için Python, Pillow ve numpy gerekir: `python3 scripts/koy-fot
 | `cesme` | [Fountain in toulouse.ogg](https://commons.wikimedia.org/wiki/File:Fountain_in_toulouse.ogg) | aldor | Kamu malı |
 | `ari` | [Bee sounds near Cologne, Germany - reinsamba.wav](https://commons.wikimedia.org/wiki/File:Bee_sounds_near_Cologne,_Germany_-_reinsamba.wav) | reinsamba | CC BY 3.0 |
 
-Yeniden üretmek için Python, numpy ve ffmpeg gerekir: `python3 scripts/ses-kayit.py <kaynak klasörü>`. Rüzgâr, yaprak, su kabarcığı, adım, kapı, kepenk, lastik ve motor kayıt değildir, `src/ses-alet.ts` ve `src/motor.ts` üretir.
+Köpeğin sesleri 2 Ocak 2027'de Freesound'daki gerçek şivava kayıtlarından aynı yolla hazırlandı. Hepsi [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) lisanslıdır, ad yazmak şart değildir, yine de ayarlar penceresinde yazar. Kaynak olarak sitenin açık ön dinleme dosyaları (MP3) kullanıldı.
+
+| Dosya | Kayıt | Sahibi |
+| --- | --- | --- |
+| `havlama` (10 havlama) | [Chihuahua Barking.wav](https://freesound.org/people/ritaclare/sounds/353106/) | ritaclare |
+| `sizlanma` (5 sızlanma) | [Chihuahua Whines](https://freesound.org/people/Mewsel/sounds/208031/), [Chihuahua Puppy Whine](https://freesound.org/people/AustinXYZ/sounds/350593/) | Mewsel, AustinXYZ |
+| `soluma` | [20170520 Chihuahua Dog Breathing Heavily](https://freesound.org/people/kijjaz/sounds/393570/) | kijjaz |
+
+Yeniden üretmek için Python, numpy ve ffmpeg gerekir: `python3 scripts/ses-kayit.py <kaynak klasörü>`, köpek için `python3 scripts/ses-kopek.py <kaynak klasörü>`. Rüzgâr, yaprak, su kabarcığı, adım, kapı, kepenk, lastik ve motor kayıt değildir, `src/ses-alet.ts` ve `src/motor.ts` üretir.
 
 ## Arabalar
 
@@ -77,7 +85,7 @@ Yeniden üretmek için Python, numpy ve ffmpeg gerekir: `python3 scripts/ses-kay
 
 ## Köpek
 
-`assets/chihuahua/Dog-Chihuahua.glb` [Dog-Chihuahua](https://sketchfab.com/3d-models/dog-chihuahua-84a3f9020b3a4788986bc1d525324c4e) modelidir, yapan thanatosforest, lisans [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (dosyanın kendi künyesinden). Kullanıcı verdi. Oyundaki köpek ondan üretilir: küçültülür, sadeleştirilir ve kullanıcının köpeğinin fotoğrafına göre boyanır. Yapanın adı ve lisansı oyunda yazar, kaldırma. Lisans ticari kullanıma izin vermez: ticari bir yayından önce modeli değiştir veya yapandan izin al. Fotoğraf depoda durmaz, yalnız renkleri okundu.
+`assets/chihuahua/Dog-Chihuahua.glb` [Dog-Chihuahua](https://sketchfab.com/3d-models/dog-chihuahua-84a3f9020b3a4788986bc1d525324c4e) modelidir, yapan thanatosforest, lisans [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (dosyanın kendi künyesinden). Kullanıcı verdi. Oyundaki köpek ondan üretilir: küçültülür, sadeleştirilir, kullanıcının köpeğinin fotoğrafına göre boyanır ve iskelet, ağız içi, dil ve göz kapağı eklenir. Yapanın adı ve lisansı oyunda yazar, kaldırma. Lisans ticari kullanıma izin vermez: ticari bir yayından önce modeli değiştir veya yapandan izin al. Fotoğraf depoda durmaz, yalnız renkleri okundu.
 
 ## Lisans
 

@@ -29,6 +29,7 @@ import { Gates, Shutter } from './gates.ts'
 import { Ride } from './surus.ts'
 import { createCars } from './araba-model.ts'
 import { createDog } from './kopek.ts'
+import { Mind } from './kopek-akil.ts'
 import { frame, type View } from './ucus.ts'
 import { forget, keep, lacks } from './cevrimdisi.ts'
 
@@ -180,7 +181,7 @@ export function depths(x: number, y: number) {
 const CLEAR = 150,
   // From the air one looks at it, and nothing else is drawn whole.
   ALOFT = 700
-const TRIANGLES = 3786256
+const TRIANGLES = 3783676
 export async function createWorld(canvas: HTMLCanvasElement, progress: (percent: number) => void) {
   if (!canvas.getContext('webgl2', { alpha: false, antialias: true }))
     throw new Error('WebGL 2 açılamadı. Donanım hızlandırmasını ve tarayıcı desteğini kontrol et.')
@@ -302,8 +303,24 @@ float tree(vec2 q){
   )
   horizon.renderOrder = -1000
   scene.add(horizon)
-  const cars = createCars(renderer, scene, camera, sky, ride)
-  let dog: Awaited<ReturnType<typeof createDog>> | undefined
+  const cars = createCars(renderer, scene, camera, sky, ride),
+    mind = new Mind(walker, gates, ride)
+  let dog: Awaited<ReturnType<typeof createDog>> | undefined,
+    nap = 0,
+    shown = false
+  // One moment of the dog. Returns whether the picture shows something new of it.
+  function roam(dt: number) {
+    if (!dog) return false
+    mind.update(dt)
+    // Asleep it only breathes, and for that a few pictures a second are enough.
+    nap += dt
+    if (mind.asleep && nap < 0.12) return false
+    if (Math.hypot(walker.x - mind.x, walker.y - mind.y) < 4500) dog.pose(nap, mind)
+    nap = 0
+    const before = shown
+    shown = dog.seen(camera)
+    return shown || before
+  }
   let fov = 61
   function resize() {
     const w = Math.max(1, canvas.clientWidth),
@@ -384,8 +401,10 @@ float tree(vec2 q){
     const lost: unknown[] = []
     // Without the dog everything else goes on, so this is no reason to tell anybody.
     try {
-      dog = await createDog(await unpack(lock.dog))
-      scene.add(dog.all)
+      const made = await createDog(await unpack(lock.dog))
+      made.pose(0, mind)
+      scene.add(made.all)
+      dog = made
       came()
     } catch (e) {
       console.warn(e)
@@ -408,6 +427,9 @@ float tree(vec2 q){
     draw,
     hover,
     pose: cars.pose,
+    // The dog, once it has come.
+    roam,
+    pet: () => dog && { mind, body: dog.body },
     arrive,
     renderer,
     scene,

@@ -937,9 +937,9 @@ export const BARE: [reach: number, line: Point[]][] = [
   ],
 ]
 export const TREES: TreeSpot[] = [
-  // Two conifers beside the brick house on the hill, two small ones on the ridge.
-  ['ladin', -28560, -23780, 1080],
-  ['ladin', -28060, -23420, 1230],
+  // Two conifers below the brick house on the hill, two small ones on the ridge.
+  ['ladin', -28220, -25120, 600],
+  ['ladin', -27800, -25330, 640],
   ['ladin', -23300, -21700, 620],
   ['ladin', -22900, -21450, 560],
   // Persimmons behind the mandarins.
@@ -952,27 +952,29 @@ export const TREES: TreeSpot[] = [
   ['ladin', -30120, -19950, 1050],
   ['meyve', -29900, -19420, 620],
   ['ladin', -29700, -20250, 880],
-  ['ladin', -28781, -19780, 900],
-  ['ladin', -28652, -19432, 1120],
-  ['ladin', -28686, -19031, 800],
-  ['gürgen', -28797, -18595, 1150],
-  // Along the muddy part: two bare ones on the edge, the old alder with moss.
-  ['gürgen', -29755, -18176, 900],
-  ['ceviz', -28803, -17546, 980],
-  ['gürgen', -26736, -16063, 1380],
-  ['gürgen', -27380, -17529, 900],
-  ['ceviz', -25863, -15609, 620],
+  ['ladin', -29400, -20080, 680],
+  ['ladin', -29210, -19760, 760],
+  ['ladin', -28990, -19330, 560],
+  ['çıplak', -28797, -18595, 850],
+  // Along the muddy part: two bare ones on the edge, the old alder with moss, two thin ones after it.
+  // They have no leaves, so the tea behind them shows as in the photos.
+  ['çıplak', -29755, -18176, 900],
+  ['çıplak', -28803, -17546, 980],
+  ['çıplak', -28555, -18060, 1450],
+  ['çıplak', -28003, -17720, 720],
+  ['çıplak', -28343, -17985, 640],
   // Thin ones that lean over the road.
   ['gürgen', -26019, -12497, 760],
-  ['gürgen', -26458, -11975, 690],
-  ['gürgen', -26914, -11404, 880],
+  ['çıplak', -26458, -11975, 690],
+  ['çıplak', -27010, -11420, 620],
   ['gürgen', -25601, -12969, 900],
-  // The wood above the far side of the valley.
-  ['gürgen', -27569, -11178, 900],
-  ['gürgen', -27562, -10541, 1000],
-  ['gürgen', -27939, -10851, 1111],
-  ['gürgen', -28056, -10287, 1157],
-  ['gürgen', -28434, -10895, 902],
+  // Thin ones on the bank above the far side of the valley, the tea of src/kubbe.ts begins behind them,
+  // and the wood after it.
+  ['gürgen', -28080, -11200, 560],
+  ['çıplak', -27930, -11080, 700],
+  ['gürgen', -28230, -10960, 760],
+  ['gürgen', -28610, -10480, 900],
+  ['çıplak', -28640, -10880, 820],
   ['ceviz', -28563, -10102, 1314],
   ['gürgen', -28854, -10671, 1113],
   ['gürgen', -29021, -9964, 1051],
@@ -1005,7 +1007,7 @@ export const TREES: TreeSpot[] = [
   ['gürgen', -29625, -13484, 900],
   ['gürgen', -31114, -15456, 760],
   ['gürgen', -28761, -14042, 620],
-  ['ladin', -28010, -12870, 660],
+  ['ladin', -27500, -12300, 420],
   ['gürgen', -33180, -12060, 1120],
   ['gürgen', -33330, -12420, 1180],
   ['gürgen', -33060, -12640, 1060],
@@ -1080,10 +1082,10 @@ export const MASTS: Mast[] = [
   { kind: 'kafes', at: [-56800, -14950], h: 930, lamp: false, to: [] },
   // The lamp behind the unfinished house.
   { kind: 'ahşap', at: [-31250, -29150], h: 760, lamp: true, to: [] },
-  // The next masts of the high voltage stand on the hill above the white house and behind it, the
-  // wires cross the road before the drive. The way to our house passes behind the first one and does
-  // not see it.
-  { kind: 'pilon', at: [-23500, -19300], h: 1300, lamp: false, to: [12] },
+  // The next masts of the high voltage stand in the hollow above the white house and behind it, the
+  // wires cross the road before the drive. The tea hill hides the first one from the road around the
+  // valley and from the way to our house, see src/kubbe.ts.
+  { kind: 'pilon', at: [-25113, -23745], h: 900, lamp: false, to: [12] },
   { kind: 'pilon', at: [-26600, -26500], h: 1300, lamp: false, to: [-41] },
 ]
 const wall = (
@@ -1177,19 +1179,19 @@ export const PIECES: Piece[] = [
   wall([-30199, -19204], [-29923, -18988], { look: 'briket', high: 130, ivy: 0.9 }, 12),
   wall([-29923, -18988], [-29641, -18778], { look: 'briket', high: 130, ivy: 0.9 }, 12),
   wall([-29641, -18778], [-29354, -18574], { look: 'briket', high: 130, ivy: 0.9 }, 12),
-  // Laurels over the muddy part.
+  // Laurels over the muddy part. After the old alder they are cut low, in the bend they are tall again.
   { name: 'yol defnesi', at: [-29050, -18578], a: 0, half: [36, 36], high: 520 },
   { name: 'yol defnesi', at: [-28741, -18401], a: 77, half: [36, 36], high: 600 },
-  { name: 'yol defnesi', at: [-28437, -18121], a: 154, half: [36, 36], high: 560 },
-  { name: 'yol defnesi', at: [-28002, -17889], a: 231, half: [36, 36], high: 640 },
-  { name: 'yol defnesi', at: [-27701, -17513], a: 308, half: [36, 36], high: 480 },
-  { name: 'yol defnesi', at: [-27184, -16974], a: 25, half: [36, 36], high: 420 },
-  { name: 'yol defnesi', at: [-26977, -16596], a: 102, half: [36, 36], high: 360 },
-  { name: 'yol defnesi', at: [-26088, -14528], a: 179, half: [36, 36], high: 620 },
-  { name: 'yol defnesi', at: [-26061, -14056], a: 256, half: [36, 36], high: 760 },
-  { name: 'yol defnesi', at: [-25963, -13586], a: 333, half: [36, 36], high: 720 },
+  { name: 'yol defnesi', at: [-28437, -18121], a: 154, half: [36, 36], high: 260 },
+  { name: 'yol defnesi', at: [-28002, -17889], a: 231, half: [36, 36], high: 250 },
+  { name: 'yol defnesi', at: [-27701, -17513], a: 308, half: [36, 36], high: 230 },
+  { name: 'yol defnesi', at: [-27184, -16974], a: 25, half: [36, 36], high: 240 },
+  { name: 'yol defnesi', at: [-26977, -16596], a: 102, half: [36, 36], high: 210 },
+  { name: 'yol defnesi', at: [-26150, -12870], a: 179, half: [36, 36], high: 600 },
+  { name: 'yol defnesi', at: [-26220, -12640], a: 256, half: [36, 36], high: 700 },
+  { name: 'yol defnesi', at: [-26160, -13010], a: 333, half: [36, 36], high: 620 },
   { name: 'yol defnesi', at: [-25888, -13131], a: 50, half: [36, 36], high: 560 },
-  { name: 'yol defnesi', at: [-26067, -15079], a: 127, half: [36, 36], high: 420 },
+  { name: 'yol defnesi', at: [-26067, -15079], a: 127, half: [36, 36], high: 230 },
   // Two small graves with blue fences under the conifer, a pole that lost its arm.
   { name: 'çitli mezar', at: [-27520, -12575], a: -20, half: [95, 70], paint: 3108789 },
   { name: 'çitli mezar', at: [-27740, -12680], a: -14, half: [95, 70], paint: 3897008 },
@@ -1643,7 +1645,7 @@ export const COVER: { line: Point[]; up: number; what: 'sarmaşık' | 'eğrelti'
   },
   {
     what: 'defne',
-    up: 560,
+    up: 300,
     line: [
       [-29267, -18527],
       [-28876, -18259],
@@ -1657,7 +1659,7 @@ export const COVER: { line: Point[]; up: number; what: 'sarmaşık' | 'eğrelti'
   },
   {
     what: 'sarmaşık',
-    up: 430,
+    up: 300,
     line: [
       [-29831, -18924],
       [-29334, -18565],
@@ -1673,7 +1675,7 @@ export const COVER: { line: Point[]; up: number; what: 'sarmaşık' | 'eğrelti'
   },
   {
     what: 'eğrelti',
-    up: 360,
+    up: 260,
     line: [
       [-27461, -17019],
       [-27096, -16550],
@@ -1687,7 +1689,7 @@ export const COVER: { line: Point[]; up: number; what: 'sarmaşık' | 'eğrelti'
   },
   {
     what: 'defne',
-    up: 620,
+    up: 320,
     line: [
       [-26438, -15203],
       [-26325, -14718],

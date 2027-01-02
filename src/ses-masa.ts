@@ -2,7 +2,7 @@
 // dull behind walls, each place answers with its own echo.
 import { Matrix4, Vector3, type PerspectiveCamera } from 'three'
 import { RATE, STEPS, echoes, endless, floors, single, step, type Echo, type Wave } from './ses-alet.ts'
-import { MARGIN, calls, loops, type Call, type Recorded } from './ses-kayit.ts'
+import { MARGIN, calls, loops, voices, type Call, type Recorded, type Uttered } from './ses-kayit.ts'
 import type { Endless, Single } from './ses-alet.ts'
 import type { Floor, Space } from './ses-yer.ts'
 
@@ -32,7 +32,7 @@ export async function prepare(store: Store) {
 // The recordings are not needed to walk around. Without one the rest still plays.
 export const fetchAll = (store: Store) =>
   Promise.all(
-    Object.entries({ ...calls, ...loops }).map(async ([name, { url }]) => {
+    Object.entries({ ...calls, ...voices, ...loops }).map(async ([name, { url }]) => {
       try {
         const answer = await fetch(url)
         if (!answer.ok) throw new Error(url + ' ' + answer.status)
@@ -147,7 +147,7 @@ export class Desk {
   }
   // Plays something once. `box` picks one call out of a row.
   once(
-    name: Single | Call | `adım ${Floor}${number}`,
+    name: Single | Call | Uttered | `adım ${Floor}${number}`,
     to: AudioNode,
     {
       gain = 1,

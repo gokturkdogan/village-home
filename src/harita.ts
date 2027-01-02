@@ -4,7 +4,7 @@
 // centimetres, see docs/HARITA.md.
 import { AREA, COVER, cover } from './aktas.ts'
 import { WALLS, fromWalls } from './cevre.ts'
-import { houses, piecesNear, turned } from './koy.ts'
+import { houses, piecesNear, rows, turned } from './koy.ts'
 import type { Ride } from './surus.ts'
 import { clamp, exp, room, stops, type Walk } from './world.ts'
 
@@ -62,7 +62,16 @@ function green() {
   ground.height = COVER.high
   const paint = ground.getContext('2d')!,
     picture = paint.createImageData(COVER.wide, COVER.high),
-    tint = (k: number, c: number) => (GROUND[cover[k]] ?? GROUND[0])[c]
+    // On the tea hill stands no wood, whatever the picture from above shows, see src/kubbe.ts.
+    lies = cover.map((kind, k) =>
+      rows(
+        COVER.x + ((k % COVER.wide) + 0.5) * COVER.step,
+        COVER.y + (Math.floor(k / COVER.wide) + 0.5) * COVER.step,
+      )
+        ? 0
+        : kind,
+    ),
+    tint = (k: number, c: number) => (GROUND[lies[k]] ?? GROUND[0])[c]
   // Each dot takes a share of its neighbours, so no square edges remain.
   for (let k = 0; k < cover.length; k++) {
     for (let c = 0; c < 3; c++) {

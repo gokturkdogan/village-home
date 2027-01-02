@@ -6,6 +6,7 @@ import { RAISE, clamp, lone, roofs, share, slope, ways, type Point, type Roof } 
 import * as briket from './briket.ts'
 import * as ince from './ince.ts'
 import * as inis from './inis.ts'
+import * as kubbe from './kubbe.ts'
 import * as sirt from './sirt.ts'
 import * as tepe from './tepe.ts'
 import * as vadi from './vadi.ts'
@@ -15,7 +16,8 @@ const RAD = Math.PI / 180
 // Six stretches of road were photographed: src/yamac.ts leads up to where src/ince.ts begins,
 // src/vadi.ts goes on from its crossing around the valley, src/inis.ts leaves its fork beside the
 // graves, src/sirt.ts leads from the crossing to the nose of the ridge, and src/tepe.ts to our house.
-// src/briket.ts is a single house between them with the lane beside it.
+// src/briket.ts is a single house between them with the lane beside it, src/kubbe.ts the tea hill between
+// the road around the valley and the way to our house.
 // The last yards are those of the slopes, see src/cevre.ts.
 const HOMES = {
     ...ince.HOMES,
@@ -63,6 +65,7 @@ const HOMES = {
     ...tepe.TREES,
     ...sirt.TREES,
     ...briket.TREES,
+    ...kubbe.TREES,
   ],
   GONE = [...ince.GONE, ...tepe.NONE]
 export const PADS = [
@@ -73,6 +76,7 @@ export const PADS = [
   ...sirt.PADS,
   ...tepe.PADS,
   ...briket.PADS,
+  ...kubbe.PADS,
 ].map((pad) => ({ ...pad, level: pad.level - RAISE }))
 // Each list counts from its own first pole. −1 is the very first one of all, −2 the next: there a
 // cable goes on that another list began.
@@ -619,6 +623,7 @@ const clearings = strips([
   ...sirt.BARE,
   ...tepe.BARE,
   ...briket.BARE,
+  ...kubbe.BARE,
 ])
 const bare = (x: number, y: number) =>
   clearings.some(
@@ -745,6 +750,7 @@ export const garden = within([
     ...sirt.GARDENS,
     ...tepe.GARDENS,
     ...briket.GARDENS,
+    ...kubbe.GARDENS,
   ]),
   wild = within([
     ...ince.WILD,
@@ -754,6 +760,8 @@ export const garden = within([
     ...tepe.WILD,
     ...briket.WILD,
   ]),
+  // Where its rows stand close, see src/bitki.ts.
+  rows = within(kubbe.GARDENS),
   // Earth the photos show bare.
   soil = within([...inis.SOIL, ...sirt.SOIL, ...tepe.SOIL, ...briket.SOIL]),
   dust = within(briket.DUST),

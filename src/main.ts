@@ -350,7 +350,8 @@ async function init() {
         world.pose(dt)
         moved = true
       }
-      moved = gates.update(dt, walker, ride.rims()) || moved
+      moved = world.roam(dt) || moved
+      moved = gates.update(dt, walker, ride.rims(), world.pet()?.mind) || moved
       reach()
     }
     if (menu.full) atlas.move(dt)

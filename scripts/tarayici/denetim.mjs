@@ -2434,6 +2434,137 @@ const groups = {
       await p.close()
     }
   },
+  // The chihuahua from its house to the living room and back again.
+  async kopek({ ok, note }) {
+    const init = () => {
+        // A row of ten barks is 4.5 seconds long. Nothing else is.
+        const begin = AudioBufferSourceNode.prototype.start
+        window.barks = 0
+        AudioBufferSourceNode.prototype.start = function (...a) {
+          if (Math.abs(this.buffer?.duration - 4.5) < 0.2) window.barks++
+          return begin.apply(this, a)
+        }
+      },
+      state = () => {
+        const { walker: w, pet, scene } = window.ev,
+          { mind: m } = pet()
+        return {
+          mode: m.mode,
+          pose: m.wish.pose,
+          asleep: m.asleep,
+          at: [m.x, m.y, m.z].map(Math.round),
+          far: Math.hypot(m.x - w.x, m.y - w.y),
+          level: Math.abs(m.z - w.z) < 60,
+          kennel: Math.hypot(m.x - 1796, m.y - 1562),
+          open: m.gates.all.filter((g) => g.goal).map((g) => g.name),
+          parts: ['Köpek', 'Köpek_uzaktan'].map((n) => scene.getObjectByName(n).visible),
+        }
+      },
+      here = async (p, name, ms) => {
+        const came = await p.until(
+          () => {
+            const { walker: w, pet } = window.ev,
+              { mind: m } = pet()
+            return (
+              m.mode !== 'koş' && Math.abs(m.z - w.z) < 60 && Math.hypot(m.x - w.x, m.y - w.y) < 330
+            )
+          },
+          [],
+          ms,
+        )
+        ok(came, name + ' gelmedi ' + JSON.stringify(await p.eval(state)))
+        return came
+      },
+      frames = async (p, ms) => {
+        const count = () => p.eval(() => window.ev.renderer.info.render.frame),
+          before = await count()
+        await wait(ms)
+        return ((await count()) - before) / (ms / 1000)
+      },
+      // Comes in from the road with every door shut.
+      home = async (p, ...at) => {
+        ok(await p.until(() => !!window.ev.pet(), [], 15000), 'köpek inmedi')
+        const s = await p.eval(state)
+        ok(s.mode === 'yuva' && s.kennel < 3, 'yerinde değil ' + JSON.stringify(s))
+        await p.click('#start')
+        await p.eval((at) => {
+          for (const g of window.ev.gates.all) g.goal = 0
+          window.ev.walker.spawn(...at)
+        }, at)
+      },
+      desk = { dog: true, init, size: [960, 540] },
+      [p, r, q] = await Promise.all([
+        browser.page(desk),
+        browser.page(desk),
+        browser.page({ dog: true, ...phone }),
+      ])
+    const greet = async () => {
+      const since = Date.now()
+      await home(p, 560, 540, 0, 62, -14)
+      if (await here(p, 'salona', 15000)) note(`salona ${((Date.now() - since) / 1000).toFixed(1)} sn`)
+      await wait(2500)
+      let s = await p.eval(state)
+      ok(s.mode === 'selam' && s.parts.join() === 'true,false', 'karşılamadı ' + JSON.stringify(s))
+      const barks = await p.eval(() => window.barks)
+      ok(barks >= 2, 'havlamadı ' + barks)
+      if (photo) await p.photo('kopek-salon')
+      ok((await frames(p, 500)) > 5, 'köpek görünürken çizim duruyor')
+      // They leave: it goes home, and nothing moves any more.
+      await p.eval(() => window.ev.walker.spawn(-107200, -59700, -13646, 230, 4))
+      ok(
+        await p.until(() => window.ev.pet().mind.mode === 'yuva', [], 20000),
+        'dönmedi ' + JSON.stringify(await p.eval(state)),
+      )
+      await wait(1500)
+      s = await p.eval(state)
+      ok(s.kennel < 20 && !s.open.length, 'yerinde değil ' + JSON.stringify(s))
+      ok((await frames(p, 600)) === 0, 'köpek uzaktayken çizim sürüyor')
+    }
+    // Up to the roof by doors it opens itself. Asleep it costs only a few pictures a second.
+    const sleep = async () => {
+      await home(r, 786, 692, 612, 0, -16)
+      if (await here(r, 'sinemaya', 25000)) await wait(1200)
+      // The eyes on the dog, wherever between the seats it stands.
+      await r.eval(() => {
+        const { walker: w, pet } = window.ev,
+          { mind: m } = pet()
+        w.yaw = Math.atan2(m.x - w.x, w.y - m.y)
+        w.pitch = -Math.atan2(140, Math.hypot(m.x - w.x, m.y - w.y))
+        dispatchEvent(new Event('resize'))
+      })
+      await wait(800)
+      if (photo) await r.photo('kopek-sinema')
+      const slept = await r.until(
+        () => {
+          const { mind } = window.ev.pet()
+          mind.stood = 70
+          if (mind.act?.name !== 'otur') mind.act = undefined
+          mind.acts = []
+          return mind.mode === 'yanında' && mind.asleep
+        },
+        [],
+        9000,
+      )
+      ok(slept, 'uyumadı ' + JSON.stringify(await r.eval(state)))
+      // Each picture is drawn in two parts.
+      const nap = (await frames(r, 1200)) / 2
+      ok(nap > 2 && nap < 12, 'uyurken saniyede ' + nap.toFixed(0) + ' çizim')
+      if (photo) await r.photo('kopek-uyku')
+      ok(!r.errors.length, 'sinema: ' + r.errors.join(' | '))
+      await r.close()
+    }
+    const touch = async () => {
+      await q.tap('#start')
+      await q.eval(() => window.ev.walker.spawn(271, 1500, -47, 60, -10))
+      ok(await q.until(() => !!window.ev.pet(), [], 15000), 'telefon: köpek inmedi')
+      await here(q, 'telefon: bahçeye', 12000)
+      if (photo) await q.photo('kopek-telefon')
+      ok(!q.errors.length, 'telefon: ' + q.errors.join(' | '))
+      await q.close()
+    }
+    await Promise.all([greet(), sleep(), touch()])
+    return p
+  },
   async yukleme({ ok, note }) {
     const model = 'dist/world/' + readdirSync('dist/world').find((f) => f.startsWith('ev-')),
       half = readFileSync(model).subarray(0, statSync(model).size / 2)
@@ -2515,26 +2646,11 @@ const groups = {
     const old = await browser.page({ init: () => void delete globalThis.DecompressionStream })
     ok(!old.errors.length, 'yedek açma: ' + old.errors.join(' | '))
     await old.close()
-    const p = await browser.page()
+    const p = await browser.page({ dog: true })
     ok(p.requests.filter((r) => r.includes('/world/ev-')).length === 1, 'model birden çok indirildi')
     ok(!p.requests.some((r) => !r.startsWith(url) && !/^(data|blob):/.test(r)), 'dış istek var')
     await p.eval(() => document.getElementById('start').click())
-    // The dog stands beside its house, with all its triangles only for those who come near.
     ok(await p.until(() => !!window.ev.scene.getObjectByName('Köpek')), 'köpek gelmedi')
-    for (const [name, at, whole] of [
-      ['yakında', [1600, 1540, -49, 90, -25], true],
-      ['uzakta', [271, 1360, -47, 100, 0], false],
-    ]) {
-      await p.eval((...to) => window.ev.walker.spawn(...to), ...at)
-      await wait(300)
-      const seen = await p.eval(() =>
-        ['Köpek', 'Köpek_uzaktan', 'Köpek_gölgesi'].map(
-          (n) => window.ev.scene.getObjectByName(n).visible,
-        ),
-      )
-      ok(seen.join() === [whole, !whole, true].join(), 'köpek ' + name + ': ' + seen)
-      if (photo) await p.photo('kopek-' + name)
-    }
     await p.eval(() =>
       document
         .getElementById('world')
@@ -2963,6 +3079,14 @@ try {
     await wait(100)
   }
   browser = await openBrowser(url)
+  // The dog follows whoever is at home, opens doors and keeps the picture moving. Only the checks
+  // that ask for it with `dog` have it, the others measure the house alone.
+  const { page } = browser
+  browser.page = ({ dog = false, routes = [], ...rest } = {}) =>
+    page({
+      ...rest,
+      routes: dog || rest.worker || rest.disk ? routes : [...routes, ['/world/kopek-', 404]],
+    })
   const run = async (name) => {
     const bad = [],
       notes = [],

@@ -5,7 +5,7 @@ import { Car } from '../src/araba.ts'
 import { Motor } from '../src/motor.ts'
 import { Gates } from '../src/gates.ts'
 import { RATE, endless, floors, single, step } from '../src/ses-alet.ts'
-import { MARGIN, calls, loops } from '../src/ses-kayit.ts'
+import { MARGIN, calls, loops, voices } from '../src/ses-kayit.ts'
 import { around, gust, loud, spots, tyres, underfoot } from '../src/ses-yer.ts'
 import { stops } from '../src/world.ts'
 
@@ -193,7 +193,7 @@ test('Üretilen sesler temiz biter, sürekli olanlar dikişsiz döner', () => {
   }
 })
 test('Kayıtlar yerinde, boyları kutularına uyar ve sahiplerinin adı sayfada yazar', () => {
-  for (const [name, r] of Object.entries({ ...calls, ...loops })) {
+  for (const [name, r] of Object.entries({ ...calls, ...voices, ...loops })) {
     const bytes = readFileSync(new URL(r.url)),
       // Constant bit rate: the third byte of the first frame names it.
       head = bytes.findIndex((b, k) => b === 0xff && (bytes[k + 1] & 0xfe) === 0xfa),
@@ -212,6 +212,10 @@ test('Kayıtlar yerinde, boyları kutularına uyar ve sahiplerinin adı sayfada 
     'W.carter',
     'nille',
     'aldor',
+    'ritaclare',
+    'Mewsel',
+    'AustinXYZ',
+    'kijjaz',
   ])
     assert(page.includes(who), who + ' yazmıyor')
   for (const v of ['2.5', '3.0', '4.0']) assert(page.includes('licenses/by/' + v), 'CC BY ' + v)

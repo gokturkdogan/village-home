@@ -22,6 +22,7 @@ import {
   planted,
   poles,
   roads,
+  rows,
   stands,
   stretch,
   things,
@@ -32,12 +33,21 @@ import {
 import * as briket from './briket.ts'
 import { APRONS } from './ince.ts'
 import * as inis from './inis.ts'
+import * as kubbe from './kubbe.ts'
 import * as sirt from './sirt.ts'
 import * as tepe from './tepe.ts'
 import * as vadi from './vadi.ts'
 import * as yamac from './yamac.ts'
 const BANKS = [...yamac.BANKS, ...vadi.BANKS, ...inis.BANKS, ...sirt.BANKS, ...tepe.BANKS],
-  RISES = [...yamac.RISES, ...vadi.RISES, ...inis.RISES, ...sirt.RISES, ...briket.RISES, ...tepe.RISES]
+  RISES = [
+    ...yamac.RISES,
+    ...vadi.RISES,
+    ...inis.RISES,
+    ...sirt.RISES,
+    ...briket.RISES,
+    ...kubbe.RISES,
+    ...tepe.RISES,
+  ]
 const NONE = -1e6,
   FLAT = -49,
   // The level the map has for our garden. The land of the village runs toward it, our hill rises there.
@@ -132,8 +142,8 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
         all += w
       }
       const want = sum / all
-      // The lane beside the brick house is cut into a slope that stays as it is.
-      if (run[k] - past > 350 && !briket.RISES.includes(marks)) {
+      // The lane beside the brick house is cut into a slope that stays as it is, at its end too.
+      if (run[k] - past > 350 && !briket.RISES.includes(marks) && !kubbe.RISES.includes(marks)) {
         past = run[k]
         if (tepe.RISES.includes(marks)) {
           // Around our hill the land goes up and down with the road, but not beyond the places from
@@ -169,6 +179,52 @@ function climb(line: Point[], run: number[], out: Float64Array, n: number) {
       frame[axis][1] = Math.max(frame[axis][1], ...all.map((v) => v + LIFT))
     }
   }
+}
+
+// The tea hill above the road around the valley, −Infinity far from it. The map of heights levels it
+// out. From its ridge it falls to both sides, the steeper the farther, until the land there is higher.
+// It ends at the road around the valley.
+const RIDGE = kubbe.CREST.map(([x, y]): Point => [x, y]),
+  TEA = frameOf(RIDGE),
+  AROUND = (({ road, first, last }) => roads[road].line.slice(Math.floor(first), Math.ceil(last) + 1))(
+    stretch(...kubbe.FOOT),
+  ),
+  BENDS = frameOf(AROUND),
+  // How far along that road each of its points lies.
+  ALONG = AROUND.reduce<number[]>(
+    (all, [x, y], k) => [
+      ...all,
+      k ? all[k - 1] + Math.hypot(x - AROUND[k - 1][0], y - AROUND[k - 1][1]) : 0,
+    ],
+    [],
+  )
+// Whether a place lies above that road, not in its valley: 0 to 1, growing over 25 m from both ends.
+function above(x: number, y: number) {
+  if (away(BENDS, x, y) > 7000) return 0
+  const [, , , at] = nearestOn(AROUND, x, y),
+    k = Math.min(AROUND.length - 2, Math.floor(at)),
+    [p, q] = [AROUND[k], AROUND[k + 1]],
+    on = ALONG[k] + (ALONG[k + 1] - ALONG[k]) * (at - k)
+  return (q[0] - p[0]) * (y - p[1]) > (q[1] - p[1]) * (x - p[0])
+    ? 0
+    : ease(Math.min(on, ALONG.at(-1)! - on) / 2500)
+}
+function dome(x: number, y: number) {
+  if (away(TEA, x, y) > 6000 || !above(x, y)) return -Infinity
+  const [d, px, py, t] = nearestOn(RIDGE, x, y),
+    k = Math.min(RIDGE.length - 2, Math.floor(t)),
+    [a, b] = [kubbe.CREST[k], kubbe.CREST[k + 1]],
+    [, , top, round, road, back] = a.map((v, n) => v + (b[n] - v) * (t - k)),
+    // 1 straight toward the valley, −1 to the other side. Around both ends one runs into the other.
+    side =
+      ((b[0] - a[0]) * (y - py) - (b[1] - a[1]) * (x - px)) /
+      (Math.hypot(b[0] - a[0], b[1] - a[1]) * d || 1)
+  return top - RAISE - (back + (road - back) * ease((side + 1) / 2)) * (Math.hypot(d, round) - round)
+}
+// Two slopes meet without an edge.
+const higher = (a: number, b: number) => {
+  const off = Math.abs(a - b)
+  return Math.max(a, b) + (off < 400 ? 60 * Math.log1p(Math.exp(-off / 60)) : 0)
 }
 
 // The height of each road along its line, in the points of the line: the slope below it, evened out
@@ -408,7 +464,9 @@ const padRise = ({ at, a, half, tilt = 0 }: (typeof PADS)[number], x: number, y:
 export function shape(x: number, y: number, near = piecesNear(x, y, 1700)) {
   if (away(LAWN, x, y) === 0) return FLAT
   const mound = hill(x, y),
-    bare = Math.min(lawned(x, y), dale(x, y)),
+    sloping = lawned(x, y),
+    sunk = Math.min(0, dale(x, y) - sloping),
+    bare = higher(sloping + (sunk && sunk * (1 - above(x, y))), dome(x, y)),
     own = mound ? clamp(bare, ...mound) : bare
   let low = -Infinity,
     high = Infinity,
@@ -535,6 +593,8 @@ const wanted = (x: number, y: number, size: number, near: Piece[]) => {
     ask(nearestOn(FRONT, x, y)[0] - 130, 85)
     if (onMound(x, y)) ask(0, 340)
   }
+  // The tea hill is round against the sky, and no steps show in its rows.
+  if (away(TEA, x, y) < 5000) ask(rows(x, y) ? 0 : nearestOn(RIDGE, x, y)[0] - 1800, 340)
   const lawn = away(LAWN, x, y)
   ask(lawn - 300, lawn === 0 && r < 340 ? 680 : 340)
   if (fromHouses(x, y) < 1500) ask(fromHouses(x, y), 680)

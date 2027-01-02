@@ -40,11 +40,13 @@ import {
   parched,
   planted,
   pruned,
+  rows,
   stands,
   tea,
   wood as woods,
   type Tree,
 } from './koy.ts'
+import { GARDENS, ROW } from './kubbe.ts'
 import { ours as gravelled } from './tepe.ts'
 
 // Trees nearer than this stand there with all their leaves, metres.
@@ -120,6 +122,14 @@ function carpet(material: MeshBasicMaterial, pictures: Record<string, MeshBasicM
     100 / (AREA.x[1] - AREA.x[0]),
     100 / (AREA.y[1] - AREA.y[0]),
   )
+  // The tea hill and the valley below it, in metres.
+  const [xs, ys] = [0, 1].map((n) => GARDENS.flat().map((p) => p[n])),
+    hill = new Vector4(
+      (Math.min(...xs) - EAST) / 100,
+      (Math.min(...ys) - SOUTH) / 100,
+      (Math.max(...xs) - EAST) / 100,
+      (Math.max(...ys) - SOUTH) / 100,
+    )
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uCover: { value: map },
@@ -127,6 +137,7 @@ function carpet(material: MeshBasicMaterial, pictures: Record<string, MeshBasicM
       uWood: { value: pictures['Orman tabanı'].map },
       uEarth: { value: pictures['Çakıl'].map },
       uFrom: { value: from },
+      uHill: { value: hill },
     })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
@@ -135,7 +146,7 @@ function carpet(material: MeshBasicMaterial, pictures: Record<string, MeshBasicM
       .replace(
         '#include <common>',
         `#include <common>
-varying vec3 vPlace;uniform sampler2D uCover,uTea,uWood,uEarth;uniform vec4 uFrom;
+varying vec3 vPlace;uniform sampler2D uCover,uTea,uWood,uEarth;uniform vec4 uFrom,uHill;
 // The same picture twice, turned and in another size, so no pattern shows from the hill.
 vec3 twice(sampler2D s,vec2 p,float k){
  return mix(texture2D(s,p).rgb,texture2D(s,mat2(.31,.17,-.17,.31)*p+.37).rgb,k);
@@ -159,11 +170,16 @@ c*=1.+.75*dead;
 float garden=smoothstep(.5,.58,lie.g+.012*small);
 float row=abs(fract(vPlace.y*.42+.06*small)-.5)*2.;
 vec3 leaves=twice(uTea,p*.1316,.3)*(1.+.2*wave+.08*small)*vec3(1.16,1.16,1.1);
-leaves*=mix(1.,smoothstep(1.,.8,row)*.5+.5,smoothstep(.06,.25,steep)*(1.-smoothstep(120.,420.,way)));
+float wide=mix(1.,smoothstep(1.,.8,row)*.5+.5,smoothstep(.06,.25,steep)*(1.-smoothstep(120.,420.,way)));
+// On the tea hill they stand close, as in its videos, until they are too narrow to be seen.
+float close=vPlace.y*${(100 / ROW).toFixed(3)},
+ hill=smoothstep(0.,8.,min(min(p.x-uHill.x,uHill.z-p.x),min(p.y-uHill.y,uHill.w-p.y)));
+close=mix(1.,smoothstep(1.,.62,abs(fract(close+.04*small)-.5)*2.)*.55+.45,smoothstep(.1,.28,steep)*(1.-smoothstep(.3,.75,fwidth(close))));
+leaves*=mix(vec3(wide),close*vec3(.84,.8,.74),hill);
 // Between the bushes around the feet the ground lies in their shade.
 leaves*=mix(.3,1.,smoothstep(40.,76.,way));
 c=mix(c,leaves*shine,garden);
-c=mix(c,twice(uEarth,p*.42,.3)*shine*vec3(.6,.47,.33),max(smoothstep(.45,.85,lie.b+.1*small),smoothstep(.72,1.,steep+.1*small)*.7));
+c=mix(c,twice(uEarth,p*.42,.3)*shine*vec3(.6,.47,.33),max(smoothstep(.45,.85,lie.b+.1*small),smoothstep(.72,1.,steep+.1*small-.45*garden*hill)*.7));
 // Below the trees lie leaves and moss. From afar their gaps show only more leaves.
 vec3 shade=mix(twice(uWood,p*.36,.35)*vec3(.92,.95,.8),vec3(.022,.05,.014),smoothstep(30.,160.,way)*.8);
 c=mix(c,shade*shine,smoothstep(.34,.62,lie.r+.06*small));
@@ -505,11 +521,21 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
           x += dx * far
           y += dy * far
         }
+        const close = rows(x, y)
+        if (close && !hedge) {
+          // Each one moves up or down to the nearest row.
+          const z = land(x, y),
+            [dx, dy] = [(land(x + 60, y) - z) / 60, (land(x, y + 60) - z) / 60],
+            on = (Math.floor(z / ROW) + 0.5) * ROW - z,
+            by = clamp(on / Math.max(0.2, Math.hypot(dx, dy)), -70, 70) / (Math.hypot(dx, dy) || 1)
+          x += dx * by
+          y += dy * by
+        }
         if (tea(x, y) > 0) {
           const z = land(x, y),
             path = Math.abs((((((z / 100) * 0.42) % 1) + 1) % 1) - 0.5) * 2
           // The narrow paths between the rows, the same as on the ground.
-          if (path > 0.9 && !hedge) continue
+          if (path > 0.9 && !hedge && !close) continue
           const [steep, sun] = fall(x, y, z)
           // No bush holds on to a bank beside the road. The photos show tea on steeper slopes.
           if (steep > (mine && gravelled(x, y) ? 2.3 : hedge ? 1.7 : mine ? 1.25 : 0.8)) continue
