@@ -1,5 +1,5 @@
-// What one hears of the dog: its barks and whines, how it pants after a run, and its claws on the
-// floor. Walls and storeys between lie over it.
+// What one hears of the dog: its barks and whines, how it pants after a run, its claws on the floor,
+// and the whistle that calls it. Walls and storeys between lie over it.
 import type { Surface } from './araba.ts'
 import type { Gates } from './gates.ts'
 import type { Mind } from './kopek-akil.ts'
@@ -22,6 +22,17 @@ export class DogSound {
     this.walker = walker
     this.gates = gates
     this.kind = kind
+  }
+  // What calls it. It sounds in one's own head and comes back from the walls or the valley.
+  whistle() {
+    const { desk, walker } = this,
+      { space } = around(walker.x, walker.y, walker.z, this.gates)
+    desk.once('ıslık', desk.inside, {
+      gain: 0.3,
+      rate: between(0.97, 1.03),
+      echo: desk.echo(space),
+      wet: space === 'dışarı' ? 0.25 : 0.4,
+    })
   }
   update(mind: Mind, steps: number[]) {
     const { desk, walker } = this,

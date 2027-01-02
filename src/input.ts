@@ -1,6 +1,7 @@
 import { Walk, clamp } from './world.ts'
 import type { Pedals } from './araba.ts'
 import type { Hands } from './bilgisayar-el.ts'
+import type { Orders } from './komut.ts'
 import type { Ride } from './surus.ts'
 
 // Browsers send no click for a second finger. Touch acts when the finger lifts, so a button
@@ -14,6 +15,9 @@ export function tap(button: HTMLButtonElement, action: () => void) {
   }
 }
 
+// Seconds E is held until the dog listens.
+const HOLD = 0.2
+
 export function controls(
   canvas: HTMLCanvasElement,
   walker: Walk,
@@ -23,6 +27,7 @@ export function controls(
   ride: Ride,
   call: () => void,
   desk?: Hands,
+  dog?: Orders,
 ) {
   const stick = document.getElementById('stick')!,
     thumb = document.getElementById('thumb')!
@@ -46,6 +51,8 @@ export function controls(
     lastX = 0,
     lastY = 0,
     dragged = 0,
+    // Seconds E is held before the dog, or -1.
+    held = -1,
     timeout = 0
   function toast(msg: string) {
     clearTimeout(timeout)
@@ -63,6 +70,8 @@ export function controls(
   }
   function release() {
     keys.clear()
+    held = -1
+    dog?.close()
     releaseMove()
     foot(0, -1)
     foot(1, -1)
@@ -96,9 +105,13 @@ export function controls(
     if (lock) capture()
     // Who sits at the desk does not walk.
     if (desk?.sitting) return
-    toast(lock ? 'W A S D ile yürü  ·  G araba çağır  ·  M menü' : 'Sağ tarafta sürükleyerek bak.')
+    toast(
+      lock ? 'W A S D ile yürü  ·  G araba, H köpek çağır  ·  M menü' : 'Sağ tarafta sürükleyerek bak.',
+    )
   }
   function look(x: number, y: number, k: number) {
+    // While the wheel of the dog is open the view stands still.
+    if (dog?.open) return
     ;(ride.inside ? ride : desk?.sitting ? desk.study : walker).look(
       x * k * options.sense,
       y * k * options.sense,
@@ -113,7 +126,9 @@ export function controls(
   })
   document.addEventListener('pointerlockerror', unlocked)
   document.addEventListener('mousemove', (e) => {
-    if (active && document.pointerLockElement === canvas) look(e.movementX, e.movementY, 0.00225)
+    if (!active || document.pointerLockElement !== canvas) return
+    if (dog?.open) dog.turn(e.movementX, e.movementY)
+    else look(e.movementX, e.movementY, 0.00225)
   })
   const locked = () => yielding || !!document.pointerLockElement
   // Capture is refused while the mouse is locked. Touch keeps its own target even then.
@@ -233,7 +248,11 @@ export function controls(
       return
     }
     // macOS sends no keyup for keys released while Command is down.
-    if (e.metaKey) keys.clear()
+    if (e.metaKey) {
+      keys.clear()
+      held = -1
+      dog?.close()
+    }
     if (!active || e.metaKey || e.ctrlKey || e.altKey) return
     // The menu hears the keys too. What opened it must not close it at once.
     if (e.code === 'KeyM' && !e.repeat) {
@@ -241,8 +260,25 @@ export function controls(
       menu()
       return
     }
+    const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.code] as
+      | 1
+      | -1
+      | undefined
+    if (dog?.open && (way || e.code === 'Escape')) {
+      e.preventDefault()
+      if (way) dog.step(way)
+      else dog.close()
+      return
+    }
     if (e.code === 'KeyE' && !e.repeat) {
-      act()
+      // Before the dog a short press is still for the door, a long one opens the wheel.
+      if (dog?.open) dog.pick()
+      else if (dog?.ready) held = 0
+      else act()
+      return
+    }
+    if (e.code === 'KeyH' && !e.repeat) {
+      dog?.call()
       return
     }
     if (e.code === 'KeyG' && !e.repeat) {
@@ -277,7 +313,13 @@ export function controls(
       keys.add(e.code)
     }
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code)
+    if (e.code !== 'KeyE' || held < 0) return
+    if (held < HOLD) act()
+    else dog?.pick()
+    held = -1
+  })
   const has = (k: string) => +keys.has(k)
   // What hands and feet do in the car.
   const feet = (): Pedals => ({
@@ -309,6 +351,7 @@ export function controls(
     if (!active || ride.inside) return false
     lend()
     if (busy) return false
+    if (held >= 0 && held < HOLD && (held += dt) >= HOLD) dog?.show(true)
     const dx = has('ArrowRight') - has('ArrowLeft'),
       dy = has('ArrowDown') - has('ArrowUp')
     if (dx || dy) look(dx, dy, dt * 1.75)

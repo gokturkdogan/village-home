@@ -1,7 +1,9 @@
-// What the chihuahua wants. While nobody is at home it rests beside its house. Whoever comes inside
-// the garden walls is run to, greeted and followed through the house and the garden, and shown love
-// as soon as they stand still. When they leave it runs home again. It opens the doors it may open
-// with a paw and they fall shut behind it. At a closed bathroom it waits. Nothing here draws:
+// What the chihuahua wants. It rests beside its house. Whoever comes home after a while it awaits at
+// the gate, or runs to where they are, and greets. Then it stays a little to be told something, and
+// told nothing it goes back to its place. Told to come along it follows through the house and the
+// garden and shows its love as soon as somebody stands still, until they leave. It also sits, lies
+// down, gives its paw and comes for a whistle: src/komut.ts asks for that. It opens the doors it may
+// open with a paw and they fall shut behind it. At a closed bathroom it waits. Nothing here draws:
 // src/kopek.ts does, src/ses-kopek.ts lets it be heard. Plan centimetres and seconds.
 import type { Car } from './araba.ts'
 import { fromWalls, outside } from './cevre.ts'
@@ -18,7 +20,14 @@ const NONE = -2000,
   TROT = 230,
   AGAIN = 20, // seconds away before one is greeted like somebody lost
   TIRED = 26, // seconds somebody stands still until it lies down
-  ASLEEP = 62
+  ASLEEP = 62,
+  WAIT = 20, // seconds it stays with somebody who called it and tells it nothing
+  REACH = 700 // centimetres from which it can be told something
+// Where it awaits somebody behind the two gates of the garden, clear of their leaves.
+const PORCH = [
+  { x: 271, y: 1525, z: -47 },
+  { x: -496, y: 1440, z: -46 },
+]
 export type Visitor = Pick<Walk, 'x' | 'y' | 'z' | 'yaw' | 'pitch'>
 type Ride = {
   inside: boolean
@@ -26,7 +35,9 @@ type Ride = {
   stops: (x: number, y: number, from: Spot) => boolean
 }
 export type Call = 'hav' | 'sızlan'
-type Mode = 'yuva' | 'koş' | 'selam' | 'yanında' | 'dön'
+// What it can be told.
+export type Order = 'takip' | 'otur' | 'yat' | 'pati' | 'göbek' | 'yuva'
+type Mode = 'yuva' | 'kapı' | 'koş' | 'selam' | 'yanında' | 'bekle' | 'dön'
 // What it does to show its love, and how long.
 const ACTS = {
   otur: 5,
@@ -90,11 +101,20 @@ export class Mind {
   wait = 0 // seconds it stands before a door
   caught = 0 // seconds it runs against something
   side = 1 // of the visitor it runs on
+  home = false // whether the visitor is inside the walls
+  follows = false // told to come along
+  stays: 'otur' | 'yat' = 'otur' // how it waits where it was told to
+  linger = 0 // seconds it still stays with somebody who told it nothing
+  called = 0 // seconds until it sets out for a whistle
+  heeds = false // somebody is about to tell it something
+  watched = false // somebody looks at it
+  turns = false // after somebody who went behind it
   was = { x: 0, y: 0, yaw: 0, vx: 0, vy: 0, fresh: true }
   route?: Route
   end?: Spot
   ask?: { search: Generator<undefined, Route>; to: Spot; near: number }
   rest = 0 // seconds until the next search
+  tried = '' // how the doors stood at the last one
   pause = 0 // seconds until the next act
   slotted?: Spot // where it runs beside somebody who walks
   hold = 0 // seconds it keeps to that
@@ -117,6 +137,83 @@ export class Mind {
   }
   get indoors() {
     return this.place !== 'dışarı'
+  }
+  // What it was told last and still does.
+  get order(): Order | undefined {
+    if (this.mode === 'bekle') return this.stays
+    if (this.mode === 'yuva' || this.mode === 'dön') return 'yuva'
+    return this.follows ? 'takip' : undefined
+  }
+  // Whether the visitor looks at it, with nothing between them. `slack` is for eyes that are led by a
+  // finger.
+  aimed(slack = 0) {
+    const { walker: w } = this,
+      [dx, dy, dz] = [this.x - w.x, this.y - w.y, this.z + 16 - w.eye],
+      far = Math.hypot(dx, dy, dz)
+    if (!this.home || this.ride.inside || far > REACH) return false
+    const along =
+        (dx * Math.sin(w.yaw) - dy * Math.cos(w.yaw)) * Math.cos(w.pitch) + dz * Math.sin(w.pitch),
+      beside = Math.sqrt(Math.max(0, far * far - along * along))
+    if (along < 0 || beside > 24 + (0.05 + slack) * far) return false
+    return this.sees(w)
+  }
+  // Whether nothing but furniture stands between. The ground does not tell a table from a wall, but
+  // round a table it is not far, and nobody sees round a wall. So it tries some steps aside, too.
+  private sees(w: Spot) {
+    const ends = (a: Spot, x: number, y: number, z: number) => {
+        const high = this.straight(a, x, y)
+        return high !== NONE && Math.abs(high - z) < 60 ? { x, y, z: high } : undefined
+      },
+      [dx, dy] = [this.x - w.x, this.y - w.y],
+      far = Math.hypot(dx, dy)
+    if (
+      Math.abs(this.z - w.z) < 60 &&
+      room(w.x, w.y, w.z).join() === room(this.x, this.y, this.z).join()
+    )
+      return true
+    if (ends(w, this.x, this.y, this.z)) return true
+    for (const part of [0.5, 0.25, 0.75])
+      for (const aside of [45, -45, 90, -90]) {
+        const at = ends(
+          w,
+          w.x + dx * part - (dy / far) * aside,
+          w.y + dy * part + (dx / far) * aside,
+          w.z,
+        )
+        if (at && ends(at, this.x, this.y, this.z)) return true
+      }
+    return false
+  }
+  obey(order: Order) {
+    this.called = this.away = this.stood = 0
+    if (order === 'pati' || order === 'göbek') {
+      // It shows that where it was told to stay, else it comes before one's feet first.
+      if (this.mode !== 'bekle') this.go('yanında')
+      this.linger = WAIT
+      this.since = 0
+      this.act = undefined
+      this.acts = [order]
+      return
+    }
+    this.follows = order === 'takip'
+    if (order === 'takip') {
+      this.go('yanında')
+      this.joy = 1
+      this.yap(1)
+    } else if (order === 'yuva') this.go('dön')
+    else {
+      this.go('bekle')
+      this.stays = order
+      this.since = 0
+      this.act = undefined
+      this.acts = []
+    }
+  }
+  // A whistle. Returns whether it hears it: only inside of the walls.
+  call() {
+    if (!this.home) return false
+    this.called ||= 0.35 + 0.35 * this.chance()
+    return true
   }
   ground = (x: number, y: number) => {
     const h = this.walker.ground(x, y, this.z)
@@ -209,7 +306,7 @@ export class Mind {
     Object.assign(was, { x: visitor.x, y: visitor.y, yaw: visitor.yaw, fresh: false })
 
     // Somebody is at home from the gate on, and gone some steps outside of it.
-    const inside = !outside(visitor.x, visitor.y)
+    const inside = (this.home = !outside(visitor.x, visitor.y))
     this.out = inside ? 0 : this.out + dt
     const here =
         inside ||
@@ -220,6 +317,19 @@ export class Mind {
       far = Math.hypot(visitor.x - this.x, visitor.y - this.y),
       level = Math.abs(visitor.z - this.z) < 60
     this.away = here ? this.away : this.away + dt
+    const missed = this.away > AGAIN
+    if (missed) this.follows = false
+    if (this.called > 0 && (this.called -= dt) <= 0 && inside && !this.ride.inside) {
+      this.stood = 0
+      this.linger = WAIT
+      this.yap(1)
+      if (this.mode !== 'selam') this.go('koş')
+    }
+    // Told nothing it goes home, later while they look at it.
+    if (this.mode === 'yanında' && !this.follows && !this.heeds && !this.acts.length) {
+      this.linger -= dt * (this.watched ? 0.3 : 1)
+      if (this.linger < 0 && (!this.act || this.act.name === 'otur')) this.go('dön')
+    }
 
     Object.assign(wish, { pose: 'dur', paw: 0, sniff: 0, shake: 0, hop: 0, ears: 0.2, lids: 0 })
     wish.look = [0, 0, 0]
@@ -229,18 +339,27 @@ export class Mind {
       near = 20,
       face: number | undefined
 
-    if (this.mode === 'yuva') {
-      if (!here) this.heard = 0
-      if (here) {
+    if (this.heeds || this.called > 0) {
+      // All ears.
+      this.act = undefined
+      this.look(visitor, 1)
+      wish.ears = 1
+      wish.wag = 0.7
+      wish.pose = this.mode === 'bekle' ? this.stays : this.mode === 'yuva' ? 'otur' : 'dur'
+      if (wish.pose === 'dur') face = toward(this, visitor)
+    } else if (this.mode === 'yuva') {
+      const gate = missed && this.porch(visitor, 650)
+      if (gate || (here && (missed || this.follows))) {
         // It hears them first, then it is off.
         this.look(visitor, 1)
         wish.ears = 1
         wish.wag = 0.8
         if (!this.heard) this.yap(2)
         this.heard += dt
-        if (this.heard > 0.5) this.go('koş')
+        if (this.heard > 0.5) this.go(gate ? 'kapı' : 'koş')
       } else {
-        const passes = fromWalls(visitor.x, visitor.y) < 700 && far < 1300
+        this.heard = 0
+        const passes = !inside && fromWalls(visitor.x, visitor.y) < 700 && far < 1300
         if (passes) {
           // Somebody walks by on the road.
           this.look(visitor, 1)
@@ -248,19 +367,47 @@ export class Mind {
           wish.wag = 0.7
           this.since = Math.min(this.since, 3)
           if (this.bark < -3.5 && this.chance() < dt) this.yap(2 + Math.floor(this.chance() * 2))
-        } else if (this.since > 3) {
+        } else if (inside && level && far < 420 && this.stood < TIRED) {
+          // Somebody comes to see it.
+          this.look(visitor, 1)
+          wish.pose = 'otur'
+          wish.ears = 0.6
+          wish.wag = 0.8
+          this.since = Math.min(this.since, 3)
+        } else if (this.since > 3 + TIRED) this.sleep(this.since - 3 - TIRED)
+        else if (this.since > 3) {
           wish.pose = 'yat'
           wish.wag = 0
           wish.look = [0.5 * Math.sin(this.clock * 0.21), 0, 0]
         }
         face = KENNEL.yaw
       }
-    } else if (this.mode === 'dön') {
+    } else if (this.mode === 'kapı') {
+      // It awaits them behind the gate and can hardly stand still.
+      const at = this.porch(visitor, 1000)
       if (inside) this.go('koş')
+      else if (!at) this.go('dön')
+      else {
+        this.look(visitor, 1)
+        wish.ears = 0.6
+        wish.wag = 1
+        if (Math.hypot(at.x - this.x, at.y - this.y) > 30) {
+          to = at
+          fast = RUN
+          near = 16
+        } else {
+          face = toward(this, visitor)
+          if (this.since > TIRED) wish.pose = 'otur'
+          else wish.hop = 0.03 * Math.max(0, Math.sin(this.clock * 9) * Math.sin(this.clock * 1.3))
+          if (this.bark < -1.4 && this.chance() < dt) this.yap(1 + Math.floor(this.chance() * 2))
+        }
+      }
+    } else if (this.mode === 'dön') {
+      if (inside && (missed || this.follows)) this.go('koş')
       else if (Math.hypot(this.x - KENNEL.x, this.y - KENNEL.y) < 14) this.go('yuva')
       else {
         // A last look after them.
-        if (this.since < 2.2 && far < 900) {
+        if (!inside && this.since < 2.2 && far < 900) {
           this.look(visitor, 1)
           face = toward(this, visitor)
           wish.ears = 1
@@ -272,6 +419,7 @@ export class Mind {
         }
       }
     } else if (!here) this.go('dön')
+    else if (this.mode === 'bekle') face = this.stay(dt, visitor, far, level)
     else if (!inside) {
       // They stand outside of the gate: it looks after them from where it is, and would come along.
       this.act = undefined
@@ -283,7 +431,8 @@ export class Mind {
     } else if (this.ride.inside) {
       // It keeps away from a car and sits down to watch.
       this.act = undefined
-      if (far > 560 || !level) {
+      if (!this.follows && !missed) this.go('dön')
+      else if (far > 560 || !level) {
         to = visitor
         fast = RUN * 0.7
         near = 420
@@ -298,8 +447,8 @@ export class Mind {
       wish.ears = far > 400 ? -0.6 : 0.6
       wish.wag = 1
       if (seen) {
-        const missed = this.away > AGAIN
         this.away = 0
+        this.linger = WAIT
         this.go(missed ? 'selam' : 'yanında')
         if (missed) {
           this.acts = GREETING.slice()
@@ -307,9 +456,9 @@ export class Mind {
           this.yap(3)
         }
       } else {
+        // As long as it does not see them there is a door between, however near they are.
         to = visitor
         fast = RUN
-        near = 90
         if (this.bark < -1.6 && this.chance() < dt * 0.8) this.yap(1)
       }
     } else {
@@ -317,8 +466,11 @@ export class Mind {
       if (
         this.mode === 'selam' &&
         ((moving && this.since > 2.5 && pace > 60) || (!this.acts.length && !this.act))
-      )
+      ) {
+        // Some steps along with whoever walks on, or a moment of waiting.
+        this.linger = moving ? 12 : 7
         this.go('yanında')
+      }
       if (moving && this.mode !== 'selam') {
         this.act = undefined
         // The place ahead holds for a moment, so it does not run to and fro where the walls are many.
@@ -384,6 +536,49 @@ export class Mind {
       this.breath > 0.22 && wish.pose !== 'uyu' && !(this.mode === 'yuva' && this.breath < 0.3)
     wish.tongue = pants ? 1 : 0
     wish.mouth = this.open > 0 ? 1 : pants ? 0.3 : 0
+  }
+
+  // The place behind the garden gate somebody stands before.
+  private porch(visitor: Visitor, reach: number) {
+    if (this.home || this.ride.inside) return
+    const far = PORCH.map(({ x }) => Math.hypot(visitor.x - x, visitor.y - 1720)),
+      least = Math.min(...far)
+    return least < reach ? PORCH[far.indexOf(least)] : undefined
+  }
+  // It stays where it was told to, and turns only after somebody who goes behind it. Told nothing else
+  // for long it lies down and sleeps. Returns where it turns to.
+  private stay(dt: number, visitor: Visitor, far: number, level: boolean) {
+    const { wish } = this,
+      face = toward(this, visitor),
+      off = Math.abs(wrap(face - this.yaw))
+    if (this.act) {
+      this.look(visitor, 1)
+      this.play(dt, visitor, far)
+      this.since = 0
+      return face
+    }
+    if (this.since > 3 * TIRED) return void this.sleep(this.since - 3 * TIRED)
+    wish.pose = this.since > 2 * TIRED ? 'yat' : this.stays
+    wish.wag = 0.3
+    const sees = level && far < 900
+    if (sees) this.look(visitor, 1)
+    else wish.look = [0.5 * Math.sin(this.clock * 0.21), 0, 0]
+    if (this.acts.length && off < 0.35) this.start(this.acts.shift()!)
+    this.turns =
+      this.acts.length > 0 || (sees && wish.pose === 'otur' && off > (this.turns ? 0.25 : 1.35))
+    if (!this.turns) return
+    wish.pose = 'dur'
+    return face
+  }
+  // `long`: seconds since it closed its eyes.
+  private sleep(long: number) {
+    Object.assign(this.wish, {
+      pose: 'uyu',
+      look: [0, 0, 0],
+      lids: long > 1.5 ? 1 : 0.5,
+      wag: 0,
+      ears: 0,
+    })
   }
 
   // Where it runs when somebody walks: ahead of them, so they see it. A little aside where there is
@@ -490,19 +685,14 @@ export class Mind {
   private choose(dt: number, far: number) {
     const { wish } = this
     if (this.acts.length) return this.start(this.acts.shift()!)
-    if (this.stood > ASLEEP) {
-      wish.pose = 'uyu'
-      wish.look = [0, 0, 0]
-      wish.lids = this.stood > ASLEEP + 1.5 ? 1 : 0.5
-      wish.wag = 0
-      wish.ears = 0
-      return
-    }
+    if (this.stood > ASLEEP) return this.sleep(this.stood - ASLEEP)
     if (this.stood > TIRED) {
       wish.pose = 'yat'
       wish.wag = 0.3
       return
     }
+    // Before somebody who told it nothing it sits down and waits for a word.
+    if (!this.follows) return this.start('otur')
     if ((this.pause -= dt) > 0) return
     this.pause = 0.3 + 1.2 * this.chance()
     // Bent over it somebody gets the belly and the paw, and it rubs along their legs.
@@ -569,7 +759,8 @@ export class Mind {
       wish.ears = -0.8
       wish.wag = 1
     }
-    if (t > long || far > 420 || Math.abs(visitor.z - this.z) > 60) this.act = undefined
+    if (t > long || (far > 420 && this.mode !== 'bekle') || Math.abs(visitor.z - this.z) > 60)
+      this.act = undefined
   }
   // Barks, whines and blinks.
   private behave(dt: number) {
@@ -711,7 +902,10 @@ export class Mind {
       !this.route ||
       !this.end ||
       Math.hypot(this.end.x - to.x, this.end.y - to.y) + Math.abs(this.end.z - to.z) > 70
-    if (!this.ask && this.rest <= 0 && (stale || this.route!.points.length === 0)) {
+    // To find that there is no way takes the longest. So it looks again as soon as a door has moved or
+    // they went elsewhere, else only now and then.
+    const pause = this.route?.whole !== false ? 0 : stale || this.doors() !== this.tried ? 1.2 : 8
+    if (!this.ask && this.rest <= -pause && (stale || this.route!.points.length === 0)) {
       this.ask = {
         search: this.paths.search(
           { x: this.x, y: this.y, z: this.z },
@@ -731,13 +925,13 @@ export class Mind {
         this.end = this.ask.to
         this.ask = undefined
         this.rest = 0.3
+        this.tried = this.doors()
       }
     }
     const points = this.route?.points
     if (!points?.length) {
       // As near as it gets, for example before a closed bathroom: it asks to be let in.
       if (this.route) {
-        if (this.rest <= -1.2) this.route = undefined
         this.wish.pose = 'otur'
         this.whine -= this.dt
         if (this.whine < 0) {
@@ -792,6 +986,9 @@ export class Mind {
       }
     }
     return next
+  }
+  private doors() {
+    return this.gates.all.map((g) => g.goal).join()
   }
   // The door between here and the next place, when there is one.
   private door(to: Spot) {

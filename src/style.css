@@ -533,7 +533,8 @@ kbd {
   width: max-content;
 }
 #act,
-#ride {
+#ride,
+#pet {
   position: fixed;
   left: 50%;
   bottom: calc(var(--edge) + 64px);
@@ -548,8 +549,16 @@ kbd {
   bottom: calc(var(--edge) + 120px);
 }
 #act:active,
-#ride:active {
+#ride:active,
+#pet:active {
   transform: translateX(-50%) scale(0.98);
+}
+/* The dog stands above whatever else is offered. */
+#act:not([hidden]) ~ #pet {
+  bottom: calc(var(--edge) + 120px);
+}
+#ride:not([hidden]) ~ #pet {
+  bottom: calc(var(--edge) + 176px);
 }
 /* In the lower left corner, on a phone above the stick. A thumb that looks around may start on it. */
 #map {
@@ -564,7 +573,8 @@ kbd {
   box-shadow: 0 3px 16px #0006;
   pointer-events: none;
 }
-#call {
+#call,
+#whistle {
   position: fixed;
   left: max(var(--pad), env(safe-area-inset-left));
   bottom: calc(var(--low) + var(--map) + 12px);
@@ -575,12 +585,90 @@ kbd {
   white-space: nowrap;
   touch-action: none;
 }
-#call svg {
+#whistle {
+  bottom: calc(var(--low) + var(--map) + 68px);
+}
+#call svg,
+#whistle svg {
   display: none;
+}
+#whistle svg {
+  fill: currentColor;
+  stroke: none;
+}
+/* What the dog can be told. The middle is free, letting go there tells it nothing. */
+#wheel {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #0b1512a6, #0b151259 min(430px, 88vmin));
+  touch-action: none;
+}
+#ring {
+  position: relative;
+  width: min(430px, 88vmin);
+  height: min(430px, 88vmin);
+}
+#ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ring > svg path {
+  fill: #141c19d9;
+  stroke: #fff8eb33;
+  stroke-width: 0.5;
+  transition: fill 0.12s;
+}
+#ring > svg .now {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+#ring > svg .on {
+  fill: var(--accent);
+}
+#ring button {
+  position: absolute;
+  flex-direction: column;
+  gap: 5px;
+  width: 29%;
+  min-height: 74px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.15;
+  transform: translate(-50%, -50%);
+  transition: color 0.12s;
+}
+#ring button.on {
+  color: var(--dark);
+}
+#ring button svg {
+  width: 38px;
+  height: 38px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ring .full {
+  fill: currentColor;
+  stroke-width: 1;
+}
+#ring #unsay {
+  left: 50%;
+  top: 50%;
+  width: 34%;
+  height: 34%;
+  color: var(--accent);
+  background: radial-gradient(#0b1512cc 20%, #0b151200 70%);
+  font-size: 16px;
 }
 /* At the computer upstairs nobody walks, and whoever leans to its screen needs nothing but that. */
 [data-desk] :is(#stick, #sprint),
-[data-screen] :is(#map, #reticle, #ride) {
+[data-screen] :is(#map, #reticle, #ride, #whistle) {
   display: none !important;
 }
 #away {
@@ -1272,17 +1360,23 @@ the keys of the computer. */
 @media (pointer: coarse) {
   #act kbd,
   #ride kbd,
+  #pet kbd,
   #fleet kbd,
-  #call :is(kbd, span) {
+  :is(#call, #whistle) :is(kbd, span) {
     display: none;
   }
-  #call {
+  #call,
+  #whistle {
     left: calc(max(var(--pad), env(safe-area-inset-left)) + var(--map) + 10px);
     bottom: var(--low);
     width: 46px;
     padding: 0;
   }
-  #call svg {
+  #whistle {
+    bottom: calc(var(--low) + 56px);
+  }
+  #call svg,
+  #whistle svg {
     display: block;
   }
   /* Held sideways it has only a narrow strip beside the screen, like the button in the other corner. */
@@ -1307,7 +1401,8 @@ the keys of the computer. */
   }
   /* Within reach of the right thumb, above the run button. */
   #act,
-  #ride {
+  #ride,
+  #pet {
     left: auto;
     right: max(var(--pad), env(safe-area-inset-right));
     bottom: calc(var(--edge) + 92px);
@@ -1315,21 +1410,27 @@ the keys of the computer. */
     padding: 0 18px;
   }
   #ride,
-  [data-driving] #act {
+  [data-driving] #act,
+  #act:not([hidden]) ~ #pet {
     bottom: calc(var(--edge) + 148px);
+  }
+  #ride:not([hidden]) ~ #pet {
+    bottom: calc(var(--edge) + 204px);
   }
   [data-driving] #ride {
     bottom: calc(var(--edge) + 204px);
   }
   #act:active,
-  #ride:active {
+  #ride:active,
+  #pet:active {
     transform: scale(0.98);
   }
 }
 /* Held upright the words of a door reach far to the left, so the buttons of the car go above the map. */
 @media (pointer: coarse) and (max-width: 535px) {
   /* Long words take two lines beside the stick. */
-  #act {
+  #act,
+  #pet {
     max-width: calc(100vw - 2 * var(--pad) - 140px);
     white-space: normal;
     line-height: 1.2;
@@ -1349,12 +1450,17 @@ the keys of the computer. */
 }
 /* No room beside the joystick on the narrowest phones. */
 @media (pointer: coarse) and (max-width: 359px) {
-  #act {
+  #act,
+  #pet {
     bottom: calc(var(--edge) + 154px);
     max-width: calc(100vw - 2 * var(--pad) - var(--map) - 10px);
   }
-  #ride {
+  #ride,
+  #act:not([hidden]) ~ #pet {
     bottom: calc(var(--edge) + 210px);
+  }
+  #ride:not([hidden]) ~ #pet {
+    bottom: calc(var(--edge) + 266px);
   }
   #call {
     left: max(var(--pad), env(safe-area-inset-left));

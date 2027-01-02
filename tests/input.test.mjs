@@ -63,6 +63,14 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     env.input.stop()
   }
   env.acts = env.calls = 0
+  // Nobody looks at the dog.
+  env.dog = {
+    ready: false,
+    open: false,
+    show: () => (env.dog.open = true),
+    pick: () => (env.dog.open = false),
+    close: () => (env.dog.open = false),
+  }
   env.ride = new Ride(walker, new Gates())
   env.ride.car.here = true
   env.input = controls(
@@ -73,6 +81,8 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     () => env.acts++,
     env.ride,
     () => env.calls++,
+    undefined,
+    env.dog,
   )
   env.walker = walker
   env.key = (type, code, more) =>
@@ -114,6 +124,61 @@ test('G arabayı yalnız oyunda ve basış başına bir kez çağırır', async 
   env.key('keydown', 'KeyG', { metaKey: true })
   env.key('keyup', 'KeyG')
   assert.equal(env.calls, 1)
+})
+test('Köpeğe bakarken kısa E kapıyı, basılı E çarkı açar, bırakınca komut gider', async (t) => {
+  const env = await setup(t),
+    log = []
+  env.dog.ready = true
+  for (const name of ['show', 'pick', 'close', 'turn', 'step', 'call']) {
+    const own = env.dog[name]
+    env.dog[name] = (...a) => {
+      if (name !== 'close' || env.dog.open) log.push([name, ...a].join(' '))
+      own?.(...a)
+    }
+  }
+  env.input.start(true)
+  await flush()
+  env.key('keydown', 'KeyE')
+  env.run(6)
+  assert.equal(env.acts, 0, 'bırakmadan kapı açıldı')
+  env.key('keyup', 'KeyE')
+  assert.equal(env.acts, 1)
+  assert.deepEqual(log, [])
+  // Held, the mouse turns to an order and the view stands still.
+  const { yaw } = env.walker,
+    move = (x, y) =>
+      env.doc.dispatchEvent(Object.assign(new Event('mousemove'), { movementX: x, movementY: y }))
+  env.key('keydown', 'KeyE')
+  env.key('keydown', 'KeyE', { repeat: true })
+  env.run(20)
+  move(30, 5)
+  env.key('keydown', 'ArrowRight')
+  env.run(20)
+  env.key('keyup', 'ArrowRight')
+  assert.equal(env.walker.yaw, yaw, 'çark açıkken bakış döndü')
+  env.key('keyup', 'KeyE')
+  assert.deepEqual(log.splice(0), ['show true', 'turn 30 5', 'step 1', 'pick'])
+  assert.equal(env.acts, 1)
+  move(30, 0)
+  assert.notEqual(env.walker.yaw, yaw)
+  // Whatever takes the keys away closes it without an order.
+  for (const leave of [
+    () => env.key('keydown', 'KeyM'),
+    () => env.win.dispatchEvent(new Event('blur')),
+    () => env.key('keydown', 'MetaLeft', { metaKey: true }),
+  ]) {
+    env.input.start(true)
+    env.key('keydown', 'KeyE')
+    env.run(20)
+    leave()
+    env.key('keyup', 'KeyE')
+    assert.deepEqual(log.splice(0), ['show true', 'close'])
+  }
+  assert.equal(env.acts, 1)
+  env.input.start(true)
+  env.key('keydown', 'KeyH')
+  env.key('keydown', 'KeyH', { repeat: true })
+  assert.deepEqual(log, ['call'])
 })
 test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async (t) => {
   const e = await setup(t)

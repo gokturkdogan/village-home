@@ -472,6 +472,30 @@ export const single = {
     for (let k = 0; k < 9; k++) add(x, burst(r, 800 + 500 * r(), 2, 0.006), 0.05 + 0.09 * k, 0.3 * r())
     return [peak(x, 0.5)]
   },
+  // Two notes through the lips to call a dog, the second one up. Hardly more than one tone each, with
+  // the air that misses it.
+  ıslık: () => {
+    const r = dice(211),
+      x = empty(1)
+    for (const [at, long, a, b, c] of [
+      [0.01, 0.27, 1500, 2350, 1650],
+      [0.36, 0.44, 1450, 1900, 2900],
+    ]) {
+      const tone = empty(long),
+        air = filter(noise(long, r), (a + b + c) / 3, 2.5, 'band')
+      let turn = 0
+      for (let n = 0; n < tone.length; n++) {
+        const t = n / tone.length,
+          f = (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c
+        turn += (f * (1 + 0.006 * Math.sin((TAU * 7 * n) / RATE))) / RATE
+        tone[n] =
+          Math.min(1, n / RATE / 0.03, (1 - t) * (long / 0.07)) *
+          (Math.sin(TAU * turn) + 0.05 * Math.sin(2 * TAU * turn) + 0.1 * air[n])
+      }
+      add(x, tone, at)
+    }
+    return [peak(x, 0.5)]
+  },
   // Sheet metal and plastic.
   çarpma: () => {
     const r = dice(209),

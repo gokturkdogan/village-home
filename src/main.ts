@@ -6,6 +6,7 @@ import { install, renew } from './cevrimdisi.ts'
 import { createSound } from './ses.ts'
 import { createAtlas, createMap } from './harita.ts'
 import { createMenu } from './menu.ts'
+import { createOrders } from './komut.ts'
 import { news, where } from './cagir.ts'
 import { flight } from './ucus.ts'
 import f44 from './cagir-f44.jpg'
@@ -201,7 +202,11 @@ async function init() {
   function act() {
     const own = ride.offer() ?? study.offer()
     if (own) own.act()
-    else if (!ride.inside && !study.sitting) gates.near(walker)?.toggle(walker)
+    else if (!ride.inside && !study.sitting) {
+      const gate = gates.near(walker)
+      if (gate) gate.toggle(walker)
+      else if (orders.ready) input.toast('Köpeğe komut vermek için E tuşunu basılı tut.')
+    }
     redraw()
     reach()
   }
@@ -281,7 +286,12 @@ async function init() {
     else back(e)
   }
   const desk = new Hands(canvas, study, world.computer.desktop, world.touch),
-    input = controls(canvas, walker, pause, redraw, act, ride, choose, desk)
+    orders = createOrders(world.pet, {
+      redraw,
+      whistle: sound.whistle,
+      toast: (text) => input.toast(text),
+    }),
+    input = controls(canvas, walker, pause, redraw, act, ride, choose, desk, orders)
   release = () => {
     input.stop()
     sound.rest()
@@ -390,6 +400,7 @@ async function init() {
       moved = world.roam(dt) || moved
       moved = world.computer.update(dt) || moved
       moved = gates.update(dt, walker, ride.rims(), world.pet()?.mind) || moved
+      orders.update(dt, !study.sitting)
       reach()
     }
     if (menu.full) atlas.move(dt)

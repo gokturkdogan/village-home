@@ -150,6 +150,9 @@
       <div id="reticle"></div>
       <button id="act" class="glass" hidden><kbd>E</kbd><span id="actText"></span></button>
       <button id="ride" class="glass" hidden><kbd>F</kbd><span id="rideText"></span></button>
+      <button id="pet" class="glass" hidden>
+        <kbd>E</kbd><span><span class="keyed">Basılı tut · </span>Köpeğe komut ver</span>
+      </button>
       <!-- Away from the screen of the computer upstairs. -->
       <button id="away" class="glass" aria-label="Ekrandan çık" title="Ekrandan çık (Esc)" hidden>
         <svg viewBox="0 0 24 24"><path d="M14 5H5v14h9M10 12h10m-4-4 4 4-4 4" /></svg>
@@ -163,6 +166,18 @@
           />
         </svg>
         <kbd>G</kbd><span>Araba çağır</span>
+      </button>
+      <button id="whistle" class="glass" aria-label="Köpeği çağır" title="Köpeği çağır (H)" hidden>
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 11.5c-3 0-5.5 3.3-5.5 5.8 0 3.7 3.3 2.2 5.5 2.2s5.5 1.5 5.5-2.2c0-2.5-2.5-5.8-5.5-5.8Z"
+          />
+          <ellipse cx="9" cy="6.3" rx="1.7" ry="2.5" />
+          <ellipse cx="15" cy="6.3" rx="1.7" ry="2.5" />
+          <ellipse cx="4.5" cy="10.8" rx="1.5" ry="2.2" />
+          <ellipse cx="19.5" cy="10.8" rx="1.5" ry="2.2" />
+        </svg>
+        <kbd>H</kbd><span>Köpeği çağır</span>
       </button>
       <div id="dash" hidden>
         <p class="glass"><b id="speed">0</b> km/sa <i id="gear">D1</i></p>
@@ -188,6 +203,13 @@
         </svg>
       </button>
       <p id="hint" role="status"></p>
+      <!-- What the dog can be told, src/komut.ts fills it. -->
+      <div id="wheel" role="group" aria-label="Köpeğe komut ver" hidden>
+        <div id="ring">
+          <svg viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+          <button id="unsay">Vazgeç</button>
+        </div>
+      </div>
     </div>
     <!-- Opened by M, over the whole screen. The map can take all of it. The first screen opens single
     pages of the settings, see src/menu.ts. -->
@@ -231,12 +253,17 @@
           <p class="keyed"><span>Kapı aç, kapat</span><kbd>E</kbd></p>
           <p class="keyed"><span>Arabaya bin</span><kbd>F</kbd></p>
           <p class="keyed"><span>Araba çağır</span><kbd>G</kbd></p>
+          <p class="keyed"><span>Köpeği çağır</span><kbd>H</kbd></p>
+          <p class="keyed"><span>Köpeğe komut ver</span><kbd>E basılı</kbd></p>
           <p class="keyed"><span>Menü, harita</span><kbd>M</kbd></p>
           <p class="touched"><span>Yürü</span><span>Sol alttaki kol</span></p>
           <p class="touched"><span>Etrafa bak</span><span>Sağda sürükle</span></p>
           <p class="touched"><span>Koş</span><span>Sağ alttaki düğme</span></p>
           <p class="touched"><span>Kapı, araba</span><span>Yanında çıkan düğme</span></p>
-          <p class="touched"><span>Araba çağır</span><span>Haritanın yanındaki düğme</span></p>
+          <p class="touched">
+            <span>Araba, köpek çağır</span><span>Haritanın yanındaki düğmeler</span>
+          </p>
+          <p class="touched"><span>Köpeğe komut ver</span><span>Ona bakınca çıkan düğme</span></p>
         </section>
         <section>
           <h3>Arabada</h3>

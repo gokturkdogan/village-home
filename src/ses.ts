@@ -96,6 +96,10 @@ export function createSound({
       computer?.update(study)
       nature.update(dt, ride.inside, cars.find((car) => car.inside)?.shut ?? 0)
     },
+    // For the dog, from the one who walks.
+    whistle() {
+      if (ctx?.state === 'running') dog?.whistle()
+    },
     get volume() {
       return volume
     },

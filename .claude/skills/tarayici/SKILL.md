@@ -21,6 +21,7 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | `ses` | Hoparlöre giden ses: basmadan önce sessizlik, bahçe ve oda seviyesi, adımlar, bilgisayarın fanları, motorun devri ve vitesi izlemesi, menüde ve sıfırda susma, kayıtlar gelmeyince gezintinin sürmesi. Kulakla dinleme yerine geçmez |
 | `yerlesim-*` | 10 ekranda (Dynamic Island dahil) taşma, çakışma, güvenli alan, yazı ve dokunma boyu |
 | `kopek` | Kulübesinden salona koşması, karşılaması, havlaması, kapalı kapılardan sinemaya gelişi, uyurken seyrek çizim, ayrılınca yerine dönmesi, telefon |
+| `kopek-komut` | Komut çarkı: bakınca çıkan düğme, kısa ve basılı E, fareyle seçme, ortada vazgeçme, komutların sonucu, menüde kapanma, ıslık, köyde duymaması · üç telefon ekranında dokunarak ve çakışma |
 | `yukleme` | 9 arıza (yarım paket ve WebGL 2 yokluğu dahil), yeniden deneme, dış istek, tek model indirme, köpeğin gelişi ve onsuz açılış |
 | `cevrimdisi` | Kurulabilirlik, iOS açılış resimleri, internetsiz açılış, güncellemenin sonraki açılışta gelmesi, bozuk kopyadan kurtulma |
 | `tur-*` | Dokuz yürüyüş rotası, yolda kapalı ev kapılarını düğmeyle açma, dururken çizimin bitmesi |

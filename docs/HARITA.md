@@ -140,7 +140,7 @@ Hepsi kapalı başlar. Evin on iki kapısı ziyaretçiden uzağa açılır. Çam
 | Çıra bölmesi | X 1740–1894, Y 607–761, odunluğun soluna bitişik, yarı boyda, ince yarılmış odunla dolu |
 | Kütük ve balta, odun sepeti | (1578, 900) ve (1628, 1018) |
 | Köpek kulübesi, mama kapları | (1842, 1445) ve (1750, 1385), kapısı −X yönünde |
-| Köpek (şivava) | Yeri (1796, 1562), kulübenin yola bakan yanında, başı eve ve gelene dönük. Evde biri varken onun yanındadır. Ayrı dosyadadır: `assets/Kopek.glb`, aşağıda |
+| Köpek (şivava) | Yeri (1796, 1562), kulübenin yola bakan yanında, başı eve ve gelene dönük. Gelen karşılanır, sonra köpek yerine döner. Ayrı dosyadadır: `assets/Kopek.glb`, aşağıda |
 | Ağaçlar | X 1107, 1275, 1582, Y 1589 |
 | Boyalı lastikler | Yan yolun önünde: mavi (568, 1350), mercan (998, 1350). Çapları 125 cm |
 | Duvar lambaları | Sekiz ayağın başlığında fener, taş duvarın iç ve dış yüzünde iki direk aralığında bir gömme lamba. Kendi düğümlerindedir: `Duvar lambaları`. Çevrelerine ışık vermezler |
@@ -218,9 +218,11 @@ Ev, Rize Pazar'a bağlı Aktaş köyünde, İnce mevkiinin güneyindeki tepede d
 - Verilen model tek parça ve kıpırdamaz bir heykeldi. `scripts/kopek-iskelet.mjs` deriyi `src/kopek-kemik.ts` içindeki 31 kemiğe bağlar, ağız içini, dili ve göz kapaklarını ekler. Hazır hareket yoktur: duruşları ve adımları `src/kopek-beden.ts` her karede hesaplar, yere basan pati kaymaz.
 - Köşe renginin alfası o noktanın gövdenin kendisinden kurtulup ne kadar gök gördüğüdür. Işığı oyunda ondan hesaplanır: bahçede, evde ve sinemada ayrı (`LIGHT`, `src/kopek.ts`).
 - Düğümler: `Köpek` (91.975 üçgen, 7 m'ye kadar), `Köpek uzaktan` (6.000 üçgen), `Köpek gölgesi`. 120 m'den sonra çizilmez. Görünürken ve uyanıkken resim sürekli yenilenir, uyurken saniyede yaklaşık 8 kez.
-- Davranışı `src/kopek-akil.ts` içindedir. Kimse yokken yerinde yatar (`KENNEL`). Biri bahçe duvarının içine girince koşar, en az 20 saniyedir görmediyse karşılar (`GREETING`), sonra yanında gezer. Duran kişinin önüne, baktığı yere gelir ve oynar, 26 saniye sonra yatar, 62 saniye sonra uyur. Duvardan 2 m uzaklaşınca veya dışarıda 9 saniye kalınca yerine döner. Bahçeden hiç çıkmaz.
+- Davranışı `src/kopek-akil.ts` içindedir. Yeri kulübenin yanıdır (`KENNEL`), orada yatar ve uyur. En az 20 saniyedir görmediği biri bahçe veya araç kapısının önüne yürüyerek gelince kapının içinde bekler (`PORCH`), bahçeye veya eve giren biri varsa ona koşar ve karşılar (`GREETING`). Sonra kısa bir süre komut bekler (7 saniye, yürüyüp gidenin yanında 12, ıslıktan sonra 20, ona bakılırken üç katı) ve yerine döner. Bahçeden hiç çıkmaz.
+- Komutlar (`obey`): `takip` yanında gezdirir, duranın önüne gelip oynar, 26 saniye sonra yatar, 62 saniye sonra uyur. Evden 20 saniyeden uzun ayrılınca biter. `otur` ve `yat` denen yerde tutar, 52 saniye sonra yatar, 78 saniye sonra uyur. `pati` ve `göbek` bir kez yapılır, önceki komut sürer. `yuva` yerine gönderir. Islık (`call`) bahçe duvarının içinde her yerden duyulur, `takip` komutunu bozmaz.
+- Komut çarkı ve ıslık `src/komut.ts` içindedir. Düğme köpeğe 7 m'den yakınken ona bakınca çıkar (`aimed`). Arada duvar varsa çıkmaz: bunu yürüyüş ağından kestirir, eşyanın arkasında kalan köpek görünür sayılır.
 - Ev kapılarını patisiyle açar, arkasından kapatır. Bahçe ve araç kapısını, garaj kepengini, sıcak odayı, WC'yi ve banyoları açmaz, kapalıysa önünde oturup sızlanır. Açılan kapının, yürüyenin ve gelen arabanın önünden çekilir. Kimseyi durdurmaz: yürüyüş ağında yeri yoktur.
-- Yolunu `src/kopek-yol.ts` yürüyüş ağında arar, uzun arama karelere bölünür. `tests/kopek.test.mjs` modeli, `tests/kopek-akil.test.mjs` davranışı, tarayıcıda `kopek` grubu ikisini denetler.
+- Yolunu `src/kopek-yol.ts` yürüyüş ağında arar, uzun arama karelere bölünür. `tests/kopek.test.mjs` modeli, `tests/kopek-akil.test.mjs` davranışı, tarayıcıda `kopek` ve `kopek-komut` grupları ikisini ve komutları denetler.
 
 ## Arka bahçe, sauna, ateş çukuru ve kamelya
 

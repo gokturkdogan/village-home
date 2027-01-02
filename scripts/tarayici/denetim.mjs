@@ -2788,6 +2788,7 @@ const groups = {
         const s = await p.eval(state)
         ok(s.mode === 'yuva' && s.kennel < 3, 'yerinde değil ' + JSON.stringify(s))
         await p.click('#start')
+        await wait(150)
         await p.eval((at) => {
           for (const g of window.ev.gates.all) g.goal = 0
           window.ev.walker.spawn(...at)
@@ -2825,6 +2826,7 @@ const groups = {
     const sleep = async () => {
       await home(r, 786, 692, 612, 0, -16)
       if (await here(r, 'sinemaya', 25000)) await wait(1200)
+      await r.eval(() => window.ev.pet().mind.obey('takip'))
       // The eyes on the dog, wherever between the seats it stands.
       await r.eval(() => {
         const { walker: w, pet } = window.ev,
@@ -2865,6 +2867,228 @@ const groups = {
     }
     await Promise.all([greet(), sleep(), touch()])
     return p
+  },
+  // What it is told: with E and the mouse, with a finger, and the whistle.
+  async 'kopek-komut'({ ok, note }) {
+    const mind = () => {
+        const { walker: w, pet } = window.ev,
+          { mind: m } = pet()
+        return {
+          mode: m.mode,
+          order: m.order,
+          act: m.act?.name ?? m.acts[0],
+          pose: m.wish.pose,
+          far: Math.hypot(m.x - w.x, m.y - w.y),
+          kennel: Math.hypot(m.x - 1796, m.y - 1562),
+        }
+      },
+      // The eyes on the dog, or beside it.
+      look = async (p, aside = 0) => {
+        await p.eval((aside) => {
+          const { walker: w, pet } = window.ev,
+            { mind: m } = pet()
+          w.yaw = Math.atan2(m.x - w.x, w.y - m.y) + aside
+          w.pitch = Math.atan2(m.z + 16 - w.eye, Math.hypot(m.x - w.x, m.y - w.y))
+          dispatchEvent(new Event('resize'))
+        }, aside)
+        await wait(120)
+      },
+      is = async (p, name, ms, order, mode) =>
+        ok(
+          await p.until(
+            (order, mode) => {
+              const { mind: m } = window.ev.pet()
+              return (m.order ?? null) === order && (!mode || m.mode === mode)
+            },
+            [order, mode],
+            ms,
+          ),
+          name + ' ' + JSON.stringify(await p.eval(mind)),
+        ),
+      begin = async (p, press) => {
+        ok(await p.until(() => !!window.ev.pet(), [], 15000), 'köpek inmedi')
+        await press('#start')
+        ok(
+          await p.until(() => window.ev.pet().mind.mode === 'selam', [], 15000),
+          'karşılamadı ' + JSON.stringify(await p.eval(mind)),
+        )
+      },
+      // The names on the wheel, and where each of them stands.
+      names = ['Beni takip et', 'Otur', 'Yat', 'Yerine git', 'Göbeğini aç', 'Pati ver'],
+      // No button on another, none over the edge, every one wide enough for a finger.
+      tidy = (names) => {
+        const box = (o) => o.getBoundingClientRect(),
+          shown = [...document.querySelectorAll('#ring button')],
+          out = []
+        if (
+          shown
+            .slice(1)
+            .map((o) => o.textContent.trim())
+            .join() !== names.join()
+        )
+          out.push('adlar')
+        for (const o of shown) {
+          const r = box(o)
+          if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight)
+            out.push(o.textContent + ' taşıyor')
+          if (r.width < 44 || r.height < 44) out.push(o.textContent + ' dar')
+          const text = o.querySelector('span')
+          if (
+            text &&
+            (text.scrollWidth > r.width + 1 || parseFloat(getComputedStyle(text).fontSize) < 14)
+          )
+            out.push(o.textContent + ' yazısı')
+        }
+        return out
+      },
+      // Of what stands on the screen of the walk.
+      clash = () => {
+        const all = ['act', 'ride', 'pet', 'call', 'whistle', 'map', 'stick', 'sprint', 'hint', 'pause']
+            .map((id) => document.getElementById(id))
+            .filter((o) => o.checkVisibility())
+            .map((o) => [o.id, o.getBoundingClientRect()]),
+          out = []
+        for (const [a, r] of all) {
+          if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)
+            out.push(a + ' taşıyor')
+          for (const [b, s] of all)
+            if (a < b && r.left < s.right && s.left < r.right && r.top < s.bottom && s.top < r.bottom)
+              out.push(a + ' ile ' + b)
+        }
+        return out
+      }
+    const keys = async () => {
+      const p = await browser.page({ dog: true, size: [960, 600] })
+      await begin(p, p.click)
+      const hold = async (x, y, shot) => {
+        // The mouse is locked, so only how far it goes counts.
+        const [a, b] = [480, 300]
+        await p.mouse('mouseMoved', a, b)
+        await look(p)
+        const { yaw } = await p.state()
+        await p.key('down', 'KeyE')
+        ok(
+          await p.until(() => document.getElementById('wheel').checkVisibility(), [], 1500),
+          'çark açılmadı',
+        )
+        await p.mouse('mouseMoved', a + x, b + y)
+        await wait(60)
+        ok((await p.state()).yaw === yaw, 'çark açıkken bakış döndü')
+        if (shot && photo) await p.photo(shot)
+        await p.key('up', 'KeyE')
+        await wait(60)
+        ok(!(await p.eval(visible, 'wheel')), 'çark kapanmadı')
+      }
+      await p.eval(() => window.ev.pet().mind.obey('otur'))
+      await wait(600)
+      await look(p, 0.9)
+      await wait(400)
+      ok(!(await p.eval(visible, 'pet')), 'başka yere bakarken düğme açık')
+      await look(p)
+      ok(await p.eval(visible, 'pet'), 'köpeğe bakınca düğme yok')
+      ok(!(await p.eval(clash)).length, 'üst üste: ' + (await p.eval(clash)))
+      if (photo) await p.photo('kopek-dugme')
+      // A short press only tells how it works.
+      await p.press('KeyE')
+      ok(!(await p.eval(visible, 'wheel')), 'kısa basış çarkı açtı')
+      ok(
+        /basılı tut/.test(await p.eval(() => document.getElementById('hint').textContent)),
+        'ipucu yok',
+      )
+      await hold(0, -70, 'kopek-cark')
+      await is(p, 'takip', 500, 'takip', 'yanında')
+      await p.eval(() => window.ev.walker.spawn(760, 560, 0, 90, -20))
+      ok(
+        await p.until(
+          () => {
+            const { walker: w, pet } = window.ev,
+              { mind: m } = pet()
+            return !m.act && m.speed < 20 && Math.hypot(m.x - w.x, m.y - w.y) < 320
+          },
+          [],
+          6000,
+        ),
+        'takip etmiyor ' + JSON.stringify(await p.eval(mind)),
+      )
+      await hold(70, 40)
+      await is(p, 'yat', 500, 'yat', 'bekle')
+      await wait(500)
+      ok((await p.eval(mind)).pose === 'yat', 'yatmadı')
+      // Let go in the middle it goes on with what it did.
+      await hold(0, 0)
+      await is(p, 'vazgeçince', 300, 'yat', 'bekle')
+      await hold(-70, 40)
+      ok((await p.eval(mind)).act === 'göbek', 'göbeğini açmadı ' + JSON.stringify(await p.eval(mind)))
+      if (photo) {
+        await wait(1800)
+        await p.photo('kopek-gobek')
+      }
+      await hold(0, 70)
+      await is(p, 'yerine git', 500, 'yuva')
+      await is(p, 'yerine varış', 20000, 'yuva', 'yuva')
+      // The menu takes the wheel away. The whistle calls it back from its place.
+      const since = Date.now()
+      await p.press('KeyH')
+      ok(
+        await p.until(() => window.ev.pet().mind.mode === 'yanında', [], 20000),
+        'ıslığa gelmedi ' + JSON.stringify(await p.eval(mind)),
+      )
+      note(`ıslığa ${((Date.now() - since) / 1000).toFixed(1)} sn`)
+      await wait(900)
+      await look(p)
+      await p.key('down', 'KeyE')
+      await wait(400)
+      await p.press('KeyM')
+      ok(!(await p.eval(visible, 'wheel')) && (await p.state()).state === 'menu', 'menüde çark açık')
+      ok(!(await p.eval(() => window.ev.pet().mind.heeds)), 'menüden sonra bekliyor')
+      await p.key('up', 'KeyE')
+      await p.walk()
+      // Out in the village it hears nothing.
+      await p.eval(() => window.ev.walker.spawn(-107200, -59700, -13646, 230, 4))
+      await wait(1200)
+      ok(!(await p.eval(visible, 'whistle')), 'köyde çağırma düğmesi açık')
+      await p.press('KeyH')
+      ok(/duymuyor/.test(await p.eval(() => document.getElementById('hint').textContent)), 'uyarı yok')
+      ok(!p.errors.length, p.errors.join(' | '))
+      await p.close()
+    }
+    const touch = async (name, view) => {
+      const p = await browser.page({ dog: true, ...view })
+      await begin(p, p.tap)
+      const tell = async (k, shot) => {
+        await look(p)
+        ok(await p.eval(visible, 'pet'), name + ': düğme yok')
+        const over = await p.eval(clash)
+        ok(!over.length, name + ' üst üste: ' + over)
+        await p.tap('#pet')
+        ok(await p.eval(visible, 'wheel'), name + ': çark açılmadı')
+        const wrong = await p.eval(tidy, names)
+        ok(!wrong.length, name + ': ' + wrong)
+        if (shot && photo) await p.photo(shot)
+        await p.tap(k < 0 ? '#unsay' : `#ring button:nth-of-type(${k + 2})`)
+        ok(!(await p.eval(visible, 'wheel')), name + ': çark kapanmadı')
+      }
+      await p.eval(() => window.ev.pet().mind.obey('otur'))
+      await wait(600)
+      await tell(2, 'kopek-cark-' + name)
+      await is(p, name + ' yat', 500, 'yat', 'bekle')
+      await tell(-1)
+      await is(p, name + ' vazgeç', 300, 'yat', 'bekle')
+      await p.tap('#whistle')
+      await is(p, name + ' ıslık', 6000, null, 'yanında')
+      await wait(700)
+      await tell(0)
+      await is(p, name + ' takip', 500, 'takip', 'yanında')
+      ok(!p.errors.length, name + ': ' + p.errors.join(' | '))
+      await p.close()
+    }
+    // Each loads the whole house, so not all at once.
+    const fingers = async () => {
+      await touch('dik', phone)
+      await touch('yatay', wide)
+      await touch('dar', { size: [320, 568], phone: true })
+    }
+    await Promise.all([keys(), fingers()])
   },
   async yukleme({ ok, note }) {
     const model = 'dist/world/' + readdirSync('dist/world').find((f) => f.startsWith('ev-')),

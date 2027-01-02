@@ -7,7 +7,7 @@ Rize Pazar'ın Aktaş köyünde bir tepede duran üç katlı evde ve köyün yol
 | Çalışma ortamı | Node.js 24.x, npm, Vite 7, TypeScript 5 |
 | Görüntü | Three.js r180, WebGL 2, GLTFLoader |
 | Kontrol | Serbest oyuncu kamerası, klavye, fare kilidi veya sürükleme, dokunmatik çubuk |
-| Sahne | `Dag-Evi-2.glb`, 255 düğüm, 3.770.188 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve eve gelene koşan, peşinden gelen köpek (`Kopek.glb`) |
+| Sahne | `Dag-Evi-2.glb`, 255 düğüm, 3.770.188 üçgen, 45 malzeme, 40 gömülü resim, ayrı dağ ufku ve sürülebilir yedi araba (`F44.glb`, `Isuzu.glb`, `L200.glb`, `Raptor.glb`, `Transit.glb`, `Egea.glb`, `Hilux.glb`) ve eve geleni karşılayan, söz dinleyen köpek (`Kopek.glb`) |
 | Uygulama verisi | Oturum belleği. Yalnız çalışma odasındaki bilgisayarda kaydedilen notlar ve resimler tarayıcının kendi deposunda (`localStorage`) kalır, hiçbir yere gönderilmez. Veritabanı, kullanıcı girişi ve API yok |
 | Yayın | Vercel statik `dist` çıktısı. Bu paket herhangi bir hesaba bağlı değildir |
 
@@ -33,11 +33,13 @@ npm run dev
 | E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
 | F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |
 | Üst kattaki bilgisayarda E, F, Esc | Çalışma odasında masaya bakıp E ile başına geç, E ile aç, E veya tıklamayla ekrana yaklaş. Ekrandayken fare ve tuşlar bilgisayarındır, Esc çıkarır, F kaldırır. Kasaya bakınca E onu kapatır. Telefonda ekrana dokun, çıkmak için soldaki düğme |
+| Köpeğe bakarken E'yi basılı tut | Komut çarkı: Beni takip et, Otur, Yat, Yerine git, Göbeğini aç, Pati ver. Fareyle veya oklarla seç, E'yi bırakınca söylenir, ortada bırakınca vazgeçilir. Kısa E kapıyı açar. Telefonda düğmeye dokun, sonra komuta |
+| H veya ekrandaki pati düğmesi | Islık çalar, köpek evin ve bahçenin neresinde olursan ol yanına gelir |
 | Arabada W S A D veya oklar | Gaz, fren ve geri, direksiyon |
 | Arabada Boşluk, V, L | El freni, iç ve dış kamera, farlar |
 | İlk ekranda veya menüde Ayarlar, Ses | Doğa, ev ve araba seslerini kıs veya kapat. Ses ilk basışta başlar, menüde susar |
 | Sol alttaki harita | Baktığın yön yukarıdadır. Köyün yollarını ve evlerini, arabaları ve uzaktayken evin yönünü gösterir |
-| Telefon | Solda hareket çubuğu, üstünde harita ve araba çağırma düğmesi, sağda sürükleme, koşma düğmesi. Arabada solda direksiyon, sağda gaz ve fren |
+| Telefon | Solda hareket çubuğu, üstünde harita, araba ve köpek çağırma düğmeleri, sağda sürükleme, koşma düğmesi. Arabada solda direksiyon, sağda gaz ve fren |
 
 `npm test` içindeki hareket ve model testleri GPU gerektirmez. `npm run model` özgün GLB'den yayındaki modeli, `npm run araba` verilen BMW 218i modelinden (SketchUp), `npm run kamyonet` verilen Isuzu modelinden, `npm run l200` verilen Mitsubishi L200 modelinden, `npm run raptor` verilen Raptor modelinden, `npm run transit` verilen Transit modelinden, `npm run egea` verilen Egea modelinden, `npm run hilux` verilen Hilux modelinden sürülebilir arabaları, `npm run kopek` verilen şivava modelinden kulübenin yanındaki köpeği üretir. `npm run assets:check` ham dosyaları denetler. `npm run assets:pack` dosyaları kayıpsız paketler. `npm run build` model paketini açıp kaynakla tekrar karşılaştırır. `npm run ozet` bütün `check` adımlarını koşar ve kısa sonuç yazar. `npm run tarayici` son derlemeyi kurulu Chrome'da dener, `npm run tarayici -- dokunma --foto` gibi tek grup da seçilebilir. `npm run phase` durum listesini yazdırır. `npm run phase -- 03` yalnız faz metnini gösterir. Fazı Claude Code içinde `/faz 03` uygular.
 
