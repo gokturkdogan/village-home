@@ -1,6 +1,8 @@
-// The menu behind Esc, over the whole screen: the map, the keys and the settings as pages below a row
-// of tabs. The map can take all of the screen. The first screen opens single pages of the settings.
+// The menu behind M, over the whole screen: the map, the places to go to, the keys and the settings
+// as pages below a row of tabs. The map can take all of the screen. The first screen opens single pages
+// of the settings.
 import type { createAtlas } from './harita.ts'
+import { stops } from './world.ts'
 
 const $ = (id: string) => document.getElementById(id)!
 
@@ -24,8 +26,12 @@ function tabs(row: string, turned?: (tab: HTMLElement) => void) {
   return set
 }
 
-// `walk` goes on with the walk.
-export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: Event) => void) {
+// `walk` goes on with the walk, `go` does so at one of the stops.
+export function createMenu(
+  atlas: ReturnType<typeof createAtlas>,
+  walk: (event: Event) => void,
+  go: (event: Event, stop: number) => void,
+) {
   const box = $('menu'),
     map = $('mapTab'),
     time = new Intl.DateTimeFormat('tr', { weekday: 'long', hour: '2-digit', minute: '2-digit' }),
@@ -37,8 +43,7 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
   let full = false,
     // Whether one page of the settings lies over the first screen.
     alone = false,
-    // Whether the whole map was opened on the way, or by which button of the menu.
-    onWay = false,
+    // The button that opened the whole map or that page.
     opener: HTMLElement | undefined
   function tell() {
     const text = time.format(new Date())
@@ -49,7 +54,9 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
     full = whole
     box.hidden = false
     box.toggleAttribute('data-full', whole)
-    $('backText').textContent = whole || alone ? 'Geri' : 'Devam et'
+    const within = whole || alone
+    $('backText').textContent = within ? 'Geri' : 'Devam et'
+    $('backKey').textContent = within ? 'Esc' : 'M'
     tell()
     top.turn(tab)
   }
@@ -58,8 +65,7 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
     map.focus({ preventScroll: true })
   }
   // The map alone.
-  function unfold(by?: HTMLElement) {
-    onWay = box.hidden
+  function unfold(by: HTMLElement) {
     opener = by
     show(map, true)
     $('atlas').focus({ preventScroll: true })
@@ -107,6 +113,10 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
   }
   $('unfold').onclick = () => unfold($('unfold'))
   $('open').onclick = () => unfold($('open'))
+  for (const trip of $('tripPage').querySelectorAll<HTMLElement>('[data-stop]')) {
+    const stop = stops.findIndex(([name]) => name === trip.dataset.stop)
+    trip.onclick = (e) => go(e, stop)
+  }
   leave.onclick = back
   $('closer').onclick = () => atlas.zoom(1.6)
   $('wider').onclick = () => atlas.zoom(1 / 1.6)
@@ -127,15 +137,11 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
       return step(e.code === 'ArrowUp' ? -1 : 1)
     }
     if (e.repeat) return
-    if (e.code === 'Escape') return back(e)
+    // Esc only steps back to what lies below. It neither opens nor closes the menu.
+    if (e.code === 'Escape') return full || alone ? back(e) : undefined
     if (alone) return
-    // The key that opened the map closes it again and the walk goes on.
-    if (e.code === 'KeyM') {
-      if (!full) unfold()
-      else if (onWay) walk(e)
-      else back(e)
-      return
-    }
+    // The key that opened the menu closes it again from anywhere, and the walk goes on.
+    if (e.code === 'KeyM') return walk(e)
     // A slider needs the arrows itself.
     const way =
       e.code === 'KeyQ' || (e.code === 'ArrowLeft' && !(e.target instanceof HTMLInputElement))
@@ -150,7 +156,6 @@ export function createMenu(atlas: ReturnType<typeof createAtlas>, walk: (event: 
   })
   return {
     open,
-    unfold,
     close,
     get full() {
       return full

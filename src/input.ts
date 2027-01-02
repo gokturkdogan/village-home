@@ -17,7 +17,6 @@ export function controls(
   canvas: HTMLCanvasElement,
   walker: Walk,
   menu: () => void,
-  map: () => void,
   redraw: () => void,
   act: () => void,
   ride: Ride,
@@ -87,18 +86,15 @@ export function controls(
     active = true
     canvas.focus({ preventScroll: true })
     if (lock) capture()
-    toast(
-      lock
-        ? 'W A S D ile yürü  ·  G araba çağır  ·  M harita  ·  Esc menü'
-        : 'Sağ tarafta sürükleyerek bak.',
-    )
+    toast(lock ? 'W A S D ile yürü  ·  G araba çağır  ·  M menü' : 'Sağ tarafta sürükleyerek bak.')
   }
   function look(x: number, y: number, k: number) {
     ;(ride.inside ? ride : walker).look(x * k * options.sense, y * k * options.sense)
     redraw()
   }
+  // Esc is the browser's own key for freeing the mouse. The walk goes on without the lock.
   document.addEventListener('pointerlockchange', () => {
-    if (active && !document.pointerLockElement && !yielding) menu()
+    if (!document.pointerLockElement && !yielding) unlocked()
     if (!document.pointerLockElement) yielding = false
     if (document.pointerLockElement === canvas && !active) document.exitPointerLock()
   })
@@ -207,14 +203,9 @@ export function controls(
     if (e.metaKey) keys.clear()
     if (!active || e.metaKey || e.ctrlKey || e.altKey) return
     // The menu hears the keys too. What opened it must not close it at once.
-    if (e.code === 'Escape') {
-      e.preventDefault()
-      menu()
-      return
-    }
     if (e.code === 'KeyM' && !e.repeat) {
       e.preventDefault()
-      map()
+      menu()
       return
     }
     if (e.code === 'KeyE' && !e.repeat) {

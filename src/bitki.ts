@@ -27,6 +27,7 @@ import { fromWalls, land, shape } from './cevre.ts'
 import {
   GROVE,
   chance,
+  flank,
   fromHouses,
   fromThings,
   garden,
@@ -541,8 +542,8 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
         const z = land(x, y),
           [steep, sun] = fall(x, y, z),
           wood = woods(x, y) > 0.45
-        // No stone holds on to the banks of red earth below our house.
-        if (steep > 1.5 && gravelled(x, y)) continue
+        // No stone holds on to the banks of red earth below our house, nor to the sides of the mound.
+        if ((steep > 1.5 && gravelled(x, y)) || flank(x, y)) continue
         // Stones come to light in the wood and on steep banks.
         if (wood || steep > 0.55) {
           if (s < 0.013 && wood && steep < 0.6)
@@ -574,6 +575,8 @@ transformed*=(1.-smoothstep(${(reach * 0.78).toFixed(1)},${reach.toFixed(1)},off
         const road = onRoad(x, y, 400),
           wall = fromHouses(x, y)
         if (road < 14 || wall < 34 || fromThings(x, y) < 0) continue
+        // Only a tuft here and there holds on to the earth of the mound.
+        if (s > 0.1 && flank(x, y)) continue
         const z = land(x, y),
           [steep, sun] = fall(x, y, z),
           wood = woods(x, y) > 0.45,

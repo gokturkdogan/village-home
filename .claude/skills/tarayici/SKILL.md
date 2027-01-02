@@ -8,9 +8,9 @@ Derleme güncel olmalı: `npm run ozet && npm run tarayici -- [grup…] [--foto]
 | Grup | Kapsam |
 | --- | --- |
 | `acilis` | Yükleme ekranı, ilk ekranın düğmeleri ve üç sayfası (ayarlar, hakkında, kaynaklar), köyün üstündeki uçuş: yeri, kadrajı, kare süresi, az hareket isteği, oyuna geçiş |
-| `menu` | Esc menüsü: üç sayfa, ayarların bölümleri, haritayı tam ekran açma, çıkış yolları |
-| `klavye` | Tab ve ok sırası, Enter, Esc, Q ve E, odak |
-| `masaustu` | Fare kilidi, altı çıkış yolu, kilit reddi |
+| `menu` | M menüsü: dört sayfa, ışınlanma, ayarların bölümleri, haritayı tam ekran açma, çıkış yolları |
+| `klavye` | Tab ve ok sırası, Enter, M, Q ve E, odak |
+| `masaustu` | Fare kilidi, dört çıkış yolu, Esc'in yalnız fareyi bırakması, kilit reddi |
 | `dokunma` | Üç parmak, iptal, ekran dönmesi, uygulama değişimi, yakınlaşma |
 | `hibrit` | Fare kilitliyken dokunma |
 | `kapi-*` | Evin on iki kapısı (`kapi-ev-dis`, `kapi-ev-ic`, `kapi-ust-hol`, `kapi-ust-ebeveyn`, `kapi-cati`), bahçe ve araç kapısı, garaj kepengi, saunanın iki kapısı, çamaşır bölümünün dört kapağı (`kapi-dolap`): kapalıyken durdurma, E ile açma, geçme, kapanma, telefonda düğme |

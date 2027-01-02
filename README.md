@@ -26,8 +26,9 @@ npm run dev
 | W A S D | Yürü ve yana geç |
 | Fare, sürükleme veya klavye okları | Etrafa bak |
 | Shift, C | Koş, basılı tutarak eğil |
-| M | Tam ekran harita: yerini ve arabaları gösterir. Sürüklenir, tekerlekle veya iki parmakla yakınlaştırılır, bir noktaya basınca oraya ışınlanırsın. M yeniden basınca gezinti sürer |
-| Esc | Tam ekran menü: Harita, Kontroller, Ayarlar. Q ve E sayfa değiştirir, Esc yeniden basınca gezinti sürer |
+| M | Tam ekran menü: Harita, Işınlan (Ev, İnce mevkii), Kontroller, Ayarlar. Q ve E sayfa değiştirir, M yeniden basınca gezinti sürer |
+| Menüde haritaya tıkla veya Enter | Tam ekran harita: yerini ve arabaları gösterir. Sürüklenir, tekerlekle veya iki parmakla yakınlaştırılır, bir noktaya basınca oraya ışınlanırsın. Esc menüye döner, M gezintiyi sürdürür |
+| Esc | Oyunda yalnız fareyi serbest bırakır, sahneye tıklayınca fare yeniden kilitlenir. Tam ekran haritadan, ilk ekranın sayfalarından ve araba çağırma menüsünden geri döner |
 | G veya ekrandaki düğme | Araba çağırma menüsü: BMW 218i, Isuzu kamyonet, Mitsubishi L200, Ford F-150 Raptor, Ford Transit veya Fiat Egea. Dokun, tıkla ya da 1, 2, 3, 4, 5, 6'ya bas, seçtiğin araba gelir. Raptor, Transit ve Egea yalnız çağırınca vardır |
 | E veya ekrandaki düğme | Yakındaki kapıyı, kepengi veya arabanın kapısını aç, kapat |
 | F veya ekrandaki düğme | Baktığın kapıdan arabaya bin, dururken in |

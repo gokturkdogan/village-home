@@ -5,6 +5,7 @@
 import { AREA } from '../src/aktas.ts'
 import { MESH, WALLS, fromWalls, knot, land, leaf, leaves, place } from '../src/cevre.ts'
 import {
+  flank,
   fromHouses,
   nearestOn,
   ours,
@@ -285,7 +286,10 @@ function ground(edge) {
       // Dry leaves and old grass beside the gravel to our house.
       const verge = wild && gravelled(x, y) ? clamp(1.4 - f[2] / 300, 0, 1) : 0
       c = mix(c, paint(172, 138, 104), verge * (0.62 + 0.3 * noise))
-      if (soil(x, y)) c = mix(c, paint(178, 104, 70), 0.72 + 0.2 * noise)
+      // The sides of the mound are browner, in patches as the rain left them.
+      if (flank(x, y))
+        c = mix(c, paint(192, 146, 104), clamp(0.74 + 0.16 * noise + 0.3 * patch(x * 5, y * 5), 0, 1))
+      else if (soil(x, y)) c = mix(c, paint(178, 104, 70), 0.72 + 0.2 * noise)
       // Moss on the damp side of the bank below our garden.
       if (x > -6000 && soil(x, y) && gravelled(x, y))
         c = mix(

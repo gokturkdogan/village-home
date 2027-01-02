@@ -341,7 +341,7 @@ const audit = ([top, right, bottom, left]) => {
     if (!e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue
     const r = e.getBoundingClientRect(),
       // A page of the menu scrolls on its own. What it hides below its edge cannot be met.
-      page = e.closest('#keysPage, #tunePage')?.getBoundingClientRect()
+      page = e.closest('#tripPage, #keysPage, #tunePage')?.getBoundingClientRect()
     if (page && (r.bottom > page.bottom || r.top < page.top)) {
       if (r.left < page.left - 1 || r.right > page.right + 1) out.push(e.id + ' sayfadan taşıyor')
       continue
@@ -358,7 +358,10 @@ const audit = ([top, right, bottom, left]) => {
       (!scrolls && (r.top < top - 1 || r.bottom > innerHeight - bottom + 1))
     )
       out.push(name + ' güvenli alanın dışında')
-    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'hidden')
+    if (
+      e.scrollWidth > e.clientWidth + 1 &&
+      (e.matches('[role=tab]') || getComputedStyle(e).overflow === 'hidden')
+    )
       out.push(name + ' kesik')
     if (font < 13.5 && e.textContent.trim()) out.push(name + ' yazısı ' + font)
     // A row of the settings is pressed as a whole, its slider lies in it.
@@ -582,7 +585,7 @@ const groups = {
     )
     ok(Math.hypot(c.at[0], c.at[2]) < 15 && c.fov > 56, 'salona inmedi ' + JSON.stringify(c))
     ok(!(await p.eval(visible, 'welcome')), 'ilk ekran kapanmadı')
-    await p.press('Escape')
+    await p.press('KeyM')
     await p.click('#tuneTab')
     await p.click('#soundTab')
     const kept = await open()
@@ -615,10 +618,18 @@ const groups = {
     let s
     await p.walk()
     await wait(150)
-    await p.press('Escape')
+    await p.press('KeyM')
     await wait(60)
     s = await look()
-    ok(s.page === 'mapPage' && s.state === 'menu' && !s.lock, 'Esc ' + JSON.stringify(s))
+    ok(s.page === 'mapPage' && s.state === 'menu' && !s.lock, 'M ' + JSON.stringify(s))
+    const keys = () =>
+      p.eval(() =>
+        [...document.querySelectorAll('#open, #back')]
+          .filter((o) => o.checkVisibility())
+          .map((o) => o.innerText.replace(/\s+/g, ' ').trim())
+          .join(),
+      )
+    ok((await keys()) === 'Harita,Devam et M', 'alttaki tuşlar ' + (await keys()))
     const seen = await p.eval(() => {
       const box = (id) => document.getElementById(id).getBoundingClientRect(),
         [menu, map] = [box('menu'), box('atlas')]
@@ -631,11 +642,14 @@ const groups = {
     })
     ok(seen.menu === '0,0,1366,768', 'menü ekranı kaplamıyor ' + seen.menu)
     ok(seen.share > 0.6 && Math.abs(seen.middle - 683) < 1, 'harita ' + JSON.stringify(seen))
-    ok(!/Buradasın|Başlangıca|yanı|Işınlan/.test(seen.words), 'eski parça duruyor ' + seen.words)
+    ok(!/Buradasın|Başlangıca|yanı/.test(seen.words), 'eski parça duruyor ' + seen.words)
     if (photo) await p.photo('menu-harita')
     // Along the tabs by key and by mouse.
     await p.press('KeyE')
-    ok((await look()).page === 'keysPage', 'E sekmeyi değiştirmedi')
+    ok((await look()).page === 'tripPage', 'E sekmeyi değiştirmedi')
+    if (photo) await p.photo('menu-isinlan')
+    await p.press('KeyE')
+    ok((await look()).page === 'keysPage', 'E ikinci kez sekmeyi değiştirmedi')
     if (photo) await p.photo('menu-kontroller')
     await p.press('ArrowRight')
     ok((await look()).page === 'tunePage', 'ok sekmeyi değiştirmedi')
@@ -655,12 +669,16 @@ const groups = {
       'sallantı değişmedi',
     )
     if (photo) await p.photo('menu-ayarlar')
-    // Esc goes on with the walk from any page, and the next one begins with the map again.
+    // M goes on with the walk from any page, and the next one begins with the map again. Esc does not.
     await p.press('Escape')
     await wait(150)
     s = await look()
-    ok(s.state === 'playing' && !s.page && s.lock, 'Esc sürdürmedi ' + JSON.stringify(s))
-    await p.press('Escape')
+    ok(s.state === 'menu' && s.page === 'tunePage', 'Esc menüyü kapattı ' + JSON.stringify(s))
+    await p.press('KeyM')
+    await wait(150)
+    s = await look()
+    ok(s.state === 'playing' && !s.page && s.lock, 'M sürdürmedi ' + JSON.stringify(s))
+    await p.press('KeyM')
     ok((await look()).page === 'mapPage', 'ikinci açılış')
     // Three ways to the whole map, each leads back to its page.
     for (const [name, go] of [
@@ -676,6 +694,7 @@ const groups = {
         return [r.left, r.top, r.width, r.height].join()
       })
       ok((await look()).page === 'map' && full === '0,0,1366,768', name + ' ile tam ekran ' + full)
+      ok((await keys()) === 'Geri Esc', name + ' sonrası alttaki tuşlar ' + (await keys()))
       await p.press('Escape')
       await wait(60)
       ok((await look()).page === 'mapPage', name + ' sonrası sayfaya dönmedi')
@@ -683,7 +702,27 @@ const groups = {
     await p.walk()
     ok((await look()).state === 'playing', 'Devam et sürdürmedi')
     ok(!(await p.eval(() => document.getElementById('spot'))), 'yer rozeti duruyor')
-    note('üç sayfa, tam ekran harita, dört yol')
+    // The places to go to: by mouse out of a car, then home by keys alone.
+    await p.eval(() => (window.ev.ride.seat = 0))
+    await p.press('KeyM')
+    await p.click('#tripTab')
+    await p.click('#tripPage [data-stop="İnce mevkii"]')
+    await wait(200)
+    s = await look()
+    ok(
+      s.place === 'Aktaş köyü · İnce mevkii' && s.state === 'playing' && !s.page && s.lock,
+      'İnce mevkiine ışınlanmadı ' + JSON.stringify(s),
+    )
+    ok(!(await p.eval(() => window.ev.ride.inside)), 'ışınlanınca arabada kaldı')
+    if (photo) await p.photo('isinlan-ince')
+    for (const key of ['KeyM', 'KeyE', 'ArrowDown', 'Enter']) await p.press(key)
+    await wait(200)
+    s = await look()
+    ok(
+      s.place === 'Giriş katı · Salon' && s.state === 'playing' && s.lock,
+      'eve ışınlanmadı ' + JSON.stringify(s),
+    )
+    note('dört sayfa, tam ekran harita, dört yol, iki ışınlanma')
     return p
   },
   async klavye({ ok }) {
@@ -693,13 +732,12 @@ const groups = {
     ok(s.focus === 'start', 'ilk Tab ' + s.focus)
     await p.press('Enter')
     ok((await p.state()).state === 'playing', 'Enter başlatmadı')
-    await p.press('Escape')
+    await p.press('KeyM')
     s = await p.state()
-    ok(s.state === 'menu' && s.focus === 'mapTab', 'oyunda Esc ' + [s.state, s.focus])
+    ok(s.state === 'menu' && s.focus === 'mapTab', 'oyunda M ' + [s.state, s.focus])
     // Down through the page, up again to the tab.
     await p.press('KeyQ')
-    await p.press('KeyE')
-    await p.press('KeyE')
+    for (let i = 0; i < 3; i++) await p.press('KeyE')
     const down = []
     for (let i = 0; i < 4; i++) {
       await p.press('ArrowDown')
@@ -723,9 +761,7 @@ const groups = {
     })
     ok((await p.eval(() => window.asked)) === 0, 'açılışta kilit istendi')
     const exits = {
-      Esc: () => p.press('Escape'),
       M: () => p.press('KeyM'),
-      kilit: () => p.eval(() => document.exitPointerLock()),
       odak: () => p.eval(() => void window.dispatchEvent(new Event('blur'))),
       sekme: () =>
         p.eval(() => {
@@ -752,9 +788,27 @@ const groups = {
         name + ' ' + JSON.stringify([a.speed, b.state, b.lock, near(b, c)]),
       )
       await p.key('up', 'KeyW')
-      // The whole map leads to the menu first.
-      if (b.page === 'map') await p.press('Escape')
     }
+    // Esc opens nothing. Chrome itself ends the lock with it, which no key sent from here does, so the
+    // page does that part. The walk goes on, and a click takes the mouse back.
+    await p.walk()
+    await wait(150)
+    await p.key('down', 'KeyW')
+    await p.press('Escape')
+    await p.eval(() => document.exitPointerLock())
+    await wait(200)
+    const free = await p.state(),
+      told = await p.eval(() => document.getElementById('hint').textContent)
+    await p.key('up', 'KeyW')
+    ok(
+      free.state === 'playing' && !free.lock && !free.page && free.speed > 50,
+      'Esc ' + JSON.stringify(free),
+    )
+    ok(/sahneye tıkla/.test(told), 'Esc sonrası ileti ' + told)
+    await p.click([700, 300])
+    await wait(150)
+    ok((await p.state()).lock, 'Esc sonrası tıklama kilidi geri almadı')
+    await p.press('KeyM')
     await p.eval(() => (window.deny = true))
     await p.walk()
     await wait(120)
@@ -990,6 +1044,8 @@ const groups = {
       await p.eval(() => document.getElementById('unfold').click())
       await see('tam harita')
       await p.eval(() => document.getElementById('back').click())
+      await p.eval(() => document.getElementById('tripTab').click())
+      await see('ışınlan')
       await p.eval(() => document.getElementById('keysTab').click())
       await see('kontroller')
       await p.eval(() => document.getElementById('tuneTab').click())
@@ -999,7 +1055,7 @@ const groups = {
       await p.eval(() => document.getElementById('aboutTab').click())
       await see('hakkında')
     })
-    note(Object.keys(sizes).length + ' ekran × 10 durum')
+    note(Object.keys(sizes).length + ' ekran × 11 durum')
   },
   async 'yerlesim-oyun'({ ok, note }) {
     await everyScreen(ok, async (p, see, name) => {
@@ -1122,7 +1178,7 @@ const groups = {
     await wait(900)
     await p.key('up', 'KeyW')
     if (photo) await p.photo('harita-surus')
-    await p.press('Escape')
+    await p.press('KeyM')
     await wait(100)
     ok(!(await p.eval(visible, 'map')), 'duraklatınca harita açık')
     await p.close()
@@ -1200,14 +1256,24 @@ const groups = {
     await q.touch(1, ...pin)
     await q.lift(1)
     await wait(200)
-    const s = await q.state()
+    let s = await q.state()
     ok(
       s.place === 'Bahçe · Kamelya' && s.state === 'playing',
       'telefon: noktaya gidilmedi ' + JSON.stringify(s),
     )
+    // The page of places, by touch.
+    await q.tap('#pause')
+    await q.tap('#tripTab')
+    await q.tap('#tripPage [data-stop="İnce mevkii"]')
+    await wait(150)
+    s = await q.state()
+    ok(
+      s.place === 'Aktaş köyü · İnce mevkii' && s.state === 'playing' && !s.lock,
+      'telefon: ışınlanmadı ' + JSON.stringify(s),
+    )
     return q
   },
-  // M opens the map alone over the whole screen, and closes it again. Dragged, wheeled and by keys.
+  // M and Enter open the map over the whole screen, M closes it again. Dragged, wheeled and by keys.
   async 'harita-buyuk'({ ok, note }) {
     const p = await browser.page({ size: [1366, 768] }),
       at = () => p.eval(() => [window.ev.walker.x, window.ev.walker.y].map(Math.round))
@@ -1215,11 +1281,15 @@ const groups = {
     await p.click('#start')
     await p.eval(() => window.ev.walker.spawn(271, 1400, 0, 0, 5))
     await wait(150)
-    const before = await at()
-    await p.press('KeyM')
+    const before = await at(),
+      unfold = async () => {
+        await p.press('KeyM')
+        await p.press('Enter')
+      }
+    await unfold()
     await wait(200)
     let s = await p.state()
-    ok(s.page === 'map' && s.state === 'menu', 'M açmadı ' + JSON.stringify([s.page, s.state]))
+    ok(s.page === 'map' && s.state === 'menu', 'açılmadı ' + JSON.stringify([s.page, s.state]))
     const seen = await p.eval(() => {
       const { left, top, width, height } = document.getElementById('atlas').getBoundingClientRect()
       return [left, top, width, height].join()
@@ -1273,7 +1343,7 @@ const groups = {
     ok((await at()).join() === before.join(), 'M yer değiştirdi')
     // The whole village, then a pin of it.
     await p.eval(() => window.ev.walker.spawn(-23050, -30312, -6128, 320, 0))
-    await p.press('KeyM')
+    await unfold()
     await wait(150)
     for (let k = 0; k < 9; k++) await p.click('#wider')
     await wait(700)
@@ -1295,7 +1365,7 @@ const groups = {
     ok((await p.state()).page === 'mapPage', 'Esc menüye dönmedi')
     await p.walk()
     await p.eval(() => window.ev.walker.spawn(271, 1400, 0, 0, 5))
-    await p.press('KeyM')
+    await unfold()
     await wait(100)
     await p.click([683 + (1112 - 190) * (768 / 4700), 384 - 380 * (768 / 4700)])
     await wait(150)
@@ -1382,7 +1452,7 @@ const groups = {
     ok(g.away > 100 && g.away < 330, 'indiği yer ' + g.away)
     if (photo) await p.photo('araba-inince')
     // From the settings the car gets home.
-    await p.press('Escape')
+    await p.press('KeyM')
     await wait(150)
     await sendHome(p)
     g = await look()
@@ -1526,7 +1596,7 @@ const groups = {
     )
     ok(full > running + 4 && full < -9, `tam gaz ${full}, rölanti ${running}`)
     // Silence in the menu and with the knob at 0.
-    await p.press('Escape')
+    await p.press('KeyM')
     ok(await p.until(() => window.heard.ctx.state === 'suspended', [], 3000), 'menüde ses sürüyor')
     await p.eval(() => {
       const knob = document.getElementById('volume')
@@ -1635,7 +1705,7 @@ const groups = {
     ok(apart > 0.9, 'arabalar iç içe ' + apart)
     if (photo) await p.photo('cagir-koy')
     // All of them go back from the settings, the last three to nowhere.
-    await p.press('Escape')
+    await p.press('KeyM')
     await sendHome(p)
     ok((await p.eval(places)).join() === before.join(), 'yerlerine dönmediler')
     await p.close()
@@ -1861,7 +1931,7 @@ const groups = {
     await p.press('KeyV')
     await p.press('KeyF')
     ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
-    await p.press('Escape')
+    await p.press('KeyM')
     await sendHome(p)
     ok(!(await car('stands')) && (await drawn()) === before, 'geri götürülünce ortada kaldı')
     return p
@@ -1979,7 +2049,7 @@ const groups = {
     await p.press('KeyV')
     await p.press('KeyF')
     ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
-    await p.press('Escape')
+    await p.press('KeyM')
     await sendHome(p)
     ok(!(await car('stands')), 'geri götürülünce ortada kaldı')
     return p
@@ -2119,7 +2189,7 @@ const groups = {
     await p.press('KeyV')
     await p.press('KeyF')
     ok(await p.until(() => window.ev.ride.seat === -1, [], 4000), 'inilemedi')
-    await p.press('Escape')
+    await p.press('KeyM')
     await sendHome(p)
     ok(!(await car('stands')), 'geri götürülünce ortada kaldı')
     return p

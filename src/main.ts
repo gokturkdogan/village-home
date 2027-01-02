@@ -245,11 +245,7 @@ async function init() {
     if (car) call(car, e)
     else back(e)
   }
-  const unfold = () => {
-    rest()
-    menu.unfold()
-  }
-  const input = controls(canvas, walker, pause, unfold, redraw, act, ride, choose)
+  const input = controls(canvas, walker, pause, redraw, act, ride, choose)
   release = () => {
     input.stop()
     sound.rest()
@@ -279,12 +275,13 @@ async function init() {
     input.start(kind ? kind === 'mouse' : !matchMedia('(pointer:coarse)').matches)
     redraw()
   }
-  const atlas = createAtlas($<HTMLCanvasElement>('atlas'), walker, ride, (e, i) => {
-      ride.leave('once')
-      walker.goto(i)
-      start(e)
-    }),
-    menu = createMenu(atlas, start)
+  function go(e: Event, stop: number) {
+    ride.leave('once')
+    walker.goto(stop)
+    start(e)
+  }
+  const atlas = createAtlas($<HTMLCanvasElement>('atlas'), walker, ride, go),
+    menu = createMenu(atlas, start, go)
   $('start').onclick = start
   tap($<HTMLButtonElement>('pause'), pause)
   tap(action, act)

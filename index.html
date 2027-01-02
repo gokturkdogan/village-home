@@ -184,7 +184,7 @@
       </button>
       <p id="hint" role="status"></p>
     </div>
-    <!-- Opened by Esc, over the whole screen. The map can take all of it. The first screen opens single
+    <!-- Opened by M, over the whole screen. The map can take all of it. The first screen opens single
     pages of the settings, see src/menu.ts. -->
     <section id="menu" aria-label="Menü" hidden>
       <div class="top">
@@ -193,6 +193,7 @@
       </div>
       <div id="tabs" role="tablist" aria-label="Menü">
         <button role="tab" id="mapTab" aria-controls="mapPage">Harita</button>
+        <button role="tab" id="tripTab" aria-controls="tripPage">Işınlan</button>
         <button role="tab" id="keysTab" aria-controls="keysPage">Kontroller</button>
         <button role="tab" id="tuneTab" aria-controls="tunePage">Ayarlar</button>
       </div>
@@ -210,6 +211,11 @@
         </svg>
         <button id="unfold" aria-label="Haritayı tam ekran aç"></button>
       </div>
+      <!-- Each leads to the place of that name in the stops of src/world.ts. -->
+      <div id="tripPage" role="tabpanel" aria-labelledby="tripTab">
+        <button data-stop="Salon"><b>Ev</b><span>Salon</span></button>
+        <button data-stop="İnce mevkii"><b>İnce mevkii</b><span>Köy yolu</span></button>
+      </div>
       <div id="keysPage" role="tabpanel" aria-labelledby="keysTab">
         <section>
           <h3>Yürürken</h3>
@@ -220,7 +226,7 @@
           <p class="keyed"><span>Kapı aç, kapat</span><kbd>E</kbd></p>
           <p class="keyed"><span>Arabaya bin</span><kbd>F</kbd></p>
           <p class="keyed"><span>Araba çağır</span><kbd>G</kbd></p>
-          <p class="keyed"><span>Harita</span><kbd>M</kbd></p>
+          <p class="keyed"><span>Menü, harita</span><kbd>M</kbd></p>
           <p class="touched"><span>Yürü</span><span>Sol alttaki kol</span></p>
           <p class="touched"><span>Etrafa bak</span><span>Sağda sürükle</span></p>
           <p class="touched"><span>Koş</span><span>Sağ alttaki düğme</span></p>
@@ -372,8 +378,8 @@
         <p class="paged">Sekme <kbd>Q</kbd><kbd>E</kbd></p>
         <p class="whole">Kaydır <kbd>Sürükle</kbd></p>
         <p class="whole">Yakınlaştır <kbd>Tekerlek</kbd></p>
-        <button id="open">Harita <kbd>M</kbd></button>
-        <button id="back"><span id="backText">Devam et</span><kbd>Esc</kbd></button>
+        <button id="open">Harita</button>
+        <button id="back"><span id="backText">Devam et</span><kbd id="backKey">M</kbd></button>
       </div>
     </section>
     <dialog id="cars" aria-labelledby="carsTitle">

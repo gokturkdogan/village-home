@@ -708,7 +708,7 @@ h2 {
 #carsClose {
   background: #fff1;
 }
-/* The menu behind Esc: the whole screen, sharp bars of black, what is chosen in white. */
+/* The menu behind M: the whole screen, sharp bars of black, what is chosen in white. */
 #menu {
   position: fixed;
   inset: 0;
@@ -894,6 +894,33 @@ body:has(#menu[data-full]:not([hidden])) header {
 #prompts button:hover kbd {
   background: #000;
   color: #fff;
+}
+/* The places to go to. */
+#tripPage {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+}
+#tripPage button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 84px;
+  padding: 12px 16px;
+  background: var(--bar);
+  text-align: left;
+}
+#tripPage button:hover {
+  background: #fff;
+  color: #000;
+}
+#tripPage b {
+  font-size: 1.3rem;
+}
+#tripPage span {
+  font-size: 15px;
+  font-weight: 600;
 }
 /* The keys, and the settings beside the list of their kinds. */
 #keysPage,
@@ -1306,7 +1333,9 @@ body:has(#cars[open]) header {
     display: none;
   }
   #tabs button {
-    font-size: 0.94rem;
+    flex-basis: auto;
+    padding: 0 4px;
+    font-size: 0.9rem;
     text-transform: none;
   }
   #keysPage {
@@ -1342,6 +1371,9 @@ body:has(#cars[open]) header {
   }
   #tabs {
     margin: 0 var(--corner) 0 0;
+  }
+  #tabs button {
+    flex-basis: auto;
   }
   #menu {
     gap: 6px;

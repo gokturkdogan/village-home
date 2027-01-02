@@ -6,10 +6,12 @@ import { RAISE } from '../src/aktas.ts'
 import { LAWN, land, meadow } from '../src/cevre.ts'
 import {
   fromHome,
+  flank,
   fromHouses,
   houses,
   loose,
   nearestOn,
+  onMound,
   onRoad,
   planted,
   roads,
@@ -158,6 +160,40 @@ test('Ev yolu köy yolunun solundan, çataldan epey ileride ayrılır', () => {
       r = (gap(a, b) + gap(b, c)) / 2 / (bend || 1e-6)
     assert(r > 330, 'dar viraj ' + [b.map(Math.round), Math.round(r)])
   }
+})
+test('Çakılın başındaki tepe üç araba yüksekliğindedir, yanı toprak, üstü çay ve çalıdır', () => {
+  const { foot } = tepe.MOUND,
+    above = (m, off) => land(...UP.spot(m, off)) - land(...UP.spot(m))
+  for (let m = 138; m <= 168; m += 2) {
+    const crest = Math.max(...[420, 460, 500].map((off) => above(m, off)))
+    assert(crest > 400 && crest < 530, 'yükseklik ' + [m, Math.round(crest)])
+    // A wall of earth toward the road, which itself stays level.
+    assert(above(m, 230) < 120, 'duvar yola taşıyor ' + [m, Math.round(above(m, 230))])
+    for (const off of [-150, 150]) assert(Math.abs(above(m, off)) < 12, 'yol eğik ' + [m, off])
+    for (const off of [260, 300, 340]) {
+      const at = UP.spot(m, off)
+      assert(flank(...at) && tea(...at) <= 0, 'duvar toprak değil ' + [m, off])
+    }
+  }
+  // It ends where it was drawn on the map: beyond its foot the land is as flat as before.
+  foot.slice(4, -4).forEach(([x, y], k) => {
+    const [a, b] = [foot[k + 3], foot[k + 5]],
+      long = gap(a, b),
+      beside = (by) => [x + ((b[1] - a[1]) * by) / long, y - ((b[0] - a[0]) * by) / long]
+    assert(Math.abs(land(...beside(-150)) - land(...beside(-400))) < 45, 'çizginin dışında ' + [x, y])
+    assert(land(...beside(330)) - land(...beside(-150)) > 300, 'çizginin içinde alçak ' + [x, y])
+  })
+  // Tea on top, bushes along the edge above the road.
+  let bushes = 0
+  for (let m = 140; m < 168; m++)
+    for (let off = 600; off < 1000; off += 100) bushes += tea(...UP.spot(m, off)) > 0
+  assert(bushes > 85, 'çay ' + bushes)
+  const edge = planted.filter(
+    ({ kind, at }) => (kind === 'gül' || kind === 'defne') && onMound(...at) && !flank(...at),
+  )
+  assert(edge.length > 14, 'çalı ' + edge.length)
+  // Nobody has to stay below.
+  walked(Array.from({ length: 19 }, (_, k) => UP.spot(148.9, 60 * k)))
 })
 test('Köyün yukarı giden yolu eskisi gibi kalır', () => {
   // Measured before the hill was built, counted from the old place of the lawn.

@@ -69,7 +69,6 @@ async function setup(t, { reduced = false, deny = false } = {}) {
     canvas,
     walker,
     menu,
-    menu,
     () => {},
     () => env.acts++,
     env.ride,
@@ -119,9 +118,7 @@ test('G arabayı yalnız oyunda ve basış başına bir kez çağırır', async 
 test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async (t) => {
   const e = await setup(t)
   const exits = [
-    () => e.key('keydown', 'Escape'),
     () => e.key('keydown', 'KeyM'),
-    () => e.doc.exitPointerLock(),
     () => e.win.dispatchEvent(new Event('blur')),
     () => {
       e.doc.hidden = true
@@ -141,7 +138,7 @@ test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async 
     e.ids.stick.onpointerdown({ pointerId: 4, clientX: 65, clientY: 0 })
     e.ids.sprint.onclick()
     assert(e.run(10) > 10)
-    exits[i % 5]()
+    exits[i % exits.length]()
     assert.equal(e.menus, i + 1)
     assert.equal(e.doc.pointerLockElement, null)
     const { yaw, pitch } = e.walker
@@ -156,6 +153,32 @@ test('Menü ile oyun arasında 10 geçişte kilit, hız ve tuş sızmaz', async 
     e.input.stop()
   }
   assert.equal(e.requests, 20)
+})
+test('Esc yalnız fareyi bırakır, menüyü M basış başına bir kez açar', async (t) => {
+  const e = await setup(t)
+  e.key('keydown', 'KeyM')
+  assert.equal(e.menus, 0, 'oyun başlamadan')
+  e.walker.spawn(512, 436, 0, 0, 0)
+  e.input.start(true)
+  await flush()
+  e.key('keydown', 'KeyW')
+  // The browser takes the key for itself and only ends the lock. Without a lock the page hears it.
+  e.doc.exitPointerLock()
+  e.key('keydown', 'Escape')
+  assert.equal(e.menus, 0)
+  assert.match(e.ids.hint.textContent, /Fareyi kilitlemek için sahneye tıkla/)
+  assert(e.run(10) > 5, 'gezinti sürer')
+  e.canvas.onpointerdown(mouse(100, 100))
+  e.canvas.onpointerup(mouse(100, 100))
+  e.canvas.onclick()
+  await flush()
+  assert.equal(e.doc.pointerLockElement, e.canvas)
+  e.key('keydown', 'KeyM', { repeat: true })
+  e.key('keydown', 'KeyM', { metaKey: true })
+  assert.equal(e.menus, 0)
+  e.key('keydown', 'KeyM')
+  assert.equal(e.menus, 1)
+  assert.equal(e.doc.pointerLockElement, null)
 })
 test('Command basılıyken bırakılan tuş yürümeyi sürdürmez', async (t) => {
   const e = await setup(t)
@@ -304,7 +327,7 @@ test('Dokunma kilitli fareyi menü açmadan devralır, donmuş konumla sıçrama
   assert.equal(e.walker.yaw, 0)
   e.canvas.onpointermove(finger(7, 910, 400))
   assert(Math.abs(e.walker.yaw - 0.043) < 1e-9)
-  // The mouse gets its lock back with a plain click, and losing that lock still opens the menu.
+  // The mouse gets its lock back with a plain click, and losing that lock opens no menu either.
   e.canvas.onpointerup(finger(7, 910, 400))
   e.canvas.onpointerdown(mouse(100, 100))
   e.canvas.onpointerup(mouse(100, 100))
@@ -313,7 +336,7 @@ test('Dokunma kilitli fareyi menü açmadan devralır, donmuş konumla sıçrama
   assert.equal(e.doc.pointerLockElement, e.canvas)
   e.doc.pointerLockElement = null
   e.doc.dispatchEvent(new Event('pointerlockchange'))
-  assert.equal(e.menus, 1)
+  assert.equal(e.menus, 0)
 })
 test('Arabada tuşlar gaz, fren, direksiyon ve el freni olur, F ile binilir ve inilir', async (t) => {
   const e = await setup(t)
@@ -337,7 +360,7 @@ test('Arabada tuşlar gaz, fren, direksiyon ve el freni olur, F ile binilir ve i
   for (const code of ['ArrowDown', 'ArrowRight', 'Space']) e.key('keydown', code)
   assert.deepEqual(e.input.feet(), { steer: 1, gas: 0, brake: 1, hand: true })
   // The menu lets go of everything.
-  e.key('keydown', 'Escape')
+  e.key('keydown', 'KeyM')
   assert.deepEqual(e.input.feet(), { steer: 0, gas: 0, brake: 0, hand: false })
   e.input.start(false)
   press('KeyV')

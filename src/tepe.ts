@@ -236,6 +236,43 @@ export const HILL: [x: number, y: number, z: number, steep: number][] = [
   [...ahead(34, 430), 585, 1.7],
 ]
 
+// The mound beside the gravel, where the concrete has just ended: as high as three cars on top of each
+// other. Its foot runs as it was drawn on the map, from the road around and back to it. Toward the
+// road stands a wall of earth, the other side is less steep and the top is nearly level.
+export const MOUND = {
+  high: 450,
+  wall: 3.4,
+  back: 1.45,
+  foot: [
+    [-20914, -23890],
+    [-21083, -23753],
+    [-21287, -23572],
+    [-21475, -23391],
+    [-21648, -23210],
+    [-21792, -23029],
+    [-21927, -22848],
+    [-22033, -22667],
+    [-22131, -22486],
+    [-22206, -22305],
+    [-22259, -22124],
+    [-22289, -21943],
+    [-22304, -21762],
+    [-22297, -21581],
+    [-22281, -21400],
+    [-22236, -21219],
+    [-22168, -21038],
+    [-22093, -20857],
+    [-21988, -20676],
+    [-21867, -20495],
+    [-21731, -20314],
+    [-21573, -20133],
+    [-21392, -19951],
+    [-21196, -19770],
+    [-20978, -19589],
+    [-20890, -19520],
+  ] as Point[],
+}
+
 type Line = { from: Point; to: Point }
 const span = (spot: typeof up, a: number, b: number): Line => ({ from: spot(a), to: spot(b) })
 // Along these the net of the ground is fine: moss and leaves on the concrete, water, mud and the fork.
@@ -332,11 +369,31 @@ const field = (spot: typeof up, a: number, b: number, near: number, far: number)
   all.push(b)
   return [...all.map((m) => spot(m, near)), ...all.reverse().map((m) => spot(m, far))]
 }
+// The far foot of the mound, drawn in toward its middle, or out if the number is negative.
+const inward = (by: number): Point[] =>
+  MOUND.foot.map(([x, y], k, all) => {
+    const [a, b] = [all[Math.max(0, k - 1)], all[Math.min(all.length - 1, k + 1)]],
+      long = Math.hypot(b[0] - a[0], b[1] - a[1])
+    return [x + ((b[1] - a[1]) * by) / long, y - ((b[0] - a[0]) * by) / long]
+  })
+// All of it, its foot closed along the road, and its nearly level top within the steep sides.
+export const ON_MOUND: Point[] = [...MOUND.foot, ...[174, 160, 145, 130].map((m) => up(m, 150))],
+  TOP: Point[] = [
+    ...inward(290).slice(3, -3),
+    ...[170.5, 166, 160, 154, 148, 142, 136, 133.5].map((m) => up(m, 385)),
+  ]
 // Where the photos show tea.
 export const GARDENS: Point[][] = [
-  // On the left below the road as far as the big laurels, on the right above the red bank.
+  // On the left below the road as far as the big laurels, on the right above the red bank and around
+  // the mound.
   field(up, 95, 126, -300, -1700),
-  field(up, 106, 143, 430, 1900),
+  [
+    ...[106, 112, 118, 124, 128].map((m) => up(m, 430)),
+    ...inward(-60).slice(2, 9),
+    ...[143, 142, 136, 130, 124, 118, 112, 106].map((m) => up(m, 1900)),
+  ],
+  // On the mound behind the bushes at its edge.
+  [...inward(330).slice(4, -4), ...[168, 162, 156, 150, 144, 138].map((m) => up(m, 560))],
   // Around the shack, on the slope above it and over the high bank.
   field(up, 186, 250, -230, -1300),
   field(up, 184, 224, 240, 3300),
@@ -600,6 +657,14 @@ export const TREES: TreeSpot[] = [
   ['defne', ...right(28, 520), 300],
   ['defne', ...right(34, 470), 250],
   ['gül', ...right(39, 460), 240],
+  // Laurels and rhododendrons close the edge of the mound above the road, a few stand on its back.
+  ...some('gül', up, 9, [135.5, 4.1], [435, 70], [150, 80]),
+  ...some('defne', up, 8, [137.4, 4.2], [465, 80], [180, 110]),
+  ['gül', -21640, -22560, 210],
+  ['defne', -21890, -22150, 260],
+  ['gül', -21960, -21640, 190],
+  ['gül', -21900, -21180, 230],
+  ['defne', -21640, -20720, 250],
 ]
 
 // Poles. −1 is the first one of İnce, −14 its last one on this way, −54 a mast of the high voltage in
@@ -661,15 +726,14 @@ export const PIECES: Piece[] = [
   grave('briket mezar', 700, 200, [130, 78], { paint: 1 }),
   grave('briket mezar', 1150, 200, [130, 78]),
   grave('beyaz mezar', 620, 560, [150, 100]),
-  // On the left before the hut stands the trunk of an alder. Hut and pillar of the old ropeway, its
-  // box, and the laurels where the concrete ends.
+  // On the left before the hut stands the trunk of an alder. Hut and pillar of the old ropeway and
+  // its box.
   L('varangel kulübesi', 112.5, 460, [215, 95]),
   L('pembe kutu', 120.5, 330, [46, 34]),
-  R('taflan duvarı', 135.5, 292, [420, 42], { high: 72 }),
   R('hortum', 118, 262, [80, 12]),
   R('briket mezar', 127, 1250, [150, 100], { paint: 1 }),
   // The place with the gravel.
-  R('çakıl yığını', 169, 560, [210, 160], { high: 118 }),
+  R('çakıl yığını', 176, 540, [210, 160], { high: 118 }),
   L('çalı çırpı', 166, 640, [170, 80]),
   // The box clad with marble, the shack with the meters, its post.
   L('mermer kutu', 181, 340, [52, 42]),
@@ -732,6 +796,11 @@ export const COVER: { line: Point[]; up: number; what: 'sarmaşık' | 'eğrelti'
   cover(ahead, 4, 36, -430, 230, 'kuru'),
   cover(right, 6, 40, 430, 200, 'kuru'),
   cover(right, 12, 30, 560, 180, 'eğrelti'),
+  // Laurels and dry vines hang over the edge of the mound, a few brambles cling to its wall.
+  cover(up, 135, 170, 375, 75, 'defne'),
+  cover(up, 139, 146, 335, 50, 'kuru'),
+  cover(up, 153, 159, 330, 60, 'sarmaşık'),
+  cover(up, 164, 169, 335, 50, 'kuru'),
 ]
 // Leaves along the edges, [half, line]. Water stands in the tracks and runs beside the banks.
 export const LEAVES: [half: number, line: Point[]][] = [

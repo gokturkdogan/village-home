@@ -5,7 +5,19 @@ import { AREA, share } from '../src/aktas.ts'
 import { land } from '../src/cevre.ts'
 import { PIECES as DESCENT } from '../src/inis.ts'
 import { PIECES as HILL } from '../src/tepe.ts'
-import { garden, houses, loose, minaret, mosque, poles, tea, things, turned, wood } from '../src/koy.ts'
+import {
+  flank,
+  garden,
+  houses,
+  loose,
+  minaret,
+  mosque,
+  poles,
+  tea,
+  things,
+  turned,
+  wood,
+} from '../src/koy.ts'
 import { PIECES as AROUND } from '../src/vadi.ts'
 import { Shape, random } from './avlu-sekil.mjs'
 import { masts } from './ince-esya.mjs'
@@ -116,7 +128,7 @@ export function village(glb, nodes) {
     map(AREA, 250, (x, y) => [
       wood(x, y),
       Math.max(0, Math.min(1, 0.5 + tea(x, y))),
-      garden(x, y) ? 0 : share(3, x, y),
+      flank(x, y) ? 1 : garden(x, y) ? 0 : share(3, x, y),
     ]),
     'image/png',
     1,

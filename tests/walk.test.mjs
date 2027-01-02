@@ -189,6 +189,16 @@ run(
     [980, 540, 306],
   ],
 )
+test('Işınlan sayfasındaki her düğme var olan bir konuma götürür', () => {
+  const page = readFileSync('index.html', 'utf8'),
+    trips = [...page.matchAll(/data-stop="([^"]+)"/g)].map(([, name]) => name)
+  assert.deepEqual(trips, ['Salon', 'İnce mevkii'])
+  for (const name of trips)
+    assert(
+      stops.some((stop) => stop[0] === name),
+      name,
+    )
+})
 // The five places in the village are walked to in tests/koy.test.mjs.
 test('Evdeki ve bahçedeki 23 konumun her biri ön kapıdan yürüyerek ulaşılabilir', () => {
   const p = new Walk(grid)
